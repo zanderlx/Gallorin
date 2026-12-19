@@ -620,9 +620,6 @@ svg.gender-symbol.gender-female {
     font-size: 13px;
     padding: 9px;
   }
-  .theme-grid {
-    grid-template-columns: 1fr 1fr;
-  }
   .theme-card {
     padding: 12px;
   }
@@ -722,6 +719,17 @@ h4,
   align-items: center;
   gap: 22px;
   margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .keeper-intro {
+    flex-direction: column;
+    gap: 12px;
+    text-align: center;
+  }
+  #topbar .breadcrumb > span {
+    display: none;
+  }
 }
 .keeper-picture {
   width: 120px;
