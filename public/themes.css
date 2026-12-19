@@ -174,15 +174,14 @@
   & .sold-label {
     color: var(--green);
   }
-  & #toast {
+  & .notification-toast {
     background: var(--panel);
     color: var(--text);
     border-color: var(--gold);
   }
-  & #toast.error {
-    background: #fbe4e4;
-    color: #7b2028;
-    border-color: #a3535a;
+  & .notification-toast.error {
+    background: color-mix(in srgb, var(--panel), #c65353 16%);
+    border-color: light-dark(#a3535a, #c6867d);
   }
   & footer,
   & footer > span:last-child {
