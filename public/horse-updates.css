@@ -186,10 +186,6 @@
 .horse-override-actions [hidden] {
   display: none !important;
 }
-.horse-override-actions button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
 @media (max-width: 720px) {
   .horse-edit-heading {
     align-items: flex-start;

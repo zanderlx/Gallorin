@@ -109,7 +109,7 @@ function overviewForm(species, catalog) {
     <input type="hidden" name="restriction" value="${species.restriction || ''}">
     <p id="definition-status" class="form-status" role="status"></p>
     <div class="form-actions"><button class="button primary" type="submit">Save entry</button><button class="button secondary" type="reset">Cancel changes</button>
-    ${current ? html`<button class="text-button" type="button" data-action="delete-definition" data-kind="species" data-id="${species.id}">Delete Entry</button>` : ''}</div>
+    ${current ? html`<button class="text-button compact-action" type="button" data-action="delete-definition" data-kind="species" data-id="${species.id}">Delete Entry</button>` : ''}</div>
   </form>`;
 }
 

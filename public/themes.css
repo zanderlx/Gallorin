@@ -90,7 +90,7 @@
     color: var(--gold);
     border-color: var(--border);
   }
-  & .button.secondary:hover {
+  & .button.secondary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--panel-deep), black 15%);
     border-color: var(--gold);
   }
