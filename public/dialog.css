@@ -1,0 +1,33 @@
+/* Shared by the desktop menu and the game. */
+dialog {
+  padding: 0;
+  color: var(--text, #eee5d6);
+  box-shadow: 0 25px 120px #0009;
+  max-height: 90dvh;
+  width: min(950px, calc(100vw - 32px));
+  max-width: none;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-soft, #a58a5d) var(--panel-deep, #211d1a);
+  overflow-wrap: anywhere;
+}
+dialog,
+dialog.panel {
+  border: 1px solid #897048;
+  border-radius: 9px;
+  background: #28221d;
+}
+dialog::backdrop,
+dialog.panel::backdrop {
+  background: #0b0b0bd4;
+  backdrop-filter: blur(5px);
+}
+dialog :is(.dialog-top > .icon-button, .audio-settings-close, .music-dialog-close) {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  padding: 0;
+  border-radius: 5px;
+}

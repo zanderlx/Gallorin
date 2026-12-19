@@ -654,7 +654,7 @@ h4,
   text-transform: capitalize;
 }
 #site-search-dialog {
-  width: min(760px, calc(100vw - 28px));
+  width: min(760px, calc(100vw - 32px));
   padding: 24px;
 }
 #site-search-input {
@@ -1732,7 +1732,7 @@ option:not(nav option) {
   flex-shrink: 0;
 }
 .eye-save-confirm {
-  width: min(500px, calc(100vw - 32px));
+  width: min(460px, calc(100vw - 32px));
 }
 .eye-save-confirm .dialog-top {
   padding: 20px 24px;

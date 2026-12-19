@@ -493,7 +493,7 @@ main {
   margin-top: 24px;
 }
 .zone-save-confirm {
-  width: min(500px, calc(100vw - 32px));
+  width: min(460px, calc(100vw - 32px));
 }
 .zone-save-confirm > p,
 .zone-save-confirm > .form-actions {

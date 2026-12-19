@@ -1,5 +1,6 @@
 @import url('/typography.css');
 @import url('/focus.css');
+@import url('/dialog.css');
 
 :root {
   color-scheme: dark;
@@ -1600,34 +1601,13 @@ td {
   width: 100%;
   margin-bottom: 5px;
 }
-dialog {
-  padding: 0;
-  border: 1px solid #897048;
-  border-radius: 9px;
-  color: var(--text);
-  background: #28221d;
-  box-shadow: 0 25px 120px #0009;
-  max-height: 90dvh;
-  width: min(950px, calc(100vw - 32px));
-  max-width: none;
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #7b6548 #28221d;
-}
-dialog::backdrop {
-  background: #0b0b0bd4;
-  backdrop-filter: blur(5px);
-}
 .dialog-top {
-  padding: 14px 22px;
+  padding: 14px 20px;
+  gap: 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--border);
-}
-.dialog-top .icon-button {
-  width: 34px;
-  height: 34px;
 }
 .dialog-top .eyebrow {
   font-size: 11px;

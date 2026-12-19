@@ -1,16 +1,7 @@
 #changelog-dialog {
-  width: min(860px, 90vw);
-  max-height: 80vh;
+  width: min(860px, calc(100vw - 32px));
   padding: 0;
   overflow: hidden;
-  background: var(--panel, #252b24);
-  color: var(--text, #e9d8b4);
-  border: 1px solid var(--gold-soft, #9a8454);
-  border-radius: 10px;
-}
-#changelog-dialog::backdrop {
-  background: #101811bd;
-  backdrop-filter: blur(5px);
 }
 #changelog-dialog[open] {
   display: flex;
@@ -20,7 +11,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px 30px;
+  padding: 14px 20px;
   border-bottom: 1px solid var(--border, #d2b47744);
   flex-shrink: 0;
 }

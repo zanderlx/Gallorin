@@ -1,5 +1,6 @@
 @import url('../public/typography.css');
 @import url('../public/focus.css');
+@import url('../public/dialog.css');
 
 * {
   box-sizing: border-box;
@@ -118,18 +119,6 @@ footer {
 footer button {
   font-size: 13px;
   padding: 9px 15px;
-}
-dialog {
-  color: #e9d8b4;
-  background: #252b24;
-  border: 1px solid #9a8454;
-  border-radius: 10px;
-  width: min(430px, 90vw);
-  padding: 32px;
-}
-dialog::backdrop {
-  background: #101811bd;
-  backdrop-filter: blur(5px);
 }
 h2 {
   font: 30px var(--font-main);

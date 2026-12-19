@@ -231,23 +231,17 @@ body.has-music-player {
   padding: 28px;
 }
 .music-delete-dialog {
-  max-width: 480px;
-  padding: 28px;
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--gold-soft);
-  border-radius: 10px;
+  max-width: 460px;
+  padding: 24px;
 }
 .music-delete-dialog p {
   margin: 20px 0 24px;
 }
 .music-delete-dialog > div {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 12px;
-}
-.music-delete-dialog::backdrop {
-  background: #0009;
 }
 @media (max-width: 850px) {
   .music-player {
@@ -978,17 +972,7 @@ body.has-music-player {
 }
 .music-song-dialog {
   width: min(620px, calc(100vw - 32px));
-  max-height: 85dvh;
-  overflow: auto;
   padding: 24px;
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-.music-song-dialog::backdrop {
-  background: #0009;
-  backdrop-filter: blur(3px);
 }
 .music-song-dialog header {
   display: flex;
