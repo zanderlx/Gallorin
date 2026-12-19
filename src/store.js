@@ -33,7 +33,7 @@ import { randomUUID } from 'node:crypto';
 import { cooldownSeconds } from '../public/encounter-cooldown.js';
 import { createEncounters } from './encounters.js';
 import { locationsFor, validateZone } from '../public/zones.js';
-import { catalogFor, validateDefinition, definitionKinds } from '../public/definitions.js';
+import { catalogFor, validateDefinition, definitionKinds, normalizeSiteTheme } from '../public/definitions.js';
 import { validateKeeper } from '../public/keeper.js';
 import { moveHorseInFolders } from './horse-folders.js';
 import { foodSalePrice, itemSalePrices } from '../public/item-sales.js';
@@ -120,6 +120,9 @@ export class GameStore {
       await this.persist(this.state, false);
     }
     this.state.settings = withLocalDefaults(this.defaults, this.state.settings);
+    delete this.state.settings.websiteThemeMode;
+    if (this.state.library?.siteThemes)
+      this.state.library.siteThemes = this.state.library.siteThemes.map(normalizeSiteTheme);
     this.state.customLocations ??= [];
     this.state.settings.saleModifiers = validateSaleModifiers(saleModifiers(this.state.settings));
     await this.files.recover(this.state);
@@ -1004,11 +1007,8 @@ export class GameStore {
         }
         next.library = catalog;
       } else if (type === 'website-theme') {
-        if (!catalog.siteThemes.some(t => t.id === payload.id)) throw new Error('Choose an available website theme.');
-        if (payload.mode !== undefined && !['dark', 'light'].includes(payload.mode))
-          throw new Error('Choose dark or light mode.');
+        if (!catalog.siteThemes.some(t => t.id === payload.id)) throw new Error('Choose an available app theme.');
         next.settings.websiteTheme = payload.id;
-        next.settings.websiteThemeMode = payload.mode || 'dark';
       } else if (type === 'backup') {
         await writeDurable(
           join(this.directory, 'backups', `save-${Date.now()}-${randomUUID().slice(0, 8)}.json`),

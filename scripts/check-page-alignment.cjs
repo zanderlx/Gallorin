@@ -34,13 +34,11 @@ const deadline = setTimeout(() => app.exit(1), 90000);
     assert.fail('Timed out waiting for ' + predicate);
   };
   await win.loadURL(origin + '/#dev/appearance');
-  await waitFor(() => !!document.querySelector('.theme-mode-switch'));
-  for (const mode of ['dark', 'light']) {
-    if (mode === 'light') {
-      await run(() => document.querySelector('[data-action="apply-theme"]:not([data-id="default"])').click());
-      await waitFor(() => document.documentElement.dataset.theme !== 'default');
-      await run(() => document.querySelector('[data-action="theme-mode"][data-mode="light"]').click());
-      await waitFor(() => document.documentElement.dataset.themeMode === 'light');
+  await waitFor(() => !!document.querySelector('.theme-grid'));
+  for (const theme of ['default', 'pastel-rose']) {
+    if (theme === 'pastel-rose') {
+      await run(() => document.querySelector('[data-action="apply-theme"][data-id="pastel-rose"]').click());
+      await waitFor(() => document.documentElement.dataset.theme === 'pastel-rose');
     }
     for (const width of [1920, 1440, 1100, 900, 800, 420]) {
       win.setSize(width, width === 800 ? 640 : width === 1440 ? 960 : 1000);
@@ -61,7 +59,8 @@ const deadline = setTimeout(() => app.exit(1), 90000);
           const rect = document.querySelector('#main').getBoundingClientRect();
           const workspace = document.querySelector('.workspace').getBoundingClientRect();
           return {
-            mode: document.documentElement.dataset.themeMode,
+            theme: document.documentElement.dataset.theme,
+            scheme: getComputedStyle(document.documentElement).colorScheme,
             center: rect.x + rect.width / 2,
             target: location.hash.startsWith('#wilds/') ? innerWidth / 2 : workspace.x + workspace.width / 2,
             overflow: document.documentElement.scrollWidth > innerWidth
@@ -69,13 +68,14 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         });
         assert.ok(Math.abs(metrics.center - metrics.target) < 1, `${width} ${route}: ${JSON.stringify(metrics)}`);
         assert.equal(metrics.overflow, false, `${width} ${route} overflows`);
-        assert.equal(metrics.mode, mode, route);
+        assert.equal(metrics.theme, theme, route);
+        assert.equal(metrics.scheme, 'dark', route);
         if (route === 'dev/appearance') {
           assert.deepEqual(
             await run(() =>
-              [...document.querySelectorAll('.theme-mode-switch [aria-pressed="true"]')].map(el => el.dataset.mode)
+              [...document.querySelectorAll('.theme-card[aria-pressed="true"]')].map(el => el.dataset.id)
             ),
-            [mode]
+            [theme]
           );
         }
         if (route === 'dev/profile') {
@@ -93,7 +93,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         }
         if ([1440, 800, 420].includes(width))
           await writeFile(
-            join(directory, `${mode}-${width}-${route.replace('/', '-')}.png`),
+            join(directory, `${theme}-${width}-${route.replace('/', '-')}.png`),
             (await win.webContents.capturePage()).toPNG()
           );
         if (route === 'wilds/aetherion' && width >= 800) {
@@ -122,7 +122,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
             profile.close();
             return { fits, restored };
           });
-          assert.deepEqual(result, { fits: true, restored: true }, `${mode} ${width} horse viewer`);
+          assert.deepEqual(result, { fits: true, restored: true }, `${theme} ${width} horse viewer`);
         }
       }
     }
@@ -130,7 +130,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   win.destroy();
   await backend.closeGameServer();
   clearTimeout(deadline);
-  console.log('Gameplay and management alignment passed at six window widths in dark and light modes.');
+  console.log('Gameplay and management alignment passed at six window widths with Original and Rosewater.');
   app.exit(0);
 })().catch(error => {
   console.error(error);

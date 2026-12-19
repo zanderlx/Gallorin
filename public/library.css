@@ -396,21 +396,6 @@
 .theme-picker {
   margin-bottom: 32px;
 }
-.theme-mode-switch {
-  display: flex;
-  gap: 10px;
-}
-.theme-mode-switch button {
-  min-width: 108px;
-}
-.theme-mode-switch .button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--gold) 14%, var(--panel));
-  color: var(--gold);
-  border-color: var(--gold);
-}
-.theme-mode-switch [aria-pressed='true']::before {
-  content: '✓';
-}
 nav summary .nav-group-home {
   display: flex;
   align-items: center;
@@ -552,10 +537,6 @@ svg.gender-symbol.gender-female {
   display: block;
   line-height: 1;
   align-self: center;
-}
-.theme-picker > p {
-  font-size: 14px;
-  margin: 10px 0 20px;
 }
 .theme-grid {
   display: grid;

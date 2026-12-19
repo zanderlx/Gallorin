@@ -8,7 +8,7 @@ Match collection titles to their navigation labels, such as “Species” and �
 
 ## Default palette
 
-Use [design.css](public/design.css) for shared component tokens and [styles.css](public/styles.css) for the game palette. Gallorin Original stays dark. Other themes support both modes through [themes.css](public/themes.css). Use the selected mode’s tokens for fields, labels and status messages.
+Use [design.css](public/design.css) for shared component tokens and [styles.css](public/styles.css) for the game palette. Gallorin uses a dark interface with Gallorin Original as the default. Each theme has one editable palette, except the protected original. Use [themes.css](public/themes.css) to map alternate palettes to shared components. Keep native controls dark regardless of system appearance.
 
 | Role | Colors |
 | --- | --- |
@@ -23,7 +23,7 @@ Use [design.css](public/design.css) for shared component tokens and [styles.css]
 | Inline status | `--status-positive` #a3bd91 · `--status-info` #d2b477 · `--status-warning` #dbbf8b · `--status-error` #f29b98 |
 | Destructive action | #fff0e8 on #803f48 with a #ad7479 edge |
 
-Pair foreground and surface tokens from the same theme. Gold can become a dark accent in light mode. Check text against its rendered background, especially for highlights, keyboard shortcuts and selected rows. Aim for at least 4.5∶1 for normal text and 3∶1 for large text.
+Pair foreground and surface tokens from the same theme. Check text against its rendered background, especially for highlights, keyboard shortcuts and selected rows. Aim for at least 4.5∶1 for normal text and 3∶1 for large text.
 
 ## Typography
 
@@ -67,14 +67,15 @@ Reserve larger headings for the Wilds hero. It uses 49px by default, 57px from 1
 ## Desktop variants
 
 - **Startup** — The [splash](desktop/splash.css) and [main menu](desktop/menu.css) keep their own dusk landscape, dark greens and brass lettering. Reuse the bundled fonts, shared dialogs and focus styles. Keep the version and Changelog accessible on both menu and sidebar.
-- **Compact actions** — Use `.button.compact-action` for secondary toolbar and viewer controls, with a 35px minimum height, 6px 10px padding, 6px gap and 13px label. Keep primary decisions full size. Mark the active color mode with `aria-pressed`, a check and a gold edge.
+- **Compact actions** — Use `.button.compact-action` for secondary toolbar and viewer controls, with a 35px minimum height, 6px 10px padding, 6px gap and 13px label. Keep primary decisions full size.
+- **Themes** — Mark the active theme card with `aria-pressed`, a check and an accent edge. Preview the same colors that will be applied.
 - **Dialogs** — Share [dialog.css](public/dialog.css) between menu and game. Use `.button.danger` for final Delete, Release and Discard actions. Keep Sell horse burgundy. The horse profile reserves room for side tabs and scrolls within 88dvh. The artwork viewer can use 94dvh. Keep its controls legible over the illustration.
-- **Gameplay** — Preserve illustrated Wilds scenes, rarity accents, profile side tabs and the foraging board. Keep board instructions local to the activity. Use the shared modal pattern for blocking decisions. Keep game artwork legible in both themes.
+- **Gameplay** — Preserve illustrated Wilds scenes, rarity accents, profile side tabs and the foraging board. Keep board instructions local to the activity. Use the shared modal pattern for blocking decisions. Keep game artwork legible across palettes.
 - **Collections** — Give a new collection one illustrated invitation. Preserve folders and sorting. Show a specific message when filters hide results.
 
 ## Verification
 
-- Check changed views at 800×640 (minimum), 1024×768 (compact sidebar) and 1440×960 (default) in Gallorin Original dark and an alternate light theme such as Rosewater. For shell changes, resize across 900px and 1200px. Startup artwork has one fixed palette.
+- Check changed views at 800×640 (minimum), 1024×768 (compact sidebar) and 1440×960 (default) in Gallorin Original and an alternate dark palette such as Rosewater. For shell changes, resize across 900px and 1200px. Startup artwork has one fixed palette.
 - Inspect relevant empty, populated, selected, disabled, error and keyboard-focus states. Check long labels, scroll reachability above the player, safe dialog focus and reduced motion where applicable.
 - For shared layout changes run `npx electron scripts/check-page-alignment.cjs`. It uses muted audio and isolated saves. Inspect its screenshots and check affected views outside the script separately. The 420px stress case is below the desktop minimum.
 

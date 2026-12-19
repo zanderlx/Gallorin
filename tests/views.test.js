@@ -252,7 +252,9 @@ test('navigation groups preserve requested orders and profile content safely ren
 test('editor guidance is page-specific and the logo inherits theme colors', () => {
   const appearance = libraryEditorPage('siteThemes', catalog, state);
   assert.doesNotMatch(appearance, /Existing horses keep|Horse coat colors/);
-  assert.match(appearance, /apply it throughout the website/);
+  assert.match(appearance, /apply it throughout the app/);
+  assert.doesNotMatch(appearance, /theme-mode|color:(light|dark):|name="scheme"/);
+  assert.equal((appearance.match(/data-color-hex=/g) || []).length, 11);
   const atmosphere = libraryEditorPage('atmospheres', catalog, state);
   assert.match(atmosphere, /zone editor to apply/);
   const nav = sidebar('dev/appearance', state, new Set(), catalog);

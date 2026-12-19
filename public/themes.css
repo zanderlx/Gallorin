@@ -11,9 +11,9 @@
   --status-warning: var(--gold);
   --warning-surface: color-mix(in srgb, var(--gold) 7%, var(--panel));
   --warning-border: var(--gold-soft);
-  --status-error: light-dark(#872b34, #ffb4ae);
+  --status-error: #ffb4ae;
   --error-surface: color-mix(in srgb, var(--panel), #c65353 16%);
-  --error-border: light-dark(#a3535a, #c6867d);
+  --error-border: #c6867d;
 
   & body {
     background: var(--bg);

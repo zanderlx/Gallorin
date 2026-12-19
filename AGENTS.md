@@ -48,7 +48,7 @@
 - Before creating or changing anything user-facing, read the root [DESIGN.md](DESIGN.md). This includes generated views, new features, navigation, dialogs, empty states, gameplay controls and desktop screens. Apply it even when the request does not mention design.
 - Inspect a comparable screen and its rendered states first. Reuse existing UI helpers, components, and tokens from `public/design.css`. Check `public/themes.css` before adding colors or overrides. Preserve intentional artwork and gameplay exceptions.
 - Keep navigation simple and copy functional. Avoid extra category headings, decorative dividers and flavor text. Design for resizable desktop windows with the same actions and keyboard access at every supported size.
-- For visual changes, follow the verification section of DESIGN.md and the isolation and audio rules below. Check affected views in both modes, including relevant interaction states. Report the sizes, themes and checks covered, plus any limits.
+- For visual changes, follow the verification section of DESIGN.md and the isolation and audio rules below. Gallorin uses a dark interface throughout. Check affected views in Gallorin Original and an alternate dark palette, including relevant interaction states. Report the sizes, themes and checks covered, plus any limits.
 - Follow explicit user direction when it changes a convention. Update DESIGN.md alongside approved, reusable design changes. Report unrelated inconsistencies separately and leave them untouched. For an audit, prioritize findings and wait for approval before changing the app.
 
 # Code checks

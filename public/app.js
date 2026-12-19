@@ -775,7 +775,7 @@ document.addEventListener('click', async event => {
       'delete-definition',
       { kind, id },
       catalog[kind].find(d => d.id === id)?.name || 'Entry',
-      'Remove this option from future use. Existing horse details stay unchanged. Matching zone pools are updated; zones with empty pools close. Deleted atmospheres use a remaining atmosphere, item themes are cleared, and a deleted active website theme returns to Original.'
+      'Remove this option from future use. Existing horse details stay unchanged. Matching zone pools are updated. Zones with empty pools close. Deleted atmospheres use a remaining atmosphere. Deleted item themes are cleared. Deleting the active app theme restores Gallorin Original.'
     );
   }
   if (intent === 'import-horse') return horseTransfers.importHorse();
@@ -921,17 +921,11 @@ document.addEventListener('click', async event => {
       profile.close();
       render();
       notify('Removed and saved.');
-    } else if (intent === 'apply-theme' || intent === 'theme-mode') {
-      await action('website-theme', {
-        id: intent === 'theme-mode' ? state.settings.websiteTheme || 'default' : id,
-        mode: intent === 'theme-mode' ? button.dataset.mode : state.settings.websiteThemeMode || 'dark'
-      });
+    } else if (intent === 'apply-theme') {
+      await action('website-theme', { id });
       render();
-      (intent === 'theme-mode'
-        ? main.querySelector(`[data-action="theme-mode"][data-mode="${button.dataset.mode}"]`)
-        : main.querySelector(`[data-action="apply-theme"][data-id="${id}"]`)
-      )?.focus({ preventScroll: true });
-      notify('Your website theme is saved.');
+      main.querySelector('[data-action="apply-theme"][aria-pressed="true"]')?.focus({ preventScroll: true });
+      notify('Theme applied.');
     } else if (intent === 'search') {
       await action('search', { locationId: route.split('/')[1] });
       render();
@@ -1146,7 +1140,7 @@ document.addEventListener('submit', async event => {
       setFormStatus(
         $('#definition-status'),
         payload.kind === 'siteThemes'
-          ? 'Theme saved. Select it above to apply it to the website.'
+          ? 'Theme saved. Select it above to apply it.'
           : payload.kind === 'atmospheres'
             ? 'Atmosphere saved. Choose it in a zone to use it.'
             : ['items', 'themes'].includes(payload.kind)

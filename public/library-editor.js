@@ -2,9 +2,8 @@ import { mutationTypes } from './mutations-manager.js';
 import { registryKinds } from './spawn-config.js';
 import { personalitiesManagerPage } from './personalities-manager.js';
 import { speciesManagerPage } from './species-manager.js';
-import { escapeHTML as e, heading, html, icon } from './ui.js';
+import { escapeHTML as e, heading, icon } from './ui.js';
 import { definitionKinds, draftDefinition, regions, themeTokens } from './definitions.js';
-import { colorsForMode } from './theme-modes.js';
 
 export const editorRoutes = {
   species: 'species',
@@ -50,27 +49,22 @@ const editorGuidance = {
   ],
   themes: [
     'Organize item styles and optional event associations.',
-    'These themes label items and future rewards. Website colors are managed in Appearance & Themes.'
+    'These themes label items and future rewards. App colors are managed in Appearance & Themes.'
   ],
   atmospheres: [
     'Customize zone tints and encounter headings.',
     'Choose the saved atmosphere in a zone editor to apply its appearance and encounter heading.'
   ],
-  siteThemes: ['', 'Save your color variants, then select the theme above to apply it throughout the website.']
+  siteThemes: ['', 'Save your colors, then select the theme above to apply it throughout the app.']
 };
 export function colorControl(key, value = '#D6B4DF', label = key) {
   const valid = /^#[\da-f]{6}$/i.test(value) ? value : '#D6B4DF';
   return `<div class="color-control"><span>${e(label)}</span><span class="color-inputs"><input type="color" data-color-picker="${e(key)}" value="${valid}" aria-label="${e(label)} color picker"><input name="color:${e(key)}" data-color-hex="${e(key)}" value="${e(value)}" pattern="#[0-9a-fA-F]{6}" maxlength="7" spellcheck="false" required aria-label="${e(label)} hex value"></span></div>`;
 }
 export function themePicker(catalog, state) {
-  const mode = state.settings.websiteThemeMode || 'dark';
-  const picker = html`<div class="theme-mode-switch" role="group" aria-label="Color mode">
-    <button class="button secondary" data-action="theme-mode" data-mode="dark" aria-pressed="${mode === 'dark'}">Dark</button>
-    <button class="button secondary" data-action="theme-mode" data-mode="light" aria-pressed="${mode === 'light'}">Light</button>
-  </div><p>Gallorin Original stays dark. All other themes use the selected mode.</p>`;
-  return `<section class="theme-picker">${picker}<div class="theme-grid">${catalog.siteThemes
+  return `<section class="theme-picker"><div class="theme-grid">${catalog.siteThemes
     .map(theme => {
-      const colors = colorsForMode(theme, theme.id === 'default' ? 'dark' : mode);
+      const colors = theme.colors;
       return `<button type="button" class="theme-card" data-action="apply-theme" data-id="${e(theme.id)}" aria-pressed="${(state.settings.websiteTheme || 'default') === theme.id}"><span class="theme-swatches">${['bg', 'sidebar', 'panel', 'burgundy', 'gold'].map(k => `<span style="background:${colors[k]}"></span>`).join('')}</span><strong>${e(theme.name)}</strong><small>${e(theme.description)}</small><span class="theme-current-label"${(state.settings.websiteTheme || 'default') === theme.id ? '' : ' aria-hidden="true"'}>✓ Current Theme</span></button>`;
     })
     .join('')}</div></section>`;
@@ -163,7 +157,7 @@ export function libraryEditorPage(kind, catalog, state, draft) {
       colorControl('tint', draft.tint, 'Woodland tint') +
       '<p class="preview-note">A new atmosphere becomes available in the zone editor immediately.</p>';
   if (kind === 'siteThemes')
-    fields = `<input name="scheme" type="hidden" value="dark">${['dark', 'light'].map(mode => `<fieldset class="zone-pool"><legend>${mode === 'dark' ? 'Dark variant · default' : 'Light variant'}</legend><div class="color-editor-grid">${themeTokens.map(key => colorControl(`${mode}:${key}`, colorsForMode(draft, mode)[key], { bg: 'Page background', panel: 'Panels', 'panel-deep': 'Secondary surfaces', sidebar: 'Sidebar', border: 'Borders', gold: 'Accent text', 'gold-soft': 'Secondary accent', text: 'Main text', muted: 'Secondary text', burgundy: 'Primary buttons', green: 'Success color' }[key])).join('')}</div></fieldset>`).join('')}<p class="preview-note">Save both variants, then choose a theme and mode above. The original theme keeps its original dark appearance.</p>`;
+    fields = `<div class="color-editor-grid">${themeTokens.map(key => colorControl(key, draft.colors[key], { bg: 'Page background', panel: 'Panels', 'panel-deep': 'Secondary surfaces', sidebar: 'Sidebar', border: 'Borders', gold: 'Accent text', 'gold-soft': 'Secondary accent', text: 'Main text', muted: 'Secondary text', burgundy: 'Primary buttons', green: 'Success color' }[key])).join('')}</div>`;
   return `${primary ? '' : heading('', kindName, editorGuidance[kind][0])}
     ${primary ? `<div class="definitions-main"><div class="definitions-header ${kind === 'personalities' ? 'personality-manager-header' : ''}"><h1 class="manager-heading">${managers[kind]}</h1>${kind === 'personalities' ? `<button class="button primary" data-action="new-definition" data-kind="personalities">${icon('spark')} Add New</button>` : ''}</div>` : ''}
     ${kind === 'siteThemes' ? themePicker(catalog, state) : ''}
@@ -184,16 +178,8 @@ export function readDefinitionForm(form) {
   const values = Object.fromEntries(data);
   const colors = [...data].filter(([key]) => key.startsWith('color:'));
   if (kind === 'eyes') values.colors = colors.map(([, value]) => value);
-  if (kind === 'palettes') values.colors = Object.fromEntries(colors.map(([key, value]) => [key.slice(6), value]));
-  if (kind === 'siteThemes') {
-    for (const mode of ['dark', 'light'])
-      values[`${mode}Colors`] = Object.fromEntries(
-        colors
-          .filter(([key]) => key.startsWith(`color:${mode}:`))
-          .map(([key, value]) => [key.slice(`color:${mode}:`.length), value])
-      );
-    values.colors = values.darkColors;
-  }
+  if (kind === 'palettes' || kind === 'siteThemes')
+    values.colors = Object.fromEntries(colors.map(([key, value]) => [key.slice(6), value]));
   const lines = key =>
     String(values[key] || '')
       .split(/\r?\n/)
@@ -244,11 +230,7 @@ export function applyWebsiteTheme(catalog, state) {
   const selected =
     catalog.siteThemes.find(t => t.id === state.settings.websiteTheme) ||
     catalog.siteThemes.find(t => t.id === 'default');
-  const mode = selected.id === 'default' ? 'dark' : state.settings.websiteThemeMode || 'dark';
-  const colors = colorsForMode(selected, mode);
   document.documentElement.dataset.theme = selected.id;
-  document.documentElement.dataset.themeMode = mode;
-  document.documentElement.style.colorScheme = mode;
-  for (const key of themeTokens) document.documentElement.style.setProperty(`--${key}`, colors[key]);
+  for (const key of themeTokens) document.documentElement.style.setProperty(`--${key}`, selected.colors[key]);
   document.documentElement.style.setProperty('--button-text', '#FFFFFF');
 }
