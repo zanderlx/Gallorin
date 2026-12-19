@@ -172,7 +172,7 @@ groups.push(workbench);
 for (const group of groups)
   if (!['Stables', 'Inventory'].includes(group.title)) group.items.sort((a, b) => a[1].localeCompare(b[1]));
 export function navigationSection(route) {
-  if (route === 'dev/profile') return { title: 'My Sanctuary', icon: 'keeper' };
+  if (route === 'dev/profile') return { title: 'Gallorin', icon: 'keeper' };
   return (
     groups.find(group => group.items.some(([path]) => path === route)) ||
     (route.startsWith('wilds/')
@@ -196,13 +196,12 @@ export function sidebar(route, state, openGroups, catalog, appVersion = '') {
         : [...group.items].sort((a, b) => a[1].localeCompare(b[1]))
     }));
   return `<a href="#wilds/aetherion" class="brand">${brandLogo()}<span><span class="brand-title">GALLORIN</span><small>A HORSEKEEPER’S CHRONICLE</small></span></a>
-    <nav><div class="nav-caption">My Sanctuary</div>${navigation
+    <nav>${navigation
       .map(group =>
         group.title === 'Inventory'
           ? String(
               html`<a class="nav-section-link" href="#inventory/all" ${route.startsWith('inventory/') ? raw('aria-current="location"') : ''}>${raw(icon(group.icon))}<span>Inventory</span></a>
-              <a class="nav-section-link" href="#dev/profile" ${route === 'dev/profile' ? raw('aria-current="page"') : ''}>${raw(icon('keeper'))}<span>My Profile</span></a>
-              <div class="nav-caption">Explore</div>`
+              <a class="nav-section-link" href="#dev/profile" ${route === 'dev/profile' ? raw('aria-current="page"') : ''}>${raw(icon('keeper'))}<span>My Profile</span></a>`
             )
           : `<details data-group="${group.title}" ${openGroups.has(group.title) ? 'open' : ''}>
       <summary>${group.title === 'Wilds' ? `<a class="nav-group-home" href="#wilds/aetherion" data-action="wilds-home">${icon(group.icon)}<span>Wilds</span></a>` : `${icon(group.icon)}<span>${group.label || group.title}</span>`}<span class="chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>

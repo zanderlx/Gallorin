@@ -380,18 +380,6 @@
   font-size: 14px;
   font-family: var(--font-ui);
 }
-.nav-caption {
-  margin: 12px 14px 4px;
-  color: var(--gold);
-  font: 600 12px/1.5 var(--font-ui);
-  text-transform: uppercase;
-  letter-spacing: 2px;
-}
-nav details[data-group='Compendium'] {
-  margin-top: 10px;
-  border-top: 1px solid var(--border);
-  padding-top: 10px;
-}
 .collection-invitation {
   grid-column: 1 / -1;
   display: grid;
@@ -1066,31 +1054,6 @@ option:not(nav option) {
   .sort-direction .icon {
     transition: none;
   }
-}
-
-.nav-section-link {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-height: 43px;
-  margin-bottom: 5px;
-  padding: 10px;
-  border-radius: var(--radius-control);
-  font-size: 15px;
-  font-weight: 500;
-  color: #d5c7b3;
-}
-.nav-section-link .icon {
-  width: 18px;
-  height: 18px;
-  color: #b49b75;
-}
-.nav-section-link:hover {
-  background: var(--panel-deep);
-  color: var(--text);
-}
-.nav-section-link[aria-current] {
-  background: var(--panel-deep);
 }
 
 .definitions-main {

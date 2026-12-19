@@ -53,7 +53,8 @@ Reserve larger headings for the Wilds hero. It uses 49px by default, 57px from 1
 - **Window resizing** — Center management pages in the space beside the sidebar and gameplay in the window. Keep the same actions when the sidebar collapses. Allow for the bottom player and its compact state.
 - **Compact actions** — Use `.button.compact-action` for secondary toolbar and viewer controls, with a 35px minimum height, 6px 10px padding, 6px gap and 13px label. Keep primary decisions full size. Mark the active color mode with `aria-pressed`, a check and a gold edge.
 - **Dialogs** — Share [dialog.css](public/dialog.css) between menu and game. Use `.button.danger` for final Delete, Release and Discard actions. Keep Sell horse burgundy. The horse profile reserves room for side tabs and scrolls within 88dvh. The artwork viewer can use 94dvh. Keep its controls legible over the illustration.
-- **Collections** — Give a new collection one illustrated invitation. Preserve folders and sorting. Show a specific message when filters hide results. Group personal links under My Sanctuary and world destinations under Explore.
+- **Sidebar** — Keep one list without category headings or dividers. Align icons and labels across direct links and expandable rows.
+- **Collections** — Give a new collection one illustrated invitation. Preserve folders and sorting. Show a specific message when filters hide results.
 
 Run `npx electron scripts/check-page-alignment.cjs` for muted, isolated checks in both modes. Inspect the saved screenshots at 800×640 and 1440×960 for clipping, contrast and spacing. The 420px stress case is below the supported desktop minimum.
 
