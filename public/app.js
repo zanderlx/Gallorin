@@ -257,7 +257,7 @@ function renderChrome() {
   // The nav element is replaced above; keep the player's place in the sidebar.
   $('#sidebar nav').scrollTop = navigationScroll;
   const section = navigationSection(route);
-  const sectionName = section.title;
+  const sectionName = section.label || section.title;
   const definitionKind =
     route === 'dev/rarities' ? 'rarities' : route === 'dev/traits' ? 'species' : editorRoutes[route.split('/')[1]];
   const definitionPath = section.title === 'Compendium' && definitionKind ? `data/config/${definitionKind}.json` : '';

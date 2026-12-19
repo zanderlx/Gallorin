@@ -380,6 +380,33 @@
   font-size: 14px;
   font-family: var(--font-ui);
 }
+.nav-caption {
+  margin: 12px 14px 4px;
+  color: var(--gold);
+  font: 600 12px/1.5 var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+nav details[data-group='Compendium'] {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.collection-invitation {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.collection-invitation p {
+  margin: 0;
+}
+.collection-invitation svg {
+  width: 104px;
+  color: var(--gold);
+}
 .theme-picker {
   margin-bottom: 32px;
 }

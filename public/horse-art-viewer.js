@@ -44,7 +44,7 @@ export function bindHorseArtViewer() {
     }
     setHTML(
       dialog,
-      html`<div class="horse-art-viewer-header"><button type="button" class="icon-button" data-close-horse-art aria-label="Close full horse illustration">${raw(icon('close'))}</button></div><div class="horse-art-viewer-stage"></div>`
+      html`<div class="horse-art-viewer-header"><button type="button" class="button secondary compact-action" data-change-framing>Show portrait</button><button type="button" class="icon-button" data-close-horse-art aria-label="Close full horse illustration">${raw(icon('close'))}</button></div><div class="horse-art-viewer-stage"></div>`
     );
     const stage = dialog.querySelector('.horse-art-viewer-stage');
     stage.append(art);
@@ -57,7 +57,15 @@ export function bindHorseArtViewer() {
     // Adornments such as antlers and wings can extend into the old empty margins.
     const hasTraits = !!art.querySelector('[data-trait-category]');
     const imageHeight = (hasTraits ? 310 : 258) * scale;
-    art.setAttribute('viewBox', hasTraits ? '0 0 460 310' : '0 32 460 258');
+    const full = hasTraits ? '0 0 460 310' : '0 32 460 258';
+    art.setAttribute('viewBox', full);
+    const framing = dialog.querySelector('[data-change-framing]');
+    framing.addEventListener('click', () => {
+      const showPortrait = art.getAttribute('viewBox') === full;
+      art.setAttribute('viewBox', showPortrait ? source.getAttribute('viewBox') : full);
+      art.setAttribute('preserveAspectRatio', showPortrait ? 'xMinYMid meet' : 'xMidYMid meet');
+      framing.textContent = showPortrait ? 'Show full horse' : 'Show portrait';
+    });
     art.style.width = `${460 * scale}px`;
     art.style.height = `${imageHeight}px`;
     art.style.maxWidth = '100%';

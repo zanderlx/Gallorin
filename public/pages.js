@@ -2,7 +2,7 @@ import { gameSettingsPage } from './game-settings.js';
 export { economySettingsPage } from './game-settings.js';
 import { horseCardRank } from './horse-rank.js';
 import { customHorseFolders } from './horse-folders.js';
-import { escapeHTML as e, number, icon, card, emptyState, heading, groups } from './ui.js';
+import { escapeHTML as e, number, icon, card, emptyState, heading, groups, collectionInvitation } from './ui.js';
 import { zoneAtmosphere, atmosphereStyle, zoneTags } from './zones.js';
 import { inventoryPage } from './inventory.js';
 
@@ -62,6 +62,8 @@ export function collectionCards(
   );
   const defaultDirection = ['recent', 'rarity', 'favorites'].includes(sort) ? 'desc' : 'asc';
   if (direction !== defaultDirection) horses.reverse();
+  if (kind === 'all' && !state.horses.length && !query && !favorites)
+    return String(collectionInvitation(true)) + (sort === 'custom' ? customHorseFolders(state, horses, catalog) : '');
   if (sort === 'custom' && kind !== 'sold') return customHorseFolders(state, horses, catalog);
   if (favorites && !horses.length)
     return `<div class="grid-empty" role="status"><p>${query ? 'No favorite horses match your search.' : 'No favorite horses yet. Use the heart on a horse card to add one.'}</p></div>`;
