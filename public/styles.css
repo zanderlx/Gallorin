@@ -227,8 +227,10 @@ strong {
   left: 8px;
   z-index: 50;
   padding: 12px;
-  background: var(--gold);
-  color: #1d1b18;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-control);
   transform: translateY(-160%);
 }
 .skip-link:focus {

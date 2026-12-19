@@ -60,7 +60,7 @@ Reserve larger headings for the Wilds hero. It uses 49px by default, 57px from 1
 - **Inputs and selects** — Use `--field-bg`, `--field-border`, a 44px minimum height and 10px 12px padding. Keep a visible label above or beside each field. Set editable text separately so it does not inherit the smaller label or caption size.
 - **Modals** — Use a titled native `dialog` with #28221d fill, #897048 edge and a #0b0b0bd4 backdrop blurred 5px. Cap width at 950px or 460px for confirmations. Leave 16px each side and scroll inside at 90dvh. Focus the safe action for destructive choices. Pressing Enter on open or while editing a quantity must never confirm deletion.
 - **Sidebar** — Keep one list without category headings or dividers. Align direct links and expandable rows at 43px minimum height with 18px icons, 8px gaps and 16px display labels. Use 12.5px UI text for nested links. Mark the current link with `aria-current` and a 2px inset gold edge. Use a burgundy gradient in Original and a panel fill in alternate themes. Only nested links get a diamond.
-- **Tabs and focus** — Use horizontally scrollable tab strips with a 2px gold underline for the active view. Preserve the 2px focus ring from [focus.css](public/focus.css). Inset it where a scrolling container would clip it. Keep keyboard focus distinct from selection.
+- **Tabs and focus** — Use horizontally scrollable tab strips with a 2px gold underline for the active view. Preserve the 2px focus ring from [focus.css](public/focus.css). Inset it where a scrolling container would clip it. Keep keyboard focus distinct from selection. Use `--text` on `--panel` with a gold edge for the skip link.
 
 ## Desktop variants
 

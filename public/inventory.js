@@ -12,6 +12,25 @@ function inventoryView(category) {
 const rarities = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'cosmic', 'none'];
 const familyLabels = { apple: 'Apples', carrot: 'Carrots', flower: 'Flowers', berry: 'Berries', peach: 'Peaches' };
 const title = value => value.charAt(0).toUpperCase() + value.slice(1);
+export function inventoryOperationForm(item, selling) {
+  const verb = selling ? 'Sell' : 'Delete';
+  return html`<form><h2 id="inventory-operation-title">${verb} ${item.name}</h2>
+    <label class="zone-field">Quantity<input name="quantity" type="number" min="1" max="${item.count}" step="1" value="1" required ${selling ? raw('autofocus') : ''}></label>
+    <button type="button" class="text-button" data-max-quantity>All (${number(item.count)})</button>
+    <p data-operation-total aria-live="polite"></p>
+    <div class="form-actions">
+      <button type="submit" class="button ${selling ? 'primary' : 'danger'}">${verb}</button>
+      <button type="button" class="button secondary" data-operation-cancel ${selling ? '' : raw('autofocus')}>Cancel</button>
+    </div></form>`;
+}
+
+export function guardInventoryDeletion(form) {
+  // Enter in a number field otherwise activates the first submit button.
+  form.elements.namedItem('quantity').addEventListener('keydown', event => {
+    if (event.key === 'Enter') event.preventDefault();
+  });
+}
+
 export function inventoryFamily(item) {
   return (
     Object.entries(HARVESTS).find(
