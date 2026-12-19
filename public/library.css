@@ -123,34 +123,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.species-tabs {
-  display: flex;
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  gap: 8px;
-  align-items: flex-end;
-  margin: 0;
-}
-.species-tabs button {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  height: 48px;
-  padding: 12px 18px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--panel);
-  color: var(--text);
-}
-@media (max-width: 600px) {
-  .species-tabs button {
-    padding-inline: clamp(5px, 10vw - 31px, 10px);
-  }
-}
 @media (max-width: 400px) {
   .species-list-controls {
     flex-wrap: wrap;
@@ -161,10 +133,6 @@
   .species-sort-field {
     flex: 1;
   }
-}
-.species-tabs button[aria-selected='true'] {
-  border-color: var(--gold);
-  color: var(--gold);
 }
 .species-spawn-row {
   display: flex;

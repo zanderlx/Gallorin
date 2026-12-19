@@ -406,6 +406,7 @@ async function navigate({ initializeNavigation = false } = {}) {
       await action('visit', { locationId: route.split('/')[1] });
     if (version !== routeVersion) return;
     render();
+    main.querySelector('.inventory-tabs a[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     main.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   } catch (error) {
