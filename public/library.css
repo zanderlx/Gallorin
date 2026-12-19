@@ -880,12 +880,6 @@ option:not(nav option) {
   margin-bottom: 20px;
 }
 
-.settings-section-heading h1 {
-  font-size: 30px;
-  line-height: 1.3;
-  letter-spacing: normal;
-}
-
 .collection-toolbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
