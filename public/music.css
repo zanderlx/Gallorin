@@ -1441,11 +1441,18 @@ body.has-music-player.music-player-compact {
 }
 /* Match Audio Settings; percentages stay aligned beside each slider. */
 .effect-volume {
-  display: grid;
-  grid-template-columns: minmax(70px, 180px) 48px;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 4px 14px;
   margin: 0;
+}
+.effect-volume input[type='range'] {
+  flex: 1 1 70px;
+  max-width: 180px;
+}
+.effect-volume output {
+  flex: 0 0 48px;
 }
 .music-inline-edit input,
 .music-inline-edit select {
@@ -1461,6 +1468,16 @@ body.has-music-player.music-player-compact {
 }
 [data-library-table='sound-events'] .music-sound-effect {
   text-align: left;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  [data-library-table='sound-events'] th.music-order {
+    width: 38px;
+  }
+}
+[data-library-table='sound-events'] .music-sort-button {
+  white-space: normal;
+  overflow-wrap: normal;
 }
 [data-library-table='sound-events'] .music-sound-effect .music-sort-button,
 [data-library-table='sound-events'] .music-sound-effect .music-inline-edit {

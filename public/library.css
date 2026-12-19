@@ -129,13 +129,16 @@
 }
 .species-tabs {
   display: flex;
-  flex-shrink: 0;
-  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
   gap: 8px;
   align-items: flex-end;
   margin: 0;
 }
 .species-tabs button {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -146,6 +149,22 @@
   border-radius: 6px;
   background: var(--panel);
   color: var(--text);
+}
+@media (max-width: 600px) {
+  .species-tabs button {
+    padding-inline: clamp(5px, 10vw - 31px, 10px);
+  }
+}
+@media (max-width: 400px) {
+  .species-list-controls {
+    flex-wrap: wrap;
+  }
+  .species-list-controls > .zone-field:has(input[type='search']) {
+    flex-basis: 100%;
+  }
+  .species-sort-field {
+    flex: 1;
+  }
 }
 .species-tabs button[aria-selected='true'] {
   border-color: var(--gold);

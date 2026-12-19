@@ -614,7 +614,9 @@ document.addEventListener('click', async event => {
   if (intent === 'species-tab') {
     const species = catalog.species.find(s => s.id === main.querySelector('.species-manager').dataset.speciesId);
     showSpecies(species, button.dataset.tab);
-    main.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+    const selectedTab = main.querySelector('.species-tabs [aria-selected="true"]');
+    selectedTab?.focus({ preventScroll: true });
+    selectedTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return;
   }
   if (intent === 'species-open-zone') {
