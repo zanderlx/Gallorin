@@ -834,10 +834,6 @@ option:not(nav option) {
   margin-bottom: 20px;
 }
 
-.settings-section-heading {
-  margin-bottom: 20px;
-}
-
 .collection-toolbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -1591,7 +1587,7 @@ option:not(nav option) {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  margin-bottom: 36px;
+  margin-bottom: 20px;
 }
 .eye-grid-controls .zone-field {
   flex: 1 1 180px;
@@ -1757,26 +1753,16 @@ option:not(nav option) {
 }
 .definitions-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 22px;
-}
-.definitions-header > .button {
-  align-self: center;
 }
 .manager-heading {
   margin: 0;
 }
-.eye-manager-header {
-  margin-bottom: 34px;
-}
 .personality-manager-header {
   justify-content: flex-start;
-  align-items: center;
-  gap: 16px 24px;
-  margin-bottom: 34px;
 }
 .personality-manager-header .manager-heading {
   min-width: 0;
@@ -2162,9 +2148,7 @@ option:not(nav option) {
   justify-content: center;
 }
 .eye-manager-header:has(.definition-import) {
-  align-items: center;
   justify-content: flex-start;
-  gap: 20px;
 }
 .eye-manager-header .definition-import {
   width: 43px;
@@ -2328,6 +2312,21 @@ select:not([multiple]) {
 }
 .eye-grid-controls > .definition-sort-controls {
   order: 3;
+}
+@media (max-width: 600px) {
+  .eye-grid-controls > .zone-field:has(input[type='search']) {
+    flex-basis: 100%;
+  }
+  .eye-grid-controls > .zone-field:has(select),
+  .personality-grid-controls > [data-action='new-definition'] {
+    margin-left: 0;
+  }
+  .definitions-header:has(.definition-import) h1 {
+    flex-basis: 100%;
+  }
+  .eye-manager-header:has(.definition-import) > [data-action='new-definition'] {
+    margin-left: 0;
+  }
 }
 .mutation-section-heading {
   display: flex;

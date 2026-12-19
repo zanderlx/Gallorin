@@ -1152,13 +1152,16 @@ footer > span:last-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 25px;
-  margin: 13px 0 30px;
+  gap: 16px;
 }
-.page-heading h1 {
-  margin: 9px 0 12px;
+.page-heading,
+.definitions-header,
+.settings-section-heading,
+.music-heading {
+  margin: 0 0 24px;
 }
 .page-heading p {
+  margin-top: 8px;
   font-size: 14px;
   max-width: 750px;
   line-height: 1.9;
@@ -1291,10 +1294,10 @@ footer > span:last-child {
 }
 .setting-row {
   display: flex;
-  gap: 18px;
+  gap: 16px;
   align-items: center;
   justify-content: space-between;
-  padding: 22px 0;
+  padding: 20px 0;
   border-bottom: 1px solid var(--border);
 }
 .setting-row strong {
@@ -1302,13 +1305,14 @@ footer > span:last-child {
   font-size: 15px;
   display: block;
 }
-#settings-form .setting-row strong,
-:is(#economy-form, #activities-settings-form) .setting-row strong {
+:is(#settings-form, #activities-settings-form) > .setting-row:first-child {
+  padding-top: 0;
+}
+:is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .setting-row strong {
   font-size: 17px;
 }
 @media (max-width: 480px) {
-  #settings-form .setting-row strong,
-  :is(#economy-form, #activities-settings-form) .setting-row strong {
+  :is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .setting-row strong {
     font-size: 16px;
   }
 }
@@ -1350,12 +1354,11 @@ footer > span:last-child {
   margin-top: 22px;
   flex-wrap: wrap;
 }
-#settings-form .form-actions,
-:is(#economy-form, #activities-settings-form) .form-actions {
+:is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .form-actions {
   justify-content: flex-end;
+  margin-top: 20px;
 }
-#settings-form .form-actions [data-action='defaults'],
-:is(#economy-form, #activities-settings-form) .form-actions [data-action='defaults'] {
+:is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form) .form-actions [data-action='defaults'] {
   order: -1;
   margin-right: auto;
 }
@@ -2367,8 +2370,12 @@ dialog::backdrop {
     gap: 8px;
   }
   .form-actions .button {
-    font-size: 13px;
     padding: 10px 12px;
+  }
+  :is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .form-actions > button {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
   }
   .coming-soon {
     padding: 30px 10px;
@@ -2982,7 +2989,7 @@ body.horse-drag-in-progress [data-tooltip]::after {
   display: grid;
   grid-template-columns: minmax(0, 480px) 44px;
   justify-content: start;
-  align-items: center;
+  align-items: end;
   gap: 12px;
 }
 .trait-gallery-toolbar .search-field {
@@ -2991,6 +2998,7 @@ body.horse-drag-in-progress [data-tooltip]::after {
 }
 .trait-gallery-toolbar [data-gallery-order] {
   flex-shrink: 0;
+  height: 48px;
 }
 
 /* Keep traits to the left of a stable, centered artwork frame. */
