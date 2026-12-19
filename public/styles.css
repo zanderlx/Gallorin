@@ -275,19 +275,6 @@ strong {
   width: 43px;
   height: 47px;
 }
-.nav-caption {
-  display: flex;
-  justify-content: space-between;
-  color: #ab987d;
-  font-size: 11px;
-  letter-spacing: 1.7px;
-  padding: 17px 23px 16px;
-  border-top: 1px solid #ffffff06;
-  margin: 0 0 5px;
-}
-.nav-caption span {
-  color: var(--gold);
-}
 nav {
   overflow-y: auto;
   scrollbar-width: thin;
@@ -1549,46 +1536,6 @@ td {
 td {
   color: var(--muted);
 }
-.coming-soon {
-  text-align: center;
-  max-width: 750px;
-  margin: 0 auto;
-  padding: 35px 25px;
-}
-.coming-illustration {
-  position: relative;
-  width: 180px;
-  height: 180px;
-  margin: 0 auto 30px;
-  border: 1px solid #665339;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(ellipse, #6d49352b, transparent 70%);
-  outline: 1px solid #443b2d;
-  outline-offset: 12px;
-}
-.coming-illustration > .icon {
-  width: 70px;
-  height: 70px;
-  color: #b69a67;
-  stroke-width: 0.7;
-}
-.coming-illustration > span {
-  position: absolute;
-  bottom: 13px;
-  color: var(--gold);
-}
-.coming-soon h2 {
-  font-size: 36px;
-  margin: 20px 0;
-}
-.coming-soon p {
-  font-size: 15px;
-  max-width: 560px;
-  margin: 0 auto 30px;
-  line-height: 2;
-}
 .breeding-roster {
   display: flex;
   flex-wrap: wrap;
@@ -2326,12 +2273,6 @@ td {
     width: 100%;
     justify-content: center;
     white-space: normal;
-  }
-  .coming-soon {
-    padding: 30px 10px;
-  }
-  .coming-soon h2 {
-    font-size: 31px;
   }
   .profile-info {
     padding: 22px;

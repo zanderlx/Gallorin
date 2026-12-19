@@ -85,11 +85,11 @@ export function libraryEditorPage(kind, catalog, state, draft) {
   const kindName = definitionKinds[kind];
   const primary = registryKinds.includes(kind);
   const managers = {
-    species: 'Species Manager',
-    palettes: 'Palettes Manager',
-    eyes: 'Eye Color Manager',
-    mutations: 'Mutations Manager',
-    personalities: 'Personalities Manager'
+    species: 'Species',
+    palettes: 'Palettes',
+    eyes: 'Eye Colors',
+    mutations: 'Mutations',
+    personalities: 'Personalities'
   };
   let fields = '';
   if (kind === 'palettes')

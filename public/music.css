@@ -160,7 +160,14 @@ body.has-music-player {
   flex-wrap: wrap;
 }
 .music-heading {
+  container-type: inline-size;
   justify-content: flex-start;
+  gap: 12px;
+}
+@container (max-width: 730px) {
+  .music-heading h1 {
+    flex-basis: 100%;
+  }
 }
 .music-import {
   display: inline-flex;
@@ -828,10 +835,6 @@ body.has-music-player {
 .music-group:not([open]) > summary .music-scope-toggle,
 .music-group[data-expanding='false'] > summary .music-scope-toggle {
   display: none;
-}
-.music-header-toggle {
-  background: var(--panel);
-  border: 1px solid var(--border);
 }
 @media (max-width: 600px) {
   .music-group > summary {

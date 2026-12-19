@@ -61,7 +61,6 @@
     color: var(--text);
   }
   & .brand small,
-  & .nav-caption,
   & nav summary,
   & .nav-section-link,
   & .nav-items a,
@@ -73,8 +72,7 @@
   }
   & nav summary .icon,
   & .nav-section-link .icon,
-  & .chevron,
-  & .nav-caption span {
+  & .chevron {
     color: var(--gold);
   }
   & .nav-items a:hover,

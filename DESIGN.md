@@ -4,6 +4,8 @@ Gallorin is a horsekeeper’s chronicle. Let the horses and landscape carry the 
 
 Use these defaults for new and updated screens. Start with the nearest existing component and its shared styles. Keep instructions short and practical. Reserve storytelling for the world and its inhabitants.
 
+Match collection titles to their navigation labels, such as “Species” and “Zones”. Omit redundant introductions and “Manager” suffixes. Give unavailable pages a brief status and a way back. Keep development notes out of player-facing copy. When controls act at different levels, name what they affect, such as “Expand groups” and “Expand playlists”.
+
 ## Default palette
 
 Use [design.css](public/design.css) for shared component tokens and [styles.css](public/styles.css) for the game palette. Gallorin Original stays dark. Other themes support both modes through [themes.css](public/themes.css). Use the selected mode’s tokens for fields, labels and status messages.

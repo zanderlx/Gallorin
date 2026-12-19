@@ -58,7 +58,7 @@ export function updateMusicRows(root, state) {
 }
 export function musicManagerPage(library, locations) {
   return (
-    '<section class="music-manager"><header class="music-heading"><h1>Background Music</h1><button type="button" class="button music-header-toggle" data-music-toggle-all>Show All</button><button type="button" class="button primary music-audio-settings" data-audio-settings>' +
+    '<section class="music-manager"><header class="music-heading"><h1>Background Music</h1><button type="button" class="music-scope-toggle" data-music-toggle-all>Expand groups</button><button type="button" class="button primary music-audio-settings" data-audio-settings>' +
     icon('settings') +
     ' Audio Settings</button></header><div class="music-playlist-groups">' +
     musicGroups(locations)
@@ -71,7 +71,7 @@ export function musicManagerPage(library, locations) {
           '><summary><h2>' +
           icon(navigationGroups.find(section => section.title === group.name)?.icon || 'music') +
           e(group.name) +
-          '</h2><button type="button" class="music-scope-toggle" data-music-toggle-folder>Show All</button><span class="music-group-count">' +
+          '</h2><button type="button" class="music-scope-toggle" data-music-toggle-folder>Expand playlists</button><span class="music-group-count">' +
           group.items.length +
           ' playlist' +
           (group.items.length === 1 ? '' : 's') +

@@ -7,14 +7,14 @@ export function bindMusicDisclosures(root, signal, { nativeSummaries = false } =
       all = folders.every(expanded);
     const global = root.querySelector('[data-music-toggle-all]');
     if (global) {
-      global.textContent = all ? 'Hide All' : 'Show All';
+      global.textContent = all ? 'Collapse groups' : 'Expand groups';
       global.setAttribute('aria-expanded', String(all));
     }
     for (const folder of folders) {
       const button = folder.querySelector('[data-music-toggle-folder]'),
         allChildren = expanded(folder) && [...folder.querySelectorAll('[data-playlist]')].every(expanded);
       if (button) {
-        button.textContent = allChildren ? 'Hide All' : 'Show All';
+        button.textContent = allChildren ? 'Collapse playlists' : 'Expand playlists';
         button.setAttribute('aria-expanded', String(allChildren));
       }
     }
