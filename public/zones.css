@@ -10,7 +10,7 @@
 .zone-field select,
 .zone-field textarea {
   width: 100%;
-  font: 16px/1.6 var(--font-ui);
+  font: var(--field-size)/1.6 var(--font-ui);
 }
 .zone-field textarea {
   resize: vertical;

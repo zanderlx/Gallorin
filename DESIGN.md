@@ -49,7 +49,7 @@ Reserve larger headings for the Wilds hero. It uses 49px by default, 57px from 1
 | 901–1200px | 240px | 75px | 24px |
 | 800–900px | 280px overlay | 67px | 24px |
 
-- Keep the same commands and keyboard access when resizing. Allow for the bottom player in both expanded and compact states. Horse grid gaps are 14px at 901–1200px and 15px with the overlay sidebar.
+- Keep the same commands and keyboard access when resizing. Allow for the bottom player in both expanded and compact states. Horse grids use a 20px gap above 1200px and 16px at or below 1200px.
 - Use 1px warm borders and small radii. Use 5px for controls, 7px for panels and cards, 9px for dialogs.
 - Separate cards with borders and subtle gradients. Reserve shadows for primary buttons (`inset 0 1px 0 #ffffff0a, 0 3px 10px #0002`), toasts (`0 5px 30px #0005`) and dialogs (`0 25px 120px #0009`).
 
@@ -57,7 +57,7 @@ Reserve larger headings for the Wilds hero. It uses 49px by default, 57px from 1
 
 - **Buttons** — Use `.button` with a 43px minimum height and 10px 16px padding. Primary uses #f7e6c4 on burgundy with a #a06a64 edge. Secondary uses #ead6ad on #332b23 with a #65513b edge. Darken fills by 15% on hover over 200ms. Keep buttons still. Disabled opacity is 65%.
 - **Cards** — Use `.panel` for grouped content. For horses, use `.horse-card` with clipped artwork and a 110° gradient from #2d2721 to #27221e. Hover brightens the edge to #8b7050 and lifts the card 3px. Respect reduced motion.
-- **Inputs and selects** — Use `--field-bg`, `--field-border`, a 44px minimum height and 10px 12px padding. Keep a visible label above or beside each field. Set editable text separately so it does not inherit the smaller label or caption size.
+- **Inputs and selects** — Use `--field-bg`, `--field-border`, a 44px minimum height and 10px 12px padding. Keep a visible label above or beside each field. Use `--field-size` (16px) for editable text, including numeric settings, hex codes, sort options and multiline fields. Keep smaller captions separate.
 - **Modals** — Use a titled native `dialog` with #28221d fill, #897048 edge and a #0b0b0bd4 backdrop blurred 5px. Cap width at 950px or 460px for confirmations. Leave 16px each side and scroll inside at 90dvh. Focus the safe action for destructive choices. Pressing Enter on open or while editing a quantity must never confirm deletion.
 - **Sidebar** — Keep one list without category headings or dividers. Align direct links and expandable rows at 43px minimum height with 18px icons, 8px gaps and 16px display labels. Use 12.5px UI text for nested links. Mark the current link with `aria-current` and a 2px inset gold edge. Use a burgundy gradient in Original and a panel fill in alternate themes. Only nested links get a diamond.
 - **Tabs and focus** — Use horizontally scrollable tab strips with a 2px gold underline for the active view. Preserve the 2px focus ring from [focus.css](public/focus.css). Inset it where a scrolling container would clip it. Keep keyboard focus distinct from selection. Use `--text` on `--panel` with a gold edge for the skip link.
