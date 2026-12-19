@@ -3159,8 +3159,7 @@ body.horse-drag-in-progress [data-tooltip]::after {
   touch-action: none;
 }
 
-/* Balance the sidebar with matching space on the right so every page shares
-   the viewport center used by the Wilds, activities and fixed music player. */
+/* Center gameplay in the window and management in the remaining workspace. */
 .workspace {
   --page-sidebar-space: 264px;
   min-height: calc(100dvh - var(--music-player-height, 0px));
@@ -3171,6 +3170,10 @@ body.horse-drag-in-progress [data-tooltip]::after {
 }
 #main:has(> .encounters) {
   padding-bottom: 20px;
+}
+#main.management {
+  width: 100%;
+  margin-inline: auto;
 }
 @media (max-width: 1200px) {
   .workspace {

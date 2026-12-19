@@ -31,8 +31,8 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     if (await run(() => !!document.querySelector('.inventory-tabs'))) break;
     await new Promise(resolve => setTimeout(resolve, 30));
   }
-  for (const width of [1920, 1440, 1100, 900, 420]) {
-    win.setSize(width, 1000);
+  for (const width of [1920, 1440, 1100, 900, 800, 420]) {
+    win.setSize(width, width === 800 ? 640 : 1000);
     for (const route of [
       'inventory/all',
       'stable/all',
@@ -47,9 +47,10 @@ const deadline = setTimeout(() => app.exit(1), 60000);
       await new Promise(resolve => setTimeout(resolve, 180));
       const metrics = await run(() => {
         const rect = document.querySelector('#main').getBoundingClientRect();
+        const workspace = document.querySelector('.workspace').getBoundingClientRect();
         return {
           center: rect.x + rect.width / 2,
-          target: innerWidth / 2,
+          target: location.hash.startsWith('#wilds/') ? innerWidth / 2 : workspace.x + workspace.width / 2,
           overflow: document.documentElement.scrollWidth > innerWidth
         };
       });
@@ -65,7 +66,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   win.destroy();
   await backend.closeGameServer();
   clearTimeout(deadline);
-  console.log('Page centers and responsive overflow checks passed at five viewport widths.');
+  console.log('Gameplay and management alignment passed at six window widths.');
   app.exit(0);
 })().catch(error => {
   console.error(error);

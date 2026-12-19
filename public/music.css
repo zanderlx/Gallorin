@@ -1317,10 +1317,11 @@ body.has-music-player.music-player-compact {
     --music-player-height: 136px;
   }
   body.has-music-player.music-player-compact {
-    --music-player-height: 88px;
+    --music-player-height: 76px;
   }
   .music-player.is-compact {
-    row-gap: 4px;
+    padding-block: 2px;
+    row-gap: 0;
   }
   .music-player {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

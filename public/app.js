@@ -312,6 +312,7 @@ function render() {
   disposeForaging?.();
   disposeForaging = undefined;
   setProvidedHorseArtwork(state.settings.providedHorseArtwork);
+  main.classList.toggle('management', /^(stable|inventory|dev)\//.test(route));
   renderChrome();
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
   main.innerHTML = pageContent(route);
