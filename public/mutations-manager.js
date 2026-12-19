@@ -154,7 +154,7 @@ export function toggleMutations(root, button) {
 }
 export function mutationsManagerPage(catalog) {
   return `<div class="definitions-header eye-manager-header"><h1 class="manager-heading">Mutations Manager</h1><button type="button" class="button secondary definition-import" data-action="import-definition" data-kind="mutations" title="Import Mutation" aria-label="Import Mutation">${icon('download')}</button><button class="button primary" data-action="new-definition" data-kind="mutations">${icon('spark')} Create Mutation</button></div>
-  <div class="eye-grid-controls"><label class="zone-field"><input id="mutation-search" type="search" placeholder="Search..." aria-label="Search mutations"></label><button type="button" class="button secondary" data-action="toggle-all-mutations" aria-expanded="false">Show All</button><label class="zone-field">Type<select id="mutation-type"><option value="">All Types</option>${mutationTypes(
+  <div class="eye-grid-controls"><label class="zone-field">Search mutations<input id="mutation-search" type="search" placeholder="Search..." aria-label="Search mutations"></label><button type="button" class="button secondary" data-action="toggle-all-mutations" aria-expanded="false">Show All</button><label class="zone-field">Type<select id="mutation-type"><option value="">All Types</option>${mutationTypes(
     catalog.mutations
   )
     .map(type => `<option value="${e(type)}">${e(type)}</option>`)

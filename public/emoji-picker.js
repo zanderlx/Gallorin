@@ -78,13 +78,13 @@ export function openEmojiPicker({ value, onSelect }) {
     dialog.className = 'emoji-picker-dialog';
     dialog.setAttribute('aria-labelledby', 'emoji-picker-title');
     // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-    dialog.innerHTML = `<div class="dialog-top"><h2 id="emoji-picker-title">Choose Emoji</h2><button type="button" class="icon-button" data-emoji-close aria-label="Close emoji picker">${icon('close')}</button></div><div class="emoji-picker-content"><div class="emoji-picker-filters"><input type="search" placeholder="Search emojis..." aria-label="Search emojis"><select aria-label="Emoji category"><option value="">All Categories</option>${Object.keys(
+    dialog.innerHTML = `<div class="dialog-top"><h2 id="emoji-picker-title">Choose Emoji</h2><button type="button" class="icon-button" data-emoji-close aria-label="Close emoji picker">${icon('close')}</button></div><div class="emoji-picker-content"><div class="emoji-picker-filters"><label class="zone-field">Search emojis<input type="search" placeholder="Search emojis..." aria-label="Search emojis"></label><label class="zone-field">Emoji category<select aria-label="Emoji category"><option value="">All Categories</option>${Object.keys(
       groups
     )
       .map(group => `<option>${e(group)}</option>`)
       .join(
         ''
-      )}</select></div><div class="emoji-picker-grid"></div><p class="emoji-picker-empty" hidden>No matching emojis.</p><label class="zone-field">Or Paste Any Emoji<input class="emoji-picker-custom" maxlength="32" aria-label="Paste any emoji"></label><button type="button" class="button secondary" data-use-custom-emoji>Use Emoji</button><p class="emoji-picker-error" role="alert"></p></div>`;
+      )}</select></label></div><div class="emoji-picker-grid"></div><p class="emoji-picker-empty" hidden>No matching emojis.</p><label class="zone-field">Or Paste Any Emoji<input class="emoji-picker-custom" maxlength="32" aria-label="Paste any emoji"></label><button type="button" class="button secondary" data-use-custom-emoji>Use Emoji</button><p class="emoji-picker-error" role="alert"></p></div>`;
     document.body.append(dialog);
     const update = () => {
       const results = filterEmojiChoices(

@@ -873,14 +873,22 @@ option:not(nav option) {
 .collection-toolbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
+  align-items: end;
 }
 .collection-toolbar .search-field {
   width: 100%;
   min-width: 0;
+  margin: 0;
+  align-items: stretch;
+}
+.search-input {
+  display: flex;
+  align-items: center;
+  position: relative;
 }
 .collection-toolbar .stable-grid-control {
   justify-self: center;
+  min-height: 48px;
 }
 .collection-toolbar .stable-sort-controls {
   justify-self: end;
@@ -1006,7 +1014,7 @@ option:not(nav option) {
   .collection-toolbar {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .collection-toolbar .search-field {
+  .collection-toolbar:not(.trait-gallery-toolbar) .search-field {
     grid-column: 1 / -1;
     max-width: none;
   }
@@ -2147,11 +2155,6 @@ option:not(nav option) {
     margin-left: auto;
   }
 }
-@media (max-width: 520px) {
-  .personality-manager-header .personality-search {
-    display: none;
-  }
-}
 .personality-manager-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2595,12 +2598,10 @@ select:not([multiple]) {
   gap: 12px;
   margin-bottom: 18px;
 }
-.emoji-picker-filters input {
-  flex: 1;
-  min-width: 120px;
-}
-.emoji-picker-filters select {
-  max-width: 100%;
+.emoji-picker-filters .zone-field {
+  flex: 1 1 160px;
+  min-width: 0;
+  margin: 0;
 }
 .emoji-picker-grid {
   display: grid;
