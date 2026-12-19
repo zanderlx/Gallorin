@@ -234,6 +234,19 @@
   color: var(--muted);
   margin-top: 4px;
 }
+.species-rarity {
+  color: var(--text);
+}
+.species-rarity::before {
+  content: '';
+  display: inline-block;
+  width: 0.65em;
+  height: 0.65em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: var(--rarity-color);
+  border: 1px solid var(--border);
+}
 .definition-list-item:hover,
 .definition-list-item.selected {
   background: var(--panel-deep);
