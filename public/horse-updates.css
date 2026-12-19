@@ -95,7 +95,7 @@
   overflow-wrap: anywhere;
 }
 .horse-update-warning {
-  color: var(--gold);
+  color: var(--status-warning);
 }
 @media (max-width: 720px) {
   .horse-edit-columns {
@@ -126,7 +126,7 @@
   min-height: 240px;
 }
 .horse-override-dialog [role='status'] {
-  color: var(--gold);
+  color: var(--status-error);
 }
 .horse-override-choices {
   display: grid;
@@ -237,7 +237,8 @@
   color: var(--text);
 }
 .horse-edit-notification[data-error='true'] {
-  border-color: #c7796e;
+  background: var(--error-surface);
+  border-color: var(--error-border);
 }
 .horse-edit-notification[hidden] {
   display: none !important;

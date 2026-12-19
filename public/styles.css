@@ -1002,8 +1002,7 @@ main {
 }
 .collected-label,
 .sold-label {
-  font-size: 11px;
-  color: #b6bd9a;
+  color: var(--status-positive);
   text-align: center;
   flex: 1;
 }
@@ -1348,9 +1347,21 @@ footer > span:last-child {
   margin-right: auto;
 }
 .form-status {
-  font-size: 13px;
-  color: #c1d0a9;
-  margin-top: 18px;
+  font-size: var(--label-size);
+  color: var(--status-info);
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-left: 2px solid currentColor;
+  background: var(--panel-deep);
+  overflow-wrap: anywhere;
+}
+.form-status[data-status='success'] {
+  color: var(--status-positive);
+}
+.form-status[data-status='error'],
+.horse-edit-dialog [role='status'],
+.horse-folder-form-body > [role='status'] {
+  color: var(--status-error);
 }
 .form-status:empty {
   display: none;
@@ -1722,12 +1733,11 @@ td {
   margin-bottom: 15px;
 }
 .data-warning {
-  font-size: 12px;
-  color: #dbbf8b;
+  color: var(--status-warning);
   margin-bottom: 15px;
   padding: 10px 12px;
-  background: #b7955510;
-  border-left: 2px solid #96774b;
+  background: var(--warning-surface);
+  border-left: 2px solid var(--warning-border);
   line-height: 1.8;
 }
 .trait-list {
@@ -1832,9 +1842,9 @@ td {
   overflow-wrap: anywhere;
   animation: notification-in 0.2s ease-out;
 }
-.notification-toast.error {
-  background: #532d2e;
-  border-color: #c6867d;
+#toast .notification-toast.error {
+  background: var(--error-surface);
+  border-color: var(--error-border);
 }
 @keyframes notification-in {
   from {
@@ -2483,10 +2493,10 @@ nav summary {
   text-shadow: 0 1px 3px var(--panel-deep);
 }
 .gold-change[data-direction='gain'] {
-  color: #63d68a;
+  color: var(--status-positive);
 }
 .gold-change[data-direction='loss'] {
-  color: #f17b7b;
+  color: var(--status-error);
 }
 
 /* Hide the page scrollbar without changing its scrolling behavior. */
@@ -2772,7 +2782,7 @@ body.horse-drag-in-progress [data-tooltip]::after {
   padding: 8px 2px;
 }
 .trait-gallery-colors input[aria-invalid='true'] {
-  outline: 2px solid #e07878;
+  outline: 2px solid var(--error-border);
 }
 .trait-gallery-preview .horse-art {
   width: 100%;

@@ -78,7 +78,14 @@ import {
   applyWebsiteTheme
 } from './library-editor.js';
 import { keeperPage, avatarSVG } from './keeper.js';
-import { trackForms, updateFormState, formSignature, formBaseline, restoreBaseline } from './form-state.js';
+import {
+  trackForms,
+  updateFormState,
+  formSignature,
+  formBaseline,
+  restoreBaseline,
+  setFormStatus
+} from './form-state.js';
 
 let state,
   catalog,
@@ -865,7 +872,7 @@ document.addEventListener('click', async event => {
     const baseline = formBaseline($('#zone-form'));
     showZoneDraft({ ...randomZone(catalog, locationsFor(catalog, state)), ...(editingId ? { id: editingId } : {}) });
     restoreBaseline($('#zone-form'), baseline);
-    $('#zone-status').textContent = 'A new idea is ready. Adjust anything you like, then save your zone.';
+    setFormStatus($('#zone-status'), 'A new idea is ready. Adjust anything you like, then save your zone.');
     return;
   }
   if (intent === 'menu') {
@@ -890,8 +897,10 @@ document.addEventListener('click', async event => {
       for (const [key, value] of Object.entries(defaults.saleModifiers || defaultSaleModifiers))
         form.elements.namedItem(`saleModifier:${key}`).value = value;
     updateFormState(form);
-    form.querySelector('[role=status]').textContent =
-      'Defaults loaded into the form. Save settings to apply, or cancel to keep your current values.';
+    setFormStatus(
+      form.querySelector('.form-status'),
+      'Defaults loaded into the form. Save settings to apply, or cancel to keep your current values.'
+    );
     return;
   }
   busy = true;
@@ -1133,15 +1142,17 @@ document.addEventListener('submit', async event => {
         personalityCreation.close();
         render();
       } else showDefinition(payload.kind, saved);
-      if ($('#definition-status'))
-        $('#definition-status').textContent =
-          payload.kind === 'siteThemes'
-            ? 'Theme saved. Select it above to apply it to the website.'
-            : payload.kind === 'atmospheres'
-              ? 'Atmosphere saved. Choose it in a zone to use it.'
-              : ['items', 'themes'].includes(payload.kind)
-                ? 'Definition saved. Gameplay effects and rewards remain planned.'
-                : 'Saved to the local configuration files. Future spawns use this definition.';
+      setFormStatus(
+        $('#definition-status'),
+        payload.kind === 'siteThemes'
+          ? 'Theme saved. Select it above to apply it to the website.'
+          : payload.kind === 'atmospheres'
+            ? 'Atmosphere saved. Choose it in a zone to use it.'
+            : ['items', 'themes'].includes(payload.kind)
+              ? 'Definition saved. Gameplay effects and rewards remain planned.'
+              : 'Saved to the local configuration files. Future spawns use this definition.',
+        'success'
+      );
       notify('Your new possibilities are saved.');
     } else if (form.id === 'zone-form') {
       const draft = readZoneForm(form);
@@ -1167,8 +1178,7 @@ document.addEventListener('submit', async event => {
       notify('Saved successfully.');
     }
   } catch (error) {
-    if (form.id === 'zone-form' && $('#zone-status')) $('#zone-status').textContent = error.message;
-    if (form.id === 'definition-form' && $('#definition-status')) $('#definition-status').textContent = error.message;
+    setFormStatus(form.querySelector('.form-status'), error.message, 'error');
     notify(error.message, true);
   } finally {
     busy = false;
@@ -1305,8 +1315,7 @@ document.addEventListener('reset', event => {
     updateFormState(event.target);
     if (event.target.id === 'keeper-form') updateAvatarPreview();
   }, 0);
-  if (['settings-form', 'economy-form'].includes(event.target.id))
-    event.target.querySelector('[role=status]').textContent = '';
+  setFormStatus(event.target.querySelector('.form-status'), '');
   if (event.target.id === 'zone-form') {
     event.preventDefault();
     showZoneDraft(locationsFor(catalog, state).find(l => l.id === event.target.dataset.id) || newZoneDraft());

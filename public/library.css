@@ -767,6 +767,7 @@ h4,
 }
 .delete-warning {
   padding: 20px 24px;
+  color: var(--status-warning);
   white-space: pre-line;
 }
 #confirm.eye-delete-confirm .dialog-top {
@@ -2593,7 +2594,7 @@ select:not([multiple]) {
   background: var(--panel);
 }
 .emoji-picker-error {
-  color: #f29b98;
+  color: var(--status-error);
   margin-bottom: 0;
 }
 @media (max-width: 500px) {

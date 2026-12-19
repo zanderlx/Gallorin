@@ -17,6 +17,14 @@
   --secondary-bg: #332b23;
   --secondary-border: #65513b;
   --secondary-ink: #ead6ad;
+  --status-positive: var(--green, #a3bd91);
+  --status-info: var(--gold, #d2b477);
+  --status-warning: #dbbf8b;
+  --warning-surface: #b7955510;
+  --warning-border: #96774b;
+  --status-error: #f29b98;
+  --error-surface: #532d2e;
+  --error-border: #c6867d;
 }
 @media (max-width: 480px) {
   :root {

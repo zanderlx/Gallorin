@@ -141,10 +141,15 @@ body.has-music-player {
   position: absolute;
   bottom: 100%;
   right: 16px;
-  padding: 5px 12px;
-  background: var(--panel);
-  font-size: 12px;
-  color: var(--muted);
+  max-width: calc(100vw - 32px);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding: 10px 12px;
+  background: var(--error-surface);
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius-control);
+  font-size: var(--label-size);
+  color: var(--text);
 }
 .music-heading,
 .music-section-heading {
@@ -1042,7 +1047,7 @@ body.has-music-player {
   display: none;
 }
 .music-song-error {
-  color: #ef8282;
+  color: var(--status-error);
 }
 .music-editing td input {
   width: 100%;

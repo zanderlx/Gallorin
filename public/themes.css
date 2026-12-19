@@ -8,6 +8,12 @@
   --secondary-bg: var(--panel-deep);
   --secondary-border: var(--border);
   --secondary-ink: var(--gold);
+  --status-warning: var(--gold);
+  --warning-surface: color-mix(in srgb, var(--gold) 7%, var(--panel));
+  --warning-border: var(--gold-soft);
+  --status-error: light-dark(#872b34, #ffb4ae);
+  --error-surface: color-mix(in srgb, var(--panel), #c65353 16%);
+  --error-border: light-dark(#a3535a, #c6867d);
 
   & body {
     background: var(--bg);
@@ -122,7 +128,6 @@
   & .horse-meta span,
   & .palette-line,
   & .preview-note,
-  & .data-warning,
   & .personality-note small {
     color: var(--muted);
   }
@@ -165,19 +170,15 @@
   & .palette-preview code {
     color: var(--text);
   }
-  & .form-status,
-  & .collected-label,
-  & .sold-label {
-    color: var(--green);
+  & .badge.green {
+    color: var(--status-positive);
+    background: var(--panel-deep);
+    border-color: var(--status-positive);
   }
   & .notification-toast {
     background: var(--panel);
     color: var(--text);
     border-color: var(--gold);
-  }
-  & .notification-toast.error {
-    background: color-mix(in srgb, var(--panel), #c65353 16%);
-    border-color: light-dark(#a3535a, #c6867d);
   }
   & footer,
   & footer > span:last-child {
