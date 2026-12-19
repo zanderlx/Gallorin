@@ -2,7 +2,7 @@ import { mutationTypes } from './mutations-manager.js';
 import { registryKinds } from './spawn-config.js';
 import { personalitiesManagerPage } from './personalities-manager.js';
 import { speciesManagerPage } from './species-manager.js';
-import { escapeHTML as e, heading, icon } from './ui.js';
+import { escapeHTML as e, heading, html, icon } from './ui.js';
 import { definitionKinds, draftDefinition, regions, themeTokens } from './definitions.js';
 import { colorsForMode } from './theme-modes.js';
 
@@ -64,7 +64,11 @@ export function colorControl(key, value = '#D6B4DF', label = key) {
 }
 export function themePicker(catalog, state) {
   const mode = state.settings.websiteThemeMode || 'dark';
-  return `<section class="theme-picker"><div class="theme-mode-switch" aria-label="Website color mode"><button class="button secondary" data-action="theme-mode" data-mode="dark" aria-pressed="${mode === 'dark'}">☾ Dark · default</button><button class="button secondary" data-action="theme-mode" data-mode="light" aria-pressed="${mode === 'light'}">☀ Light</button></div><div class="theme-grid">${catalog.siteThemes
+  const picker = html`<div class="theme-mode-switch" role="group" aria-label="Color mode">
+    <button class="button secondary" data-action="theme-mode" data-mode="dark" aria-pressed="${mode === 'dark'}">Dark</button>
+    <button class="button secondary" data-action="theme-mode" data-mode="light" aria-pressed="${mode === 'light'}">Light</button>
+  </div><p>Gallorin Original stays dark. All other themes use the selected mode.</p>`;
+  return `<section class="theme-picker">${picker}<div class="theme-grid">${catalog.siteThemes
     .map(theme => {
       const colors = colorsForMode(theme, theme.id === 'default' ? 'dark' : mode);
       return `<button type="button" class="theme-card" data-action="apply-theme" data-id="${e(theme.id)}" aria-pressed="${(state.settings.websiteTheme || 'default') === theme.id}"><span class="theme-swatches">${['bg', 'sidebar', 'panel', 'burgundy', 'gold'].map(k => `<span style="background:${colors[k]}"></span>`).join('')}</span><strong>${e(theme.name)}</strong><small>${e(theme.description)}</small><span class="theme-current-label"${(state.settings.websiteTheme || 'default') === theme.id ? '' : ' aria-hidden="true"'}>✓ Current Theme</span></button>`;

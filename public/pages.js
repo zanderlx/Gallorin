@@ -195,6 +195,7 @@ export function plannedPage(route, state) {
   return `${heading(kicker.toUpperCase(), title, description)}<section class="coming-soon"><div class="coming-illustration">${icon(symbol)}<span>✧</span></div><span class="badge">A FUTURE CHAPTER</span><h2>Good things take a little growing.</h2><p>${detail}</p><a class="button secondary" href="#wilds/aetherion">Back to the wilds ${icon('arrow')}</a></section>`;
 }
 export const routeTitle = (route, locations = []) =>
+  (route === 'dev/profile' && 'My Profile') ||
   locations.find(l => route === `wilds/${l.id}`)?.name ||
   groups.flatMap(g => g.items).find(([path]) => path === route)?.[1] ||
   'Gallorin';

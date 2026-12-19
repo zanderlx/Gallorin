@@ -117,7 +117,7 @@ export function createZoneEditor(renderEditor) {
   prompt.setAttribute('aria-labelledby', 'zone-save-title');
   setHTML(
     prompt,
-    html`<div class="dialog-top"><h2 id="zone-save-title">Save changes?</h2></div><p>You have unsaved zone changes.</p><div class="form-actions"><button type="button" class="button secondary" data-zone-decision="keep" autofocus>Keep editing</button><button type="button" class="button secondary" data-zone-decision="discard">Discard changes</button><button type="button" class="button primary" data-zone-decision="save">Save</button></div>`
+    html`<div class="dialog-top"><h2 id="zone-save-title">Save changes?</h2></div><p>You have unsaved zone changes.</p><div class="form-actions"><button type="button" class="button secondary" data-zone-decision="keep" autofocus>Keep editing</button><button type="button" class="button danger" data-zone-decision="discard">Discard changes</button><button type="button" class="button primary" data-zone-decision="save">Save</button></div>`
   );
   document.body.append(prompt);
   function requestClose() {

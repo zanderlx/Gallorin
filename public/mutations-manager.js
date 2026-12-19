@@ -200,7 +200,7 @@ export function createMutationEditor(renderEditor) {
   prompt.className = 'eye-save-confirm';
   prompt.setAttribute('aria-labelledby', 'mutation-save-title');
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-  prompt.innerHTML = `<div class="dialog-top"><h2 id="mutation-save-title">Save Changes?</h2></div><p>You have unsaved mutation changes. Save them before closing?</p><div class="form-actions"><button type="button" class="button secondary" data-mutation-decision="keep" autofocus>Keep Editing</button><button type="button" class="button secondary" data-mutation-decision="discard">Discard Changes</button><button type="button" class="button primary" data-mutation-decision="save">Save</button></div>`;
+  prompt.innerHTML = `<div class="dialog-top"><h2 id="mutation-save-title">Save Changes?</h2></div><p>You have unsaved mutation changes. Save them before closing?</p><div class="form-actions"><button type="button" class="button secondary" data-mutation-decision="keep" autofocus>Keep Editing</button><button type="button" class="button danger" data-mutation-decision="discard">Discard Changes</button><button type="button" class="button primary" data-mutation-decision="save">Save</button></div>`;
   document.body.append(dialog, prompt);
   function requestClose() {
     const form = dialog.querySelector('form');

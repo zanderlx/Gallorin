@@ -90,7 +90,7 @@ export function createPaletteEditor(renderEditor) {
   prompt.className = 'eye-save-confirm';
   prompt.setAttribute('aria-labelledby', 'palette-save-title');
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-  prompt.innerHTML = `<div class="dialog-top"><h2 id="palette-save-title">Save Changes?</h2></div><p>You have unsaved palette changes. Save them before closing?</p><div class="form-actions"><button type="button" class="button secondary" data-palette-decision="keep" autofocus>Keep Editing</button><button type="button" class="button secondary" data-palette-decision="discard">Discard Changes</button><button type="button" class="button primary" data-palette-decision="save">Save</button></div>`;
+  prompt.innerHTML = `<div class="dialog-top"><h2 id="palette-save-title">Save Changes?</h2></div><p>You have unsaved palette changes. Save them before closing?</p><div class="form-actions"><button type="button" class="button secondary" data-palette-decision="keep" autofocus>Keep Editing</button><button type="button" class="button danger" data-palette-decision="discard">Discard Changes</button><button type="button" class="button primary" data-palette-decision="save">Save</button></div>`;
   document.body.append(dialog, prompt);
   function requestClose() {
     const form = dialog.querySelector('form');

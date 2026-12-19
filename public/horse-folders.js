@@ -82,7 +82,7 @@ export function bindHorseFolders(root, services) {
         dialog.setAttribute('aria-labelledby', 'delete-folder-title');
         setHTML(
           dialog,
-          html`<div class="dialog-top"><h2 id="delete-folder-title">Delete ${folder.name}?</h2></div><div class="horse-folder-form-body"><p>Only this folder is deleted. Your horses stay in Stables. Horses without another folder return to All Horses.</p><p role="status"></p><div class="form-actions"><button type="button" class="button secondary" data-keep-folder autofocus>Keep Folder</button><button type="button" class="button primary" data-delete-folder>Delete Folder</button></div></div>`
+          html`<div class="dialog-top"><h2 id="delete-folder-title">Delete ${folder.name}?</h2></div><div class="horse-folder-form-body"><p>Only this folder is deleted. Your horses stay in Stables. Horses without another folder return to All Horses.</p><p role="status"></p><div class="form-actions"><button type="button" class="button secondary" data-keep-folder autofocus>Keep Folder</button><button type="button" class="button danger" data-delete-folder>Delete Folder</button></div></div>`
         );
         dialog.querySelector('[data-keep-folder]').onclick = () => dialog.close();
         dialog.querySelector('[data-delete-folder]').onclick = async event => {

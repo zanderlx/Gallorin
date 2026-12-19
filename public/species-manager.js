@@ -8,7 +8,7 @@ import { raritySettings } from './rarity-settings.js';
 import { speciesPalettesPanel } from './species-palettes.js';
 
 export function speciesDeleteConfirmation(name) {
-  return html`<div class="dialog-top"><h2 id="confirm-title">Delete ${name}</h2></div><p class="delete-warning">Are you sure you want to delete this species?</p><div class="form-actions"><button class="button secondary" data-action="cancel-delete" autofocus>Cancel</button><button class="button primary" data-action="confirm-delete">Delete Species</button></div>`;
+  return html`<div class="dialog-top"><h2 id="confirm-title">Delete ${name}</h2></div><p class="delete-warning">Are you sure you want to delete this species?</p><div class="form-actions"><button class="button secondary" data-action="cancel-delete" autofocus>Cancel</button><button class="button danger" data-action="confirm-delete">Delete Species</button></div>`;
 }
 
 const speciesRarities = [

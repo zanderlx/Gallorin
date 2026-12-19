@@ -1,4 +1,12 @@
 /* Shared by the desktop menu and the game. */
+.button.danger {
+  background: #803f48;
+  border: 1px solid #ad7479;
+  color: #fff0e8;
+}
+.button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, #803f48, black 15%);
+}
 dialog {
   padding: 0;
   color: var(--text, #eee5d6);

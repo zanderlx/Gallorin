@@ -28,8 +28,7 @@
 #sidebar nav summary,
 :root legend,
 :root [role='heading'],
-:root .setting-row strong,
-:root .zone-field {
+:root .setting-row strong {
   font-family: var(--font-main);
 }
 

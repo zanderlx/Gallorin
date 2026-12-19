@@ -96,7 +96,7 @@ export function bindSongActions(root, services, { signal, redraw }) {
     actions.className = 'music-dialog-actions';
     // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
     actions.innerHTML =
-      '<button type="button" class="button secondary" data-discard-song>Discard</button><button type="button" class="button primary" data-save-song>Save</button>';
+      '<button type="button" class="button danger" data-discard-song>Discard</button><button type="button" class="button primary" data-save-song>Save</button>';
     dialog.append(actions);
     actions.querySelector('[data-discard-song]').onclick = () => {
       restoreEdit();

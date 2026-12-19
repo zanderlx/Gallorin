@@ -812,12 +812,13 @@ body.has-music-player {
   display: none;
 }
 .music-scope-toggle {
+  min-height: 35px;
   padding: 5px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--caption-size);
   white-space: nowrap;
 }
 .music-scope-toggle:hover {
@@ -898,14 +899,6 @@ body.has-music-player {
   min-width: 100px;
   min-height: 44px;
   padding: 10px 18px;
-}
-.music-delete-dialog .button.danger {
-  background: #803f48;
-  border: 1px solid #ad7479;
-  color: #fff0e8;
-}
-.music-delete-dialog .button.danger:hover {
-  background: color-mix(in srgb, #803f48, black 15%);
 }
 @media (max-width: 850px) {
   .music-player .music-art {
