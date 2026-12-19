@@ -1,4 +1,5 @@
 @import url('../public/typography.css');
+@import url('../public/design.css');
 @import url('../public/focus.css');
 @import url('../public/dialog.css');
 
@@ -86,7 +87,7 @@ button {
   cursor: pointer;
   border: 1px solid #d2b47755;
   background: #202b25cc;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 12px 24px;
   transition:
     background 0.2s,

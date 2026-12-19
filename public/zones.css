@@ -15,9 +15,9 @@
 .zone-field textarea {
   resize: vertical;
   min-height: 110px;
-  border: 1px solid #675744;
-  border-radius: 5px;
-  background: #211e1b;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--field-bg);
   color: var(--text);
   padding: 12px;
 }
@@ -31,7 +31,7 @@
 .zone-pool {
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-card);
   margin: 25px 0 0;
   padding: 15px;
 }
@@ -61,7 +61,7 @@
   color: var(--text);
   font-size: 14px;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 .zone-choice:hover,
 .zone-choice:has(input:checked) {
@@ -349,7 +349,7 @@ main {
 .zone-editor-section {
   margin-top: 20px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-card);
   overflow: hidden;
 }
 .zone-editor-section > summary {
@@ -446,7 +446,7 @@ main {
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-card);
   background: var(--panel-deep);
 }
 .zone-spawn-list .zone-creature-row > label:not(.zone-choice) {
@@ -628,7 +628,7 @@ main {
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-card);
   background: var(--panel-deep);
   cursor: pointer;
 }

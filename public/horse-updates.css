@@ -142,7 +142,7 @@
   gap: 10px;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .horse-override-choices label:has(:disabled) {
   opacity: 0.5;
@@ -326,7 +326,7 @@
   gap: 12px;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 .horse-appearance-choice > span {

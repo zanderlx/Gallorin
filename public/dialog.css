@@ -14,7 +14,7 @@ dialog {
 dialog,
 dialog.panel {
   border: 1px solid #897048;
-  border-radius: 9px;
+  border-radius: var(--radius-dialog);
   background: #28221d;
 }
 dialog::backdrop,
@@ -29,5 +29,5 @@ dialog :is(.dialog-top > .icon-button, .audio-settings-close, .music-dialog-clos
   width: 43px;
   height: 43px;
   padding: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
 }

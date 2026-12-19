@@ -28,7 +28,7 @@
   height: 43px;
   min-height: 43px;
   flex-shrink: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   line-height: 1;
   padding: 0;
   margin: 0;
@@ -43,13 +43,13 @@
 }
 /* The title screen does not load the gameplay button stylesheet. */
 :root:not([data-theme]) #changelog-dialog .button.secondary {
-  border: 1px solid #65513b;
-  background: #332b23;
-  color: #ead6ad;
+  border: 1px solid var(--secondary-border);
+  background: var(--secondary-bg);
+  color: var(--secondary-ink);
 }
 :root:not([data-theme]) #changelog-dialog .button.secondary:hover {
-  background: color-mix(in srgb, #332b23, black 15%);
-  border-color: #65513b;
+  background: color-mix(in srgb, var(--secondary-bg), black 15%);
+  border-color: var(--secondary-border);
 }
 #changelog-dialog .changelog-content {
   overflow-y: auto;

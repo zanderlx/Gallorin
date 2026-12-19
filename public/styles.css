@@ -1,4 +1,5 @@
 @import url('/typography.css');
+@import url('/design.css');
 @import url('/focus.css');
 @import url('/dialog.css');
 
@@ -62,9 +63,9 @@ button {
 }
 input,
 select {
-  background: #211e1b;
-  border: 1px solid #675744;
-  border-radius: 5px;
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
   color: var(--text);
   padding: 10px 12px;
   min-height: 44px;
@@ -122,7 +123,7 @@ strong {
   vertical-align: middle;
 }
 .eyebrow {
-  font: 600 12px/1.5 var(--sans);
+  font: 600 var(--eyebrow-size)/1.5 var(--sans);
   letter-spacing: 2px;
   color: var(--gold);
   display: block;
@@ -137,12 +138,12 @@ strong {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: var(--action-gap);
   min-height: 43px;
   padding: 10px 16px;
   border: 1px solid transparent;
-  border-radius: 5px;
-  font-size: 14px;
+  border-radius: var(--radius-control);
+  font-size: var(--label-size);
   font-weight: 600;
   line-height: 1.4;
   transition:
@@ -155,25 +156,25 @@ strong {
   transform: none;
 }
 .button.primary {
-  color: #f7e6c4;
+  color: var(--primary-ink);
   background: var(--burgundy);
-  border-color: #a06a64;
+  border-color: var(--primary-border);
   box-shadow:
     inset 0 1px 0 #ffffff0a,
     0 3px 10px #0002;
 }
 .button.primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--burgundy), black 15%);
-  border-color: #a06a64;
+  border-color: var(--primary-border);
 }
 .button.secondary {
-  background: #332b23;
-  border-color: #65513b;
-  color: #ead6ad;
+  background: var(--secondary-bg);
+  border-color: var(--secondary-border);
+  color: var(--secondary-ink);
 }
 .button.secondary:hover:not(:disabled) {
-  background: color-mix(in srgb, #332b23, black 15%);
-  border-color: #65513b;
+  background: color-mix(in srgb, var(--secondary-bg), black 15%);
+  border-color: var(--secondary-border);
 }
 .button .icon {
   width: 17px;
@@ -185,7 +186,7 @@ strong {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   color: var(--muted);
 }
 .icon-button:hover:not(:disabled) {
@@ -301,7 +302,7 @@ nav summary,
   cursor: pointer;
   font-size: 14px;
   font-weight: 500;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 nav summary::-webkit-details-marker {
   display: none;
@@ -536,7 +537,7 @@ details[open] > summary .chevron {
   font-size: 13px;
   min-height: 38px;
   position: relative;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 .nav-items a:hover {
   color: #f5e2be;
@@ -652,7 +653,7 @@ details[open] > summary .chevron {
   align-items: center;
   gap: 8px;
   border: 1px solid #5f4d32;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 8px 13px;
   background: #2c251b;
   min-height: 38px;
@@ -833,8 +834,6 @@ main {
   margin: 30px 0 21px;
 }
 .section-heading .eyebrow {
-  font-size: 10px;
-  letter-spacing: 2px;
   margin-bottom: 5px;
 }
 .section-heading h2 {
@@ -850,12 +849,12 @@ main {
 .horse-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: var(--card-gap);
 }
 .horse-card {
   background: linear-gradient(110deg, #2d2721, #27221e);
-  border: 1px solid #514331;
-  border-radius: 7px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
   overflow: hidden;
   transition:
     border-color 0.2s,
@@ -878,7 +877,7 @@ main {
 .card-picture {
   position: relative;
   background: #1a201b;
-  border-bottom: 1px solid #514331;
+  border-bottom: 1px solid var(--card-border);
 }
 .art-button {
   padding: 0;
@@ -937,11 +936,6 @@ main {
   justify-content: space-between;
   align-items: center;
 }
-.card-title .eyebrow {
-  font-size: 9px;
-  letter-spacing: 1.6px;
-  color: #b69c76;
-}
 .card-title h3 {
   font-size: 28px;
   line-height: 1.4;
@@ -963,22 +957,17 @@ main {
   align-self: flex-end;
 }
 .horse-meta {
-  font-size: 12px;
   margin-top: 4px;
-  color: #bfb09b;
+  color: var(--muted);
   display: flex;
   gap: 9px;
-}
-.horse-meta span {
-  color: #85765f;
 }
 .palette-line {
   display: flex;
   align-items: center;
   gap: 9px;
   margin: 17px 0 20px;
-  font-size: 11px;
-  color: #bdaf98;
+  color: var(--muted);
   min-height: 18px;
 }
 .swatches {
@@ -1051,7 +1040,7 @@ main {
   gap: 18px;
   border: 1px solid #55462f;
   background: linear-gradient(105deg, #352c20, #2b261e);
-  border-radius: 6px;
+  border-radius: var(--radius-card);
   padding: 20px 22px;
 }
 .note-icon {
@@ -1067,11 +1056,6 @@ main {
 }
 .note-icon .icon {
   width: 18px;
-}
-.field-note .eyebrow {
-  font-size: 9px;
-  letter-spacing: 1.5px;
-  color: #c0a573;
 }
 .field-note h3 {
   font-size: 19px;
@@ -1093,7 +1077,7 @@ main {
   align-items: center;
   gap: 14px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-card);
   padding: 20px;
   background: #28231d;
   min-width: 245px;
@@ -1171,7 +1155,7 @@ footer > span:last-child {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-card);
   background: var(--panel);
   margin-bottom: 27px;
   padding: 24px 0;
@@ -1272,8 +1256,8 @@ footer > span:last-child {
 .panel {
   background: linear-gradient(130deg, #2b251f, #27221e);
   border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 25px;
+  border-radius: var(--radius-card);
+  padding: var(--panel-padding);
 }
 .panel h2 {
   font-size: 26px;
@@ -1406,7 +1390,7 @@ footer > span:last-child {
   gap: 10px;
   padding: 13px 16px;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   margin-bottom: 23px;
   color: var(--muted);
   font-size: 13px;
@@ -1609,9 +1593,6 @@ td {
   justify-content: space-between;
   border-bottom: 1px solid var(--border);
 }
-.dialog-top .eyebrow {
-  font-size: 11px;
-}
 .profile-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1633,9 +1614,6 @@ td {
 }
 .profile-palette {
   padding: 24px;
-}
-.profile-palette > .eyebrow {
-  font-size: 11px;
 }
 .color-regions {
   display: grid;
@@ -1779,7 +1757,7 @@ td {
   background: #211e19;
   border: 1px solid var(--border);
   padding: 18px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 .mutation-empty .icon {
   color: var(--gold);
@@ -1926,9 +1904,6 @@ td {
   }
   .card-title h3 {
     font-size: 31px;
-  }
-  .horse-meta {
-    font-size: 14px;
   }
   .field-note h3 {
     font-size: 22px;
@@ -2208,15 +2183,6 @@ td {
   .card-title h3 {
     font-size: 31px;
   }
-  .card-title .eyebrow {
-    font-size: 10px;
-  }
-  .horse-meta {
-    font-size: 13px;
-  }
-  .palette-line {
-    font-size: 12px;
-  }
   .section-heading {
     flex-wrap: wrap;
     gap: 15px;
@@ -2283,9 +2249,6 @@ td {
     width: 30px;
     height: 30px;
   }
-  .field-note .eyebrow {
-    font-size: 8px;
-  }
   .preview-note {
     font-size: 11px;
   }
@@ -2313,9 +2276,6 @@ td {
   }
   .stat-strip span {
     font-size: 10px;
-  }
-  .panel {
-    padding: 20px;
   }
   .setting-row {
     gap: 12px;
@@ -2394,42 +2354,28 @@ nav summary {
 }
 .section-heading p,
 .horse-meta,
-.palette-line {
-  font-size: 14px;
-}
-.card-title .eyebrow,
-.field-note .eyebrow {
-  font-size: 11px;
-}
-.field-note p,
-.preview-note {
-  font-size: 13px;
-}
-.hero p {
-  font-size: 15px;
-}
-.hero-bottom {
-  font-size: 13px;
-}
-.card-actions .collected-label,
-.card-actions .sold-label {
-  font-size: 13px;
-}
+.palette-line,
 .definition-card p,
 .panel-heading p,
 .setting-row small,
-.personality-note p {
-  font-size: 14px;
-}
+.personality-note p,
 .horse-facts dt,
 .horse-facts dd,
-.trait-list > div {
-  font-size: 14px;
-}
+.trait-list > div,
 .data-warning,
 .mutation-empty,
 .stable-shortcut small {
-  font-size: 14px;
+  font-size: var(--label-size);
+}
+.field-note p,
+.preview-note,
+.hero-bottom,
+.card-actions .collected-label,
+.card-actions .sold-label {
+  font-size: var(--caption-size);
+}
+.hero p {
+  font-size: 15px;
 }
 .sidebar-foot,
 .sidebar-foot small {
@@ -2678,7 +2624,7 @@ body.horse-drag-in-progress [data-tooltip]::after {
   pointer-events: none;
   opacity: 1;
   background: var(--panel);
-  border-radius: 7px;
+  border-radius: var(--radius-card);
   box-shadow: 0 12px 30px #0007;
 }
 .horse-drag-image > .horse-card {
@@ -2702,7 +2648,7 @@ body.horse-drag-in-progress [data-tooltip]::after {
   place-items: center;
   min-width: 0;
   border: 2px dashed var(--gold);
-  border-radius: 7px;
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--gold) 8%, var(--panel));
   color: var(--gold);
   font-size: 13px;
@@ -2874,7 +2820,7 @@ body.horse-drag-in-progress [data-tooltip]::after {
 .trait-gallery-colors input[type='color'] {
   height: 54px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 .trait-gallery-colors input[type='color']::-webkit-color-swatch-wrapper {
@@ -3056,7 +3002,7 @@ body.horse-drag-in-progress [data-tooltip]::after {
   gap: 8px;
   padding: 5px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   background: var(--panel);
   color: var(--text);
   max-width: 100%;
@@ -3132,7 +3078,7 @@ body.horse-drag-in-progress [data-tooltip]::after {
 }
 .trait-gallery-zoom button {
   color: var(--gold);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
 }
 .trait-gallery-zoom button:hover:not(:disabled) {
   background: var(--panel-deep);
@@ -3161,7 +3107,7 @@ body.horse-drag-in-progress [data-tooltip]::after {
   gap: 8px 14px;
   padding: 8px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   background: var(--panel);
   font-size: 12px;
   max-width: 90%;

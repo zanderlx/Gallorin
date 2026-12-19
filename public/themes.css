@@ -1,5 +1,14 @@
 /* The original theme is deliberately untouched. Other themes use the editable tokens. */
 :root[data-theme]:not([data-theme='default']) {
+  --field-bg: var(--panel-deep);
+  --field-border: var(--border);
+  --card-border: var(--border);
+  --primary-ink: var(--button-text);
+  --primary-border: var(--burgundy);
+  --secondary-bg: var(--panel-deep);
+  --secondary-border: var(--border);
+  --secondary-ink: var(--gold);
+
   & body {
     background: var(--bg);
     color: var(--text);
@@ -76,22 +85,9 @@
     color: var(--gold);
   }
   & .button.primary {
-    background: var(--burgundy);
-    color: var(--button-text);
-    border-color: var(--burgundy);
     box-shadow: none;
   }
-  & .button.primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--burgundy), black 15%);
-    filter: none;
-  }
-  & .button.secondary {
-    background: var(--panel-deep);
-    color: var(--gold);
-    border-color: var(--border);
-  }
   & .button.secondary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--panel-deep), black 15%);
     border-color: var(--gold);
   }
   & .text-button,
