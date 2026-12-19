@@ -4,7 +4,7 @@ Gallorin is a horsekeeper’s chronicle. Let the horses and landscape carry the 
 
 ## Default palette
 
-Use the variables in [styles.css](public/styles.css) for new work. The component colors below describe the original theme. Preserve the overrides in [themes.css](public/themes.css) when extending a component.
+Use [design.css](public/design.css) for shared component tokens and [styles.css](public/styles.css) for the game palette. Gallorin Original stays dark. Other themes support both modes through [themes.css](public/themes.css). Use the selected mode’s tokens for fields, labels and status messages.
 
 | Role | Colors |
 | --- | --- |
@@ -16,6 +16,8 @@ Use the variables in [styles.css](public/styles.css) for new work. The component
 | Positive | `--green` #a3bd91 · saved indicator #9cac7c · green badge #b9d3a5 on #263321 |
 | Warning | #dbbf8b on #b7955510 with a 2px left rule in #96774b |
 | Error toast | #f1dfba on #532d2e with a #c6867d border |
+| Inline status | `--status-positive` #a3bd91 · `--status-info` #d2b477 · `--status-warning` #dbbf8b · `--status-error` #f29b98 |
+| Destructive action | #fff0e8 on #803f48 with a #ad7479 edge |
 
 ## Typography
 
@@ -30,6 +32,8 @@ Use the variables in [styles.css](public/styles.css) for new work. The component
 | Button labels | UI | 14px / 1.4 | 600 |
 | Eyebrows | UI | 12px / 1.5, 2px tracking, gold | 600 |
 
+Reserve larger headings for the Wilds hero. It uses 49px by default, 57px from 1600px, 45px at 901–1200px and 48px when the sidebar folds away at 900px. Keep descriptions in sentence case.
+
 ## Layout and depth
 
 - Align desktop content to the top bar’s 38px side insets. Use 25px panel padding, 20px between horse cards and 9px between button icons and text.
@@ -43,6 +47,15 @@ Use the variables in [styles.css](public/styles.css) for new work. The component
 - **Inputs and selects** — Use #211e1b, a 44px minimum height and 10px 12px padding. Keep a visible label above or beside each field.
 - **Modals** — Use a titled native `dialog` with #28221d fill, #897048 edge and a #0b0b0bd4 backdrop blurred 5px. Cap width at 950px or 460px for confirmations. Leave 16px each side and scroll inside at 90dvh. Focus the safe action for destructive choices.
 - **Navigation** — Pair the fixed 264px desktop sidebar with the sticky 75px top bar. Use 16px display section names and 12.5px UI links. Mark the current link with `aria-current`, a burgundy gradient, a 2px inset gold edge and a diamond. Use horizontally scrollable tabs with a 2px gold underline for the current view.
+
+## Desktop variants
+
+- **Window resizing** — Center management pages in the space beside the sidebar and gameplay in the window. Keep the same actions when the sidebar collapses. Allow for the bottom player and its compact state.
+- **Compact actions** — Use `.button.compact-action` for secondary toolbar and viewer controls, with a 35px minimum height, 6px 10px padding, 6px gap and 13px label. Keep primary decisions full size. Mark the active color mode with `aria-pressed`, a check and a gold edge.
+- **Dialogs** — Share [dialog.css](public/dialog.css) between menu and game. Use `.button.danger` for final Delete, Release and Discard actions. Keep Sell horse burgundy. The horse profile reserves room for side tabs and scrolls within 88dvh. The artwork viewer can use 94dvh. Keep its controls legible over the illustration.
+- **Collections** — Give a new collection one illustrated invitation. Preserve folders and sorting. Show a specific message when filters hide results. Group personal links under My Sanctuary and world destinations under Explore.
+
+Run `npx electron scripts/check-page-alignment.cjs` for muted, isolated checks in both modes. Inspect the saved screenshots at 800×640 and 1440×960 for clipping, contrast and spacing. The 420px stress case is below the supported desktop minimum.
 
 ## Do / Don’t
 
