@@ -14,7 +14,7 @@ function product(item, state, selling = false) {
   const price = selling ? inventorySalePrice(item, state.settings) : item.price;
   const reserved = !selling && basket.get(item.id);
   return html`<button class="shop-product" data-product="${item.id}" aria-haspopup="dialog">
-    <span class="shop-art ${item.crop ? 'seed-packet' : ''}">${harvestIcon(item.id) || raw(icon('leaf'))}</span>
+    <span class="shop-art">${harvestIcon(item.id) || raw(icon('leaf'))}</span>
     <strong>${item.name}</strong>
     <span class="shop-price">${raw(icon('coin'))}${number(price)}g</span>
     <small>${number(count)} owned${reserved ? ' · ' + number(reserved) + ' in basket' : ''}</small>

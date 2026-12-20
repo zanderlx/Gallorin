@@ -2,6 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HARVESTS, harvestItems, splitHarvest } from '../public/harvest-rewards.js';
 import { harvestIcon } from '../public/harvest-icons.js';
+import { seeds, cropReward } from '../public/orchard.js';
+
+test('Seed packets have unique stamps and never reuse the produce image', () => {
+  const packets = seeds.map(seed => String(harvestIcon(seed.id)));
+  assert.equal(new Set(packets).size, 5);
+  for (const seed of seeds) {
+    assert.match(String(harvestIcon(seed.id)), /seed-packet/);
+    assert.doesNotMatch(String(harvestIcon(seed.id)), /<img/);
+    assert.match(String(harvestIcon(cropReward(seed.crop).id)), /<img/);
+  }
+});
 
 test('rarity odds sum to one and every reward has a matching icon', () => {
   for (const options of Object.values(HARVESTS)) {

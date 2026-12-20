@@ -357,16 +357,6 @@
   color: #f0cb8b;
   stroke-width: 1.2;
 }
-.seed-packet {
-  width: 63px;
-  height: 75px;
-  background: linear-gradient(#ab7845 0 8%, #664329 8% 10%, #e7ca8b 10% 88%, #8b5f37 88% 91%, #c89b60 91%);
-  border: 1px solid #fcdea2;
-  border-radius: 4px;
-  transform: rotate(-4deg);
-  margin: 5px 0 7px;
-  padding: 6px;
-}
 .shop-price,
 .basket-line,
 .shop-empty {
