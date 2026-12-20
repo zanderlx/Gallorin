@@ -1,3 +1,4 @@
+import { normalizePaletteColors } from '../public/horse-colors.js';
 // @ts-check
 import { withLocalDefaults } from '../public/local-defaults.js';
 import { withCosmicEyes, regularEyes } from '../public/cosmic-types.js';
@@ -187,7 +188,10 @@ export class ConfigurationFiles {
           needsSpeciesSpellingCleanup = true;
         }
         if (kind === 'palettes' && entry.group === 'Other') entry = { ...entry, group: 'Developer' };
-        if (kind === 'palettes' && entry.complete === false) return entry; // Preserve incomplete imported reference palettes, never spawn them.
+        if (kind === 'palettes' && entry.complete === false) {
+          normalizePaletteColors(entry);
+          return entry;
+        } // Preserve incomplete imported reference palettes, never spawn them.
         return { ...entry, ...validateDefinition(kind, entry) };
       });
       const systemIDs = catalog[kind].map(e => e.systemId).filter(Boolean);

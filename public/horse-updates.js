@@ -1,3 +1,5 @@
+import { horseColorName } from './horse-colors.js';
+import { horseSwatch, syncHorseSwatch } from './horse-color-picker.js';
 import { regularEyes, isCosmicPalette } from './cosmic-types.js';
 import {
   isHairColorField,
@@ -65,7 +67,7 @@ export function horseAppearanceChoices(key, catalog, horse, speciesId = horse.sp
 }
 function overrideValueMarkup(key, value) {
   if (isHairColorField(key) && /^#[0-9a-f]{6}$/i.test(value))
-    return html`<span class="horse-appearance-value is-eye"><span>${value}</span><span class="horse-appearance-swatches is-compact" aria-label="${key === 'maneColor' ? 'Mane' : 'Tail'} color"><span style="background:${value}"></span></span></span>`;
+    return html`<span class="horse-appearance-value is-eye"><span>${horseColorName(value)}</span><span class="horse-appearance-swatches is-compact" aria-label="${key === 'maneColor' ? 'Mane' : 'Tail'} color"><span style="background:${value}"></span></span></span>`;
   if (key.startsWith('trait:') && Array.isArray(value))
     return html`${(traitChoices(value).length ? traitChoices(value) : ['—']).map(trait => html`<span class="horse-override-trait-line">${trait}</span>`)}`;
   if (['eye', 'palette'].includes(key) && value && typeof value === 'object')
@@ -73,6 +75,7 @@ function overrideValueMarkup(key, value) {
   return html`${formatValue(value)}`;
 }
 function control(field, catalog, state) {
+  if (isHairColorField(field.key)) return String(horseSwatch(field.label, '#FFFFFF', html`data-value`, false));
   const options = optionsFor(field.key, catalog, state);
   if (['palette', 'eye'].includes(field.key))
     return String(
@@ -145,6 +148,13 @@ function formatValue(value) {
   if (typeof value !== 'object')
     return value === 'Awaiting species data' || value === 'None' ? '—' : value === '' ? 'Empty' : String(value);
   if (Array.isArray(value)) return value.map(formatValue).join(', ') || '—';
+  if (value.name && value.colors && !Array.isArray(value.colors))
+    return (
+      value.name +
+      ' (' +
+      formatValue(Object.fromEntries(Object.entries(value.colors).map(([key, c]) => [key, horseColorName(c)]))) +
+      ')'
+    );
   if (value.name) return value.name + (value.colors ? ' (' + formatValue(value.colors) + ')' : '');
   return Object.entries(value)
     .map(([key, v]) => key + ': ' + formatValue(v))
@@ -190,8 +200,8 @@ export function speciesConfirmationContent(preview, catalog, horse) {
     } else if (!/Id$|^eyeLayers$|^Override status$|^traitsComplete$/.test(change.field)) {
       rows.push({
         label: labels[change.field] || change.field[0].toUpperCase() + change.field.slice(1),
-        before: change.before,
-        after: change.after
+        before: isHairColorField(change.field) && change.before ? horseColorName(change.before) : change.before,
+        after: isHairColorField(change.field) && change.after ? horseColorName(change.after) : change.after
       });
     }
   }
@@ -817,6 +827,7 @@ export function bindHorseUpdates({ root, getState, getCatalog, preview, apply, o
         editor = row.querySelector('[data-editor]'),
         dialog = form.querySelector('.horse-override-dialog');
       dialog.classList.toggle('is-appearance', ['palette', 'eye'].includes(row.dataset.key));
+      if (isHairColorField(row.dataset.key)) syncHorseSwatch(editor.querySelector('[data-horse-swatch]'));
       editing = { row, editor, before: snapshot(editor) };
       const mode = row.querySelector('[data-mode]');
       mode.value = 'set';
@@ -862,7 +873,7 @@ export function bindHorseUpdates({ root, getState, getCatalog, preview, apply, o
                       : ['origin', 'owner'].includes(field.key)
                         ? '1–100 characters.'
                         : field.type === 'color'
-                          ? 'Choose a color; stored as a six-digit hex value.'
+                          ? 'Choose a preset color.'
                           : '';
       row.querySelector('[data-value-container]').hidden = row.querySelector('[data-mode]').value !== 'set';
 
@@ -875,7 +886,7 @@ export function bindHorseUpdates({ root, getState, getCatalog, preview, apply, o
       const focus =
         editor.querySelector('[data-appearance-choice]:checked') ||
         editor.querySelector(
-          '[data-appearance-choice]:not(:disabled),[data-trait-choice]:not(:disabled),[data-value]:not([hidden])'
+          '[data-appearance-choice]:not(:disabled),[data-trait-choice]:not(:disabled),[data-horse-swatch],[data-value]:not([hidden])'
         );
       focus?.focus({ preventScroll: true });
       const choices = editor.querySelector('[data-appearance-choices]');

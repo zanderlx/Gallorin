@@ -91,9 +91,9 @@ test('hair color fields save, restore, transfer, and follow added and removed mu
     c,
     state
   ).horse;
-  assert.equal(manual.maneColor, '#ABCDEF');
-  assert.equal(manual.tailColor, '#FEDCBA');
-  assert.equal(readHorseDocument(createHorseDocument(manual)).maneColor, '#ABCDEF');
+  assert.equal(manual.maneColor, '#BAD2EA');
+  assert.equal(manual.tailColor, '#F8E0BE');
+  assert.equal(readHorseDocument(createHorseDocument(manual)).maneColor, '#BAD2EA');
   const restored = regenerateHorse(
     manual,
     { maneColor: { mode: 'restore' }, tailColor: { mode: 'restore' } },
@@ -679,4 +679,43 @@ test('unavailable Keratin, Ears and Whiskers rerolls identify the species', asyn
       error => error.message.includes(category) && error.message.includes(species.name)
     );
   }
+});
+
+test('saved horse colors migrate once with a backup', async t => {
+  const { directory, store } = await fixture(t);
+  const state = store.snapshot();
+  state.sold.push({ ...structuredClone(state.horses[0]), id: 'sold' });
+  for (const horse of [state.horses[0], state.sold[0], state.encounters.aetherion[0]]) {
+    horse.palette.colors.Hair = '#CFB8FB';
+    horse.palette.colorVariation.baseColors.Hair = '#123456';
+    horse.maneColor = '#abcdef';
+    horse.eye.colors = ['#123456'];
+    horse.overrideOriginals = {
+      palette: { value: structuredClone(horse.palette), fields: { palette: structuredClone(horse.palette) } },
+      maneColor: { value: '#abcdef', fields: { maneColor: '#abcdef' } },
+      'color:Hair': { value: '#123456' },
+      eye: { value: structuredClone(horse.eye) }
+    };
+  }
+  await store.persist(state);
+  const open = () => new GameStore(directory, catalog, defaults).init();
+  const migrated = await open();
+  const after = migrated.snapshot();
+  for (const horse of [after.horses[0], after.sold[0], after.encounters.aetherion[0]]) {
+    assert.equal(horse.palette.colors.Hair, '#CFB8FC');
+    assert.equal(horse.palette.colorVariation.baseColors.Hair, '#0F3357');
+    assert.equal(horse.maneColor, '#BAD2EA');
+    assert.deepEqual(horse.eye.colors, ['#123456']);
+    const originals = horse.overrideOriginals;
+    assert.deepEqual(originals.eye.value.colors, ['#123456']);
+    assert.equal(originals.palette.value.colors.Hair, '#CFB8FC');
+    assert.equal(originals.palette.fields.palette.colors.Hair, '#CFB8FC');
+    assert.equal(originals.maneColor.fields.maneColor, '#BAD2EA');
+    assert.equal(originals['color:Hair'].value, '#0F3357');
+  }
+  assert.deepEqual((await open()).snapshot(), after);
+  const backups = join(directory, 'backups');
+  const files = (await readdir(backups)).filter(file => file.startsWith('pre-horse-colors-'));
+  assert.equal(files.length, 1);
+  assert.deepEqual(JSON.parse(await readFile(join(backups, files[0]), 'utf8')), state);
 });

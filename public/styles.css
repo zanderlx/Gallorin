@@ -2,6 +2,7 @@
 @import url('/design.css');
 @import url('/focus.css');
 @import url('/dialog.css');
+@import url('/horse-colors.css');
 
 :root {
   color-scheme: dark;
@@ -2904,22 +2905,9 @@ body.horse-drag-in-progress [data-tooltip]::after {
   height: 1.5em;
   white-space: nowrap;
 }
-.trait-gallery-colors input {
-  width: 100%;
-  min-width: 0;
-  padding: 3px;
-}
-.trait-gallery-colors input[type='color'] {
+.trait-gallery-colors .horse-swatch {
   height: 36px;
-  cursor: pointer;
-}
-.trait-gallery-colors input[type='text'] {
-  font-size: 0.95rem;
-  text-align: center;
-  padding: 8px 2px;
-}
-.trait-gallery-colors input[aria-invalid='true'] {
-  outline: 2px solid var(--error-border);
+  padding: 3px;
 }
 .trait-gallery-preview .horse-art {
   width: 100%;
@@ -2964,34 +2952,12 @@ body.horse-drag-in-progress [data-tooltip]::after {
   object-fit: contain;
   object-position: center bottom;
 }
-.trait-gallery-colors input[type='color'] {
-  height: 54px;
-  padding: 0;
-  border-radius: var(--radius-control);
-  overflow: hidden;
-}
-.trait-gallery-colors input[type='color']::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-.trait-gallery-colors input[type='color']::-webkit-color-swatch {
-  border: 0;
-  border-radius: 5px;
-}
-
 .trait-gallery-colors {
   gap: 5px;
 }
 .trait-gallery-colors label {
   font-size: clamp(0.75rem, 1vw, 0.95rem);
 }
-.trait-gallery-colors input[type='color'] {
-  height: 36px;
-}
-.trait-gallery-colors input[type='text'] {
-  font-size: 0.875rem;
-  padding: 6px 0;
-}
-
 .trait-gallery-dialog .dialog-top {
   position: relative;
   justify-content: center;

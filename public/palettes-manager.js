@@ -1,3 +1,4 @@
+import { horseColorName } from './horse-colors.js';
 import { definitionTransferControls } from './definition-transfer-controls.js';
 import { escapeHTML as e, icon } from './ui.js';
 import { regions } from './definitions.js';
@@ -14,7 +15,15 @@ export function filterPalettes(entries, query = '', group = '', sort = 'group', 
         (!group || (p.group || 'Custom') === group) &&
         (!scope || (scope === 'global' ? p.global !== false : p.global === false)) &&
         words.every(word =>
-          [p.name, p.group, p.description, ...Object.values(p.colors || {}), ...(p.assetSkins || [])]
+          [
+            p.name,
+            p.group,
+            p.description,
+            ...Object.values(p.colors || {})
+              .filter(c => /^#[0-9a-f]{6}$/i.test(c))
+              .map(horseColorName),
+            ...(p.assetSkins || [])
+          ]
             .join(' ')
             .toLowerCase()
             .includes(word)
@@ -31,7 +40,7 @@ export function paletteCards(entries, showType = true) {
   return entries
     .map(
       p =>
-        `<button type="button" class="panel eye-definition-card mutation-definition-card palette-definition-card" data-action="edit-definition" data-kind="palettes" data-id="${e(p.id)}" aria-label="Edit ${e(p.name)}"><span class="eye-card-name">${e(p.name)}</span><span class="palette-card-swatches" aria-hidden="true">${regions.map(region => `<span data-tooltip="${e(region)} - ${e(/^#[0-9a-f]{6}$/i.test(p.colors?.[region]) ? p.colors[region].toUpperCase() : 'Not set')}" style="background:${/^#[0-9a-f]{6}$/i.test(p.colors?.[region]) ? p.colors[region] : 'transparent'}"></span>`).join('')}</span><span class="mutation-card-meta">${showType ? `<span>${e(p.group || 'Custom')}</span>` : ''}<span>${p.global !== false ? 'Global' : 'Species Linked'}</span></span></button>`
+        `<button type="button" class="panel eye-definition-card mutation-definition-card palette-definition-card" data-action="edit-definition" data-kind="palettes" data-id="${e(p.id)}" aria-label="Edit ${e(p.name)}"><span class="eye-card-name">${e(p.name)}</span><span class="palette-card-swatches" aria-hidden="true">${regions.map(region => `<span data-tooltip="${e(region)} - ${e(/^#[0-9a-f]{6}$/i.test(p.colors?.[region]) ? horseColorName(p.colors[region]) : 'Not set')}" style="background:${/^#[0-9a-f]{6}$/i.test(p.colors?.[region]) ? p.colors[region] : 'transparent'}"></span>`).join('')}</span><span class="mutation-card-meta">${showType ? `<span>${e(p.group || 'Custom')}</span>` : ''}<span>${p.global !== false ? 'Global' : 'Species Linked'}</span></span></button>`
     )
     .join('');
 }

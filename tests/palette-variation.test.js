@@ -1,3 +1,4 @@
+import { presets } from '../public/horse-color-data.js';
 import { defaultSpawnSettings } from '../public/spawn-config.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,11 +18,12 @@ const channels = hex =>
     .match(/../g)
     .map(x => parseInt(x, 16));
 test('generated shades stay near base colors, preserve gray hues and leave definitions untouched', () => {
-  const palette = { id: 'sample', colors: { Pink: '#F4A4C8', Gold: '#F5D66E', White: '#FFFFFF', Black: '#000000' } };
+  const palette = { id: 'sample', colors: { Pink: '#DDB4C4', Gold: '#FCD985', White: '#FFFFFF', Black: '#000000' } };
   const before = structuredClone(palette);
   for (const roll of [0, 0.1, 0.5, 0.9, 0.999999]) {
     const varied = varyPalette(palette, () => roll);
     for (const [region, hex] of Object.entries(varied.colors)) {
+      assert.ok(presets.some(([, color]) => color === hex));
       assert.match(hex, /^#[0-9A-F]{6}$/);
       channels(hex).forEach((value, i) => assert.ok(Math.abs(value - channels(palette.colors[region])[i]) <= 64));
     }
@@ -58,7 +60,7 @@ test('spawned Cosmic shades survive synchronization and JSON export/import', () 
 });
 
 test('variation strength supports zero and adjustable limits', () => {
-  const palette = { colors: { Gold: '#F5D66E' } };
+  const palette = { colors: { Gold: '#FCD985' } };
   assert.deepEqual(varyPalette(palette, () => 0, 0).colors, palette.colors);
   for (const percent of [5, 15, 25, 100]) {
     const hex = varyPalette(palette, () => 0, percent).colors.Gold;

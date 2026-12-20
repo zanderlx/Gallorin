@@ -1,3 +1,4 @@
+import { horseColorName } from './horse-colors.js';
 import { gameSettingsPage } from './game-settings.js';
 export { economySettingsPage } from './game-settings.js';
 import { horseCardRank } from './horse-rank.js';
@@ -149,7 +150,7 @@ export function libraryPage(kind, catalog) {
               ? `<div class="palette-preview">${Object.entries(p.colors)
                   .map(
                     ([name, color]) =>
-                      `<div><span style="background:${color}"></span><small>${e(name)}</small><code>${color}</code></div>`
+                      `<div><span style="background:${color}"></span><small>${e(name)}</small><code>${horseColorName(color)}</code></div>`
                   )
                   .join('')}</div>`
               : '<p>Color definitions needed.</p><span class="badge">Incomplete · excluded</span>'

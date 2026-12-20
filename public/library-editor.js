@@ -1,3 +1,4 @@
+import { horseSwatch } from './horse-color-picker.js';
 import { mutationTypes } from './mutations-manager.js';
 import { registryKinds } from './spawn-config.js';
 import { personalitiesManagerPage } from './personalities-manager.js';
@@ -134,7 +135,7 @@ export function libraryEditorPage(kind, catalog, state, draft) {
       .map(group => `<option value="${e(group)}" ${group === draft.group ? 'selected' : ''}>${e(group)}</option>`)
       .join('')}</select></label>
     <label class="zone-field palette-variance-field">Color Variance Override (%)<input type="number" name="variationPercent" min="0" max="100" step="1" required value="${draft.variationPercent ?? catalog.spawning?.paletteVariationPercent ?? 25}" data-default-variance="${catalog.spawning?.paletteVariationPercent ?? 25}" title="Use the default value to follow the main Color Variation setting"><small>0=disabled, max 100 · Default: ${catalog.spawning?.paletteVariationPercent ?? 25}</small></label>
-    <div class="color-editor-grid">${regions.map(r => colorControl(r, draft.colors?.[r] || '#D6B4DF')).join('')}</div>
+    <div class="color-editor-grid">${regions.map(r => html`<div class="color-control"><span>${r}</span><span class="color-inputs">${horseSwatch(r, draft.colors?.[r] || '#D6B4DF', html`name="color:${r}" data-palette-region="${r}"`)}</span></div>`).join('')}</div>
     ${checkbox('Global (available to all species)', 'global', draft.global ?? !draft.speciesIds?.length)}
     <fieldset class="zone-pool palette-species-links"><legend>Species Linked</legend>${catalog.species.map(sp => `<label class="zone-choice"><input type="checkbox" name="speciesIds" value="${e(sp.id)}" ${(draft.speciesIds || []).includes(sp.id) ? 'checked' : ''}><span>${e(sp.name)}</span></label>`).join('')}</fieldset>
     <input type="hidden" name="assetSkins" value="${e((draft.assetSkins || []).join('\n'))}">`;

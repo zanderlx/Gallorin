@@ -1,3 +1,4 @@
+import { migrateHorseColors } from '../public/horse-colors.js';
 import { forageRewards, HARVESTS } from '../public/harvest-rewards.js';
 import { copyHorseOverrideField, horseOverrideValue } from '../public/horse-override-markers.js';
 import { horseTraitLimits } from '../public/horse-update-fields.js';
@@ -49,6 +50,7 @@ const upgradeBackupPrefixes = [
   'pre-cosmic-zone-cleanup-',
   'pre-horse-version-',
   'pre-horse-skills-',
+  'pre-horse-colors-',
   'pre-cosmic-palettes-',
   'pre-horse-updates-',
   'pre-owner-identity-',
@@ -69,7 +71,7 @@ function upgradeHorse(horse) {
     horse.skills = skills;
     details = true;
   }
-  return { version, details, unusedTraits };
+  return { version, details, unusedTraits, colors: migrateHorseColors(horse) };
 }
 
 export class GameStore {
@@ -306,7 +308,9 @@ export class GameStore {
   async upgradeHorses() {
     const next = this.snapshot();
     const results = horseRecords(next).map(upgradeHorse);
+    const colorsChanged = results.some(result => result.colors);
     const prefixes = [
+      colorsChanged && 'pre-horse-colors-',
       results.some(result => result.version) && 'pre-horse-version-',
       results.some(result => result.unusedTraits) && 'pre-unused-traits-',
       results.some(result => result.details) && 'pre-horse-skills-'

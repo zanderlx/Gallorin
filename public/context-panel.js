@@ -1,3 +1,4 @@
+import { horseColorName } from './horse-colors.js';
 import { horseArt, horseHeadArt } from './art.js';
 import { html, icon, raw, setHTML } from './ui.js';
 import { validHex } from './hex-inputs.js';
@@ -55,7 +56,7 @@ function paletteDetails(p, [values, all], key) {
             .map(region =>
               row(
                 html`<i style="background:${colors[region]}"></i>${region}`,
-                html`<code>${colors[region].toUpperCase()}</code>`
+                html`<code>${horseColorName(colors[region])}</code>`
               )
             )}</div>`
         : ''
@@ -273,7 +274,7 @@ export function bindPalettePreview(dialog, form, key, preferences) {
           name: form.elements.namedItem('name').value,
           group: form.elements.namedItem('group').value,
           colors: Object.fromEntries(
-            [...form.querySelectorAll('[data-color-picker]')].map(input => [input.dataset.colorPicker, input.value])
+            [...form.querySelectorAll('[data-palette-region]')].map(input => [input.dataset.paletteRegion, input.value])
           )
         },
         options,

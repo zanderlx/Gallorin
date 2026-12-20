@@ -1,3 +1,4 @@
+import { openHorseColorPicker } from './horse-color-picker.js';
 import { traitGalleryPage, bindTraitGallery } from './trait-gallery.js';
 import { setProvidedHorseArtwork } from './art.js';
 import { bindHorseFilters, readHorseFilters } from './horse-filters.js';
@@ -1413,6 +1414,10 @@ document.addEventListener('reset', event => {
   }
 });
 $('.scrim').addEventListener('click', closeMenu);
+document.addEventListener('click', event => {
+  const swatch = event.target.closest('[data-horse-swatch]');
+  if (swatch) openHorseColorPicker(swatch);
+});
 document.addEventListener('keydown', event => {
   keepTraitArrowOnLine(event);
   if (
