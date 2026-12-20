@@ -99,8 +99,8 @@ export function updateEyeGrid(root, catalog) {
 }
 
 export function eyesManagerPage(catalog) {
-  return `<div class="definitions-header eye-manager-header"><h1 class="manager-heading">Eye Color Manager</h1><button type="button" class="button secondary definition-import" data-action="import-definition" data-kind="eyes" title="Import Eye Color" aria-label="Import Eye Color">${icon('download')}</button><button class="button primary" data-action="new-definition" data-kind="eyes">${icon('spark')} Create Eye Color</button></div>
-    <div class="eye-grid-controls"><label class="zone-field"><input id="eye-search" type="search" placeholder="Search..." aria-label="Search eye colors"></label><label class="zone-field">Rarity<select id="eye-rarity"><option value="">All Rarities</option>${[
+  return `<div class="definitions-header eye-manager-header"><h1 class="manager-heading">Eye Colors</h1><button type="button" class="button secondary definition-import" data-action="import-definition" data-kind="eyes" title="Import Eye Color" aria-label="Import Eye Color">${icon('download')}</button><button class="button primary" data-action="new-definition" data-kind="eyes">${icon('spark')} Create Eye Color</button></div>
+    <div class="eye-grid-controls"><label class="zone-field">Search eye colors<input id="eye-search" type="search" placeholder="Search..." aria-label="Search eye colors"></label><label class="zone-field">Rarity<select id="eye-rarity"><option value="">All Rarities</option>${[
       ...new Set([...catalog.eyes.map(eye => eye.rarity), 'Cosmic'])
     ]
       .sort((a, b) => a.localeCompare(b))
@@ -162,7 +162,7 @@ export function createEyeEditor(renderEditor, getEyes) {
   savePrompt.className = 'eye-save-confirm';
   savePrompt.setAttribute('aria-labelledby', 'eye-save-title');
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-  savePrompt.innerHTML = `<div class="dialog-top"><h2 id="eye-save-title">Save Changes?</h2></div><p>You have unsaved eye color changes. Save them before closing?</p><div class="form-actions"><button type="button" class="button secondary" data-eye-decision="keep" autofocus>Keep Editing</button><button type="button" class="button secondary" data-eye-decision="discard">Discard Changes</button><button type="button" class="button primary" data-eye-decision="save">Save</button></div>`;
+  savePrompt.innerHTML = `<div class="dialog-top"><h2 id="eye-save-title">Save Changes?</h2></div><p>You have unsaved eye color changes. Save them before closing?</p><div class="form-actions"><button type="button" class="button secondary" data-eye-decision="keep" autofocus>Keep Editing</button><button type="button" class="button danger" data-eye-decision="discard">Discard Changes</button><button type="button" class="button primary" data-eye-decision="save">Save</button></div>`;
   document.body.append(savePrompt);
   function requestClose() {
     const form = dialog.querySelector('form');

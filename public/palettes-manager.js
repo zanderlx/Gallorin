@@ -49,8 +49,8 @@ export function paletteResults(entries, sort = 'group', direction = 'asc') {
     .join('');
 }
 export function palettesManagerPage(catalog) {
-  return `<div class="definitions-header eye-manager-header"><h1 class="manager-heading">Palettes Manager</h1><button type="button" class="button secondary stable-import palette-import definition-import" data-action="import-palette" aria-label="Import Palette" title="Import Palette">${icon('download')}</button><button class="button primary" data-action="new-definition" data-kind="palettes">${icon('spark')} Create Palette</button></div>
-  <div class="eye-grid-controls"><label class="zone-field"><input id="palette-search" type="search" placeholder="Search..." aria-label="Search palettes"></label><label class="zone-field palette-variation-control"><input id="palette-variation" name="paletteVariationPercent" type="number" min="0" max="100" step="1" required value="${catalog.spawning?.paletteVariationPercent ?? 25}" aria-describedby="palette-variation-note"><span class="palette-variation-label">Color Variation (%)<small id="palette-variation-note">0=disabled, max 100</small></span></label><label class="zone-field">Type<select id="palette-group"><option value="">All Types</option>${paletteGroups(
+  return `<div class="definitions-header eye-manager-header"><h1 class="manager-heading">Palettes</h1><button type="button" class="button secondary stable-import palette-import definition-import" data-action="import-palette" aria-label="Import Palette" title="Import Palette">${icon('download')}</button><button class="button primary" data-action="new-definition" data-kind="palettes">${icon('spark')} Create Palette</button></div>
+  <div class="eye-grid-controls"><label class="zone-field">Search palettes<input id="palette-search" type="search" placeholder="Search..." aria-label="Search palettes"></label><label class="zone-field palette-variation-control"><input id="palette-variation" name="paletteVariationPercent" type="number" min="0" max="100" step="1" required value="${catalog.spawning?.paletteVariationPercent ?? 25}" aria-describedby="palette-variation-note"><span class="palette-variation-label">Color Variation (%)<small id="palette-variation-note">0=disabled, max 100</small></span></label><label class="zone-field">Type<select id="palette-group"><option value="">All Types</option>${paletteGroups(
     catalog.palettes
   )
     .map(group => `<option value="${e(group)}">${e(group)}</option>`)
@@ -90,7 +90,7 @@ export function createPaletteEditor(renderEditor) {
   prompt.className = 'eye-save-confirm';
   prompt.setAttribute('aria-labelledby', 'palette-save-title');
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-  prompt.innerHTML = `<div class="dialog-top"><h2 id="palette-save-title">Save Changes?</h2></div><p>You have unsaved palette changes. Save them before closing?</p><div class="form-actions"><button type="button" class="button secondary" data-palette-decision="keep" autofocus>Keep Editing</button><button type="button" class="button secondary" data-palette-decision="discard">Discard Changes</button><button type="button" class="button primary" data-palette-decision="save">Save</button></div>`;
+  prompt.innerHTML = `<div class="dialog-top"><h2 id="palette-save-title">Save Changes?</h2></div><p>You have unsaved palette changes. Save them before closing?</p><div class="form-actions"><button type="button" class="button secondary" data-palette-decision="keep" autofocus>Keep Editing</button><button type="button" class="button danger" data-palette-decision="discard">Discard Changes</button><button type="button" class="button primary" data-palette-decision="save">Save</button></div>`;
   document.body.append(dialog, prompt);
   function requestClose() {
     const form = dialog.querySelector('form');

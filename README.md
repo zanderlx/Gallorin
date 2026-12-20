@@ -1,8 +1,8 @@
 <div align="center">
 
-![Gallorin v1.4.0](docs/assets/gallorin-banner.svg)
+![Gallorin v1.4.1](docs/assets/gallorin-banner.svg)
 
-# Gallorin v1.4.0: Hooves & Harvests
+# Gallorin v1.4.1
 
 **Desktop horse collection game · Windows**
 
@@ -33,7 +33,7 @@ The installer includes everything needed. Players do not need Node.js, Git, npm,
 - Inspect horse traits, mutations, notes, and skill XP. Enable Override Horse Data for section-based editing, rerolls, and restoration of recorded original values.
 - Track original horse owners across trades and profile-name changes, with optional Owner overrides. Mane and tail colors can be overridden separately; hair-color mutations take precedence.
 - Manage playlists and sound events with crossfades, independent music/effect volumes, and individual event levels.
-- Configure search cooldowns, spawning, economy, profiles, themes, and page text. Bundled FreeRealms and Friz Quadrata fonts work offline.
+- Configure search cooldowns, spawning, economy, profiles, and page text. Choose or customize a dark palette in Preferences. Bundled FreeRealms and Friz Quadrata fonts work offline.
 - Keep saves local with exports, automatic backups, and hourly snapshots. Saved preferences override bundled defaults.
 
 Food selling, breeding, the remaining Town activities, equipment gameplay, and skill training remain planned.
@@ -80,7 +80,7 @@ On Windows, **Launch Gallorin.vbs** starts the browser edition after setup; **St
 | Desktop development | `%APPDATA%\Gallorin Development\data` |
 | Browser | `data` inside the repo |
 
-Horses, configuration, imported audio, and playlists stay local. Updates replace app files while retaining saved data. Use **User Interface → Save Management** for exports and backups; use **Open Local Save** in the desktop app to open the active data folder, and copy the music folder separately when transferring imported audio.
+Horses, configuration, imported audio, and playlists stay local. Updates replace app files while retaining saved data. Use **Preferences → Save Management** for exports and backups; use **Open Local Save** in the desktop app to open the active data folder, and copy the music folder separately when transferring imported audio.
 
 ## Guides
 

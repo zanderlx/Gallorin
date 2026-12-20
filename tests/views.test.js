@@ -99,7 +99,7 @@ test('zone tags render as safe text without icons and can be removed', () => {
   assert.doesNotMatch(landing, /data-action="delete-zone"/);
   assert.doesNotMatch(editor, /data-action="delete-zone"/);
   assert.match(String(zoneEditorForm(catalog, locationsFor(catalog, state)[0])), /data-action="delete-zone"/);
-  assert.match(landing, />Zone Manager<\/h1>/);
+  assert.match(landing, />Zones<\/h1>/);
   assert.doesNotMatch(landing, /id="zone-form"|id="definition-form"|zone-atmospheres/);
   assert.match(landing, /hero zone-preview/);
   assert.doesNotMatch(
@@ -252,7 +252,9 @@ test('navigation groups preserve requested orders and profile content safely ren
 test('editor guidance is page-specific and the logo inherits theme colors', () => {
   const appearance = libraryEditorPage('siteThemes', catalog, state);
   assert.doesNotMatch(appearance, /Existing horses keep|Horse coat colors/);
-  assert.match(appearance, /apply it throughout the website/);
+  assert.match(appearance, /apply it throughout the app/);
+  assert.doesNotMatch(appearance, /theme-mode|color:(light|dark):|name="scheme"/);
+  assert.equal((appearance.match(/data-color-hex=/g) || []).length, 11);
   const atmosphere = libraryEditorPage('atmospheres', catalog, state);
   assert.match(atmosphere, /zone editor to apply/);
   const nav = sidebar('dev/appearance', state, new Set(), catalog);
@@ -700,7 +702,7 @@ test('Rarity settings show five editable ranks and apply colors to horse cards',
   };
   assert.match(card(horse, state, 'stable', borderOnly), /--horse-rank-color:#123456/);
   assert.doesNotMatch(card(horse, state, 'stable', borderOnly), /data-rarity-glow/);
-  assert.match(html, />Rarity Manager<\/h1>/);
+  assert.match(html, />Rarities<\/h1>/);
   assert.ok(!html.includes('Border Color') && !html.includes('rarity-settings-note'));
 
   assert.match(card({ ...horse, specialSpawn: 'Solar' }, state, 'stable', custom), /data-card-rank="cosmic"/);

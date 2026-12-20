@@ -8,7 +8,7 @@ import { raritySettings } from './rarity-settings.js';
 import { speciesPalettesPanel } from './species-palettes.js';
 
 export function speciesDeleteConfirmation(name) {
-  return html`<div class="dialog-top"><h2 id="confirm-title">Delete ${name}</h2></div><p class="delete-warning">Are you sure you want to delete this species?</p><div class="form-actions"><button class="button secondary" data-action="cancel-delete" autofocus>Cancel</button><button class="button primary" data-action="confirm-delete">Delete Species</button></div>`;
+  return html`<div class="dialog-top"><h2 id="confirm-title">Delete ${name}</h2></div><p class="delete-warning">Are you sure you want to delete this species?</p><div class="form-actions"><button class="button secondary" data-action="cancel-delete" autofocus>Cancel</button><button class="button danger" data-action="confirm-delete">Delete Species</button></div>`;
 }
 
 const speciesRarities = [
@@ -109,19 +109,19 @@ function overviewForm(species, catalog) {
     <input type="hidden" name="restriction" value="${species.restriction || ''}">
     <p id="definition-status" class="form-status" role="status"></p>
     <div class="form-actions"><button class="button primary" type="submit">Save entry</button><button class="button secondary" type="reset">Cancel changes</button>
-    ${current ? html`<button class="text-button" type="button" data-action="delete-definition" data-kind="species" data-id="${species.id}">Delete Entry</button>` : ''}</div>
+    ${current ? html`<button class="text-button compact-action" type="button" data-action="delete-definition" data-kind="species" data-id="${species.id}">Delete Entry</button>` : ''}</div>
   </form>`;
 }
 
 export function speciesManagerPage(catalog, state, draft, tab = 'overview', sort = 'rarity', direction = 'asc') {
   const appearance = raritySettings(catalog);
-  const rarityColor = entry => appearance.colors[rarityName(entry).toLowerCase().replaceAll(' ', '-')] || 'var(--text)';
+  const rarityColor = entry => appearance.colors[rarityName(entry).toLowerCase().replaceAll(' ', '-')] || 'transparent';
   const species = draft || sortSpeciesEntries(catalog.species, sort, direction)[0] || draftDefinition('species');
   if (!species.id || !['overview', 'traits', 'palettes', 'zones'].includes(tab)) tab = 'overview';
-  return String(html`<div class="species-manager" data-species-id="${species.id || ''}" data-species-tab="${tab}"><div class="definitions-header eye-manager-header"><h1 class="manager-heading">Species Manager</h1><button type="button" class="button primary" data-action="new-definition" data-kind="species">${raw(icon('spark'))} Create Species</button></div>
+  return String(html`<div class="species-manager" data-species-id="${species.id || ''}" data-species-tab="${tab}"><div class="definitions-header eye-manager-header"><h1 class="manager-heading">Species</h1><button type="button" class="button primary" data-action="new-definition" data-kind="species">${raw(icon('spark'))} Create Species</button></div>
     <div class="species-workbench"><div class="species-list-column"><div class="species-list-controls"><label class="zone-field">Find A Species<input id="definition-search" type="search" placeholder="Search species…"></label>
     <label class="zone-field species-sort-field">Sort By<select id="species-sort"><option value="name" ${sort === 'name' ? html`selected` : ''}>Name</option><option value="rarity" ${sort === 'rarity' ? html`selected` : ''}>Rarity</option></select></label><button type="button" class="icon-button sort-direction species-sort-direction" data-action="species-sort-direction" data-direction="${direction}" aria-label="${direction === 'asc' ? 'Ascending order. Switch to descending' : 'Descending order. Switch to ascending'}" title="${direction === 'asc' ? 'Ascending order. Switch to descending' : 'Descending order. Switch to ascending'}">${raw(icon('arrow'))}</button></div>
-    <section class="panel library-list-panel"><div class="definition-list">${sortSpeciesEntries(catalog.species, sort, direction).map(s => html`<button class="definition-list-item ${s.id === species.id ? 'selected' : ''}" data-action="edit-definition" data-kind="species" data-id="${s.id}" data-name="${s.name}" data-rarity-tier="${rarityTier(s)}" data-search="${`${s.name} ${rarityName(s)}`.toLowerCase()}"><strong>${listTitleCase(s.name)}</strong><small><span class="species-rarity" style="color:${rarityColor(s)}">${listTitleCase(rarityName(s))}</span> · ${Object.values(s.traits || {}).reduce((sum, values) => sum + values.length, 0)} Traits</small></button>`)}</div><p id="definition-no-results" hidden>No matching species.</p></section></div>
+    <section class="panel library-list-panel"><div class="definition-list">${sortSpeciesEntries(catalog.species, sort, direction).map(s => html`<button class="definition-list-item ${s.id === species.id ? 'selected' : ''}" data-action="edit-definition" data-kind="species" data-id="${s.id}" data-name="${s.name}" data-rarity-tier="${rarityTier(s)}" data-search="${`${s.name} ${rarityName(s)}`.toLowerCase()}"><strong>${listTitleCase(s.name)}</strong><small><span class="species-rarity" style="--rarity-color:${rarityColor(s)}">${listTitleCase(rarityName(s))}</span> · ${Object.values(s.traits || {}).reduce((sum, values) => sum + values.length, 0)} Traits</small></button>`)}</div><p id="definition-no-results" hidden>No matching species.</p></section></div>
     <section class="species-detail"><div class="species-detail-heading"><div class="species-tabs" role="tablist" aria-label="Species details">${[
       ['overview', 'Overview'],
       ['traits', 'Traits'],

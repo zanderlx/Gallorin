@@ -29,10 +29,10 @@ export function validateKeeper(input) {
 }
 export function keeperPage(state) {
   const keeper = state.keeper || { name: 'Horsekeeper', about: '', avatarSeed: 11 };
-  return `${heading('YOUR CORNER OF THE WORLD', 'My Profile', 'A little introduction to the keeper of this sanctuary.')}
+  return `${heading('', 'My Profile', '')}
   <form id="keeper-form" class="panel"><div class="keeper-intro"><div id="keeper-preview" class="keeper-picture">${avatarSVG(keeper.avatarSeed)}</div><div><h2>${e(keeper.name)}</h2><p>${state.horses.length} companions · ${state.gold.toLocaleString()} gold</p></div></div>
   <label class="zone-field">Display Name<input name="name" value="${e(keeper.name)}" maxlength="60" required></label>
-  <label class="zone-field">About Me<textarea name="about" maxlength="2000" rows="5" placeholder="Your favorite horses, a little lore, or something about you…">${e(keeper.about)}</textarea></label>
+  <label class="zone-field">About Me<textarea name="about" maxlength="2000" rows="5">${e(keeper.about)}</textarea></label>
   <fieldset class="zone-pool"><legend>Profile Picture</legend><p>Choose a color for your horse crest. Your selection is saved with your profile.</p><input type="hidden" name="avatarSeed" value="${keeper.avatarSeed}"><div class="avatar-options">${(avatarPresets.includes(keeper.avatarSeed) ? avatarColors : [...avatarColors, { seed: keeper.avatarSeed, name: 'Saved Color' }]).map(({ seed, name }) => `<button type="button" class="avatar-choice" data-action="choose-avatar" data-seed="${seed}" aria-label="${e(name)} avatar" title="${e(name)}" aria-pressed="${seed === keeper.avatarSeed}">${avatarSVG(seed)}</button>`).join('')}</div></fieldset>
   ${state.settings?.developerSettingsVisible === true ? '<label class="setting-row keeper-developer-toggle"><span>Disable Dev Settings</span><input type="checkbox" class="toggle" data-disable-developer-settings></label>' : ''}
   <div class="form-actions"><button class="button primary" type="submit">Save Profile</button><button class="button secondary" type="reset">Cancel Changes</button></div></form>`;

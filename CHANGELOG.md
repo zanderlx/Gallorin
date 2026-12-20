@@ -6,6 +6,28 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
+## [1.4.1] - 2026-12-19
+
+This update refines desktop layouts, navigation, and keyboard controls.
+
+### Updated
+
+- **Appearance and navigation**
+  - Gallorin uses one dark palette per theme. Existing custom themes with a saved dark palette use it automatically.
+  - Open My Profile directly from the sidebar and find appearance and save controls under Preferences.
+- **Collections and horse artwork**
+  - Empty Stables and Inventory views offer shortcuts to the Wilds and Wilds Foraging.
+  - Horse profiles give portraits more room, and the artwork viewer uses more of the available window.
+- **Desktop layouts**
+  - Use more of the available space in Stables, Inventory, and management pages. Foraging rules, editor controls, and the compact music player fit smaller windows.
+  - Scroll Inventory and Species tabs horizontally when space is limited. Search labels stay visible across collections and editors.
+
+### Fixed
+
+- **Inventory and keyboard controls**
+  - Pressing Enter while editing an inventory quantity or immediately after opening a delete confirmation no longer confirms deletion.
+  - Keyboard focus stays visible across themes, and status messages distinguish errors, warnings, and successful saves.
+
 ## [1.4.0] - Hooves & Harvests - 2026-11-08
 
 Collect food through Wilds Foraging, organize it in Inventory, and explore refreshed typography and layouts.

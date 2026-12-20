@@ -1,6 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { trackForms, updateFormState, formBaseline, restoreBaseline, formSignature } from '../public/form-state.js';
+import {
+  trackForms,
+  updateFormState,
+  formBaseline,
+  restoreBaseline,
+  formSignature,
+  setFormStatus
+} from '../public/form-state.js';
+
+test('status messages replace the previous result and clear on reset', () => {
+  const element = { dataset: {}, textContent: '' };
+  setFormStatus(element, 'Unable to save.', 'error');
+  assert.equal(element.dataset.status, 'error');
+  setFormStatus(element, 'Saved.', 'success');
+  assert.equal(element.dataset.status, 'success');
+  assert.equal(element.textContent, 'Saved.');
+  setFormStatus(element, '');
+  assert.equal(element.dataset.status, 'info');
+  assert.equal(element.textContent, '');
+  assert.doesNotThrow(() => setFormStatus(null, 'No inline message'));
+});
+
 test('save and cancel controls follow real changes, reverting values and transferred baselines', () => {
   const fields = [
     { tagName: 'INPUT', name: 'gold', type: 'number', value: '300' },

@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 app.commandLine.appendSwitch('mute-audio');
 app.disableHardwareAcceleration();
 app.on('window-all-closed', () => {});
-const deadline = setTimeout(() => app.exit(1), 60000);
+const deadline = setTimeout(() => app.exit(1), 90000);
 (async () => {
   const directory = await mkdtemp(join(tmpdir(), 'gallorin-alignment-'));
   console.log('Diagnostics: ' + directory);
@@ -26,46 +26,111 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   });
   win.webContents.setAudioMuted(true);
   const run = fn => win.webContents.executeJavaScript('(' + fn.toString() + ')()');
-  await win.loadURL(origin + '/#inventory/all');
-  for (let i = 0; i < 100; i++) {
-    if (await run(() => !!document.querySelector('.inventory-tabs'))) break;
-    await new Promise(resolve => setTimeout(resolve, 30));
-  }
-  for (const width of [1920, 1440, 1100, 900, 420]) {
-    win.setSize(width, 1000);
-    for (const route of [
-      'inventory/all',
-      'stable/all',
-      'stable/breeding',
-      'dev/profile',
-      'dev/music',
-      'dev/saves',
-      'wilds/aetherion'
-    ]) {
-      await run(() => document.querySelector('.foraging-dialog')?.close());
-      await win.webContents.executeJavaScript('location.hash = ' + JSON.stringify(route));
-      await new Promise(resolve => setTimeout(resolve, 180));
-      const metrics = await run(() => {
-        const rect = document.querySelector('#main').getBoundingClientRect();
-        return {
-          center: rect.x + rect.width / 2,
-          target: innerWidth / 2,
-          overflow: document.documentElement.scrollWidth > innerWidth
-        };
-      });
-      assert.ok(Math.abs(metrics.center - metrics.target) < 1, `${width} ${route}: ${JSON.stringify(metrics)}`);
-      assert.equal(metrics.overflow, false, `${width} ${route} overflows`);
-      if (width === 1440 || width === 420)
-        await writeFile(
-          join(directory, `${width}-${route.replace('/', '-')}.png`),
-          (await win.webContents.capturePage()).toPNG()
-        );
+  const waitFor = async predicate => {
+    for (let i = 0; i < 100; i++) {
+      if (await run(predicate)) return;
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    assert.fail('Timed out waiting for ' + predicate);
+  };
+  await win.loadURL(origin + '/#dev/appearance');
+  await waitFor(() => !!document.querySelector('.theme-grid'));
+  for (const theme of ['default', 'pastel-rose']) {
+    if (theme === 'pastel-rose') {
+      await run(() => document.querySelector('[data-action="apply-theme"][data-id="pastel-rose"]').click());
+      await waitFor(() => document.documentElement.dataset.theme === 'pastel-rose');
+    }
+    for (const width of [1920, 1440, 1100, 900, 800, 420]) {
+      win.setSize(width, width === 800 ? 640 : width === 1440 ? 960 : 1000);
+      for (const route of [
+        'inventory/all',
+        'stable/all',
+        'stable/breeding',
+        'dev/profile',
+        'dev/music',
+        'dev/saves',
+        'wilds/aetherion',
+        'dev/appearance'
+      ]) {
+        await run(() => document.querySelector('.foraging-dialog')?.close());
+        await win.webContents.executeJavaScript('location.hash = ' + JSON.stringify(route));
+        await new Promise(resolve => setTimeout(resolve, 180));
+        const metrics = await run(() => {
+          const rect = document.querySelector('#main').getBoundingClientRect();
+          const workspace = document.querySelector('.workspace').getBoundingClientRect();
+          return {
+            theme: document.documentElement.dataset.theme,
+            scheme: getComputedStyle(document.documentElement).colorScheme,
+            center: rect.x + rect.width / 2,
+            target: location.hash.startsWith('#wilds/') ? innerWidth / 2 : workspace.x + workspace.width / 2,
+            overflow: document.documentElement.scrollWidth > innerWidth
+          };
+        });
+        assert.ok(Math.abs(metrics.center - metrics.target) < 1, `${width} ${route}: ${JSON.stringify(metrics)}`);
+        assert.equal(metrics.overflow, false, `${width} ${route} overflows`);
+        assert.equal(metrics.theme, theme, route);
+        assert.equal(metrics.scheme, 'dark', route);
+        if (route === 'dev/appearance') {
+          assert.deepEqual(
+            await run(() =>
+              [...document.querySelectorAll('.theme-card[aria-pressed="true"]')].map(el => el.dataset.id)
+            ),
+            [theme]
+          );
+        }
+        if (route === 'dev/profile') {
+          assert.equal(await run(() => document.querySelector('.keeper-avatar').getAttribute('aria-current')), 'page');
+          assert.equal(
+            await run(() => document.querySelector('nav a[href="#dev/profile"]').getAttribute('aria-current')),
+            'page'
+          );
+        }
+        if (route === 'stable/all' || route === 'inventory/all') {
+          assert.equal(
+            await run(() => document.querySelector('.collection-invitation a').hash),
+            route === 'stable/all' ? '#wilds/aetherion' : '#activities/foraging'
+          );
+        }
+        if ([1440, 800, 420].includes(width))
+          await writeFile(
+            join(directory, `${theme}-${width}-${route.replace('/', '-')}.png`),
+            (await win.webContents.capturePage()).toPNG()
+          );
+        if (route === 'wilds/aetherion' && width >= 800) {
+          await run(() => document.querySelector('[data-action="inspect"]').click());
+          await waitFor(() => !!document.querySelector('#profile[open] [data-full-horse]'));
+          const result = await run(() => {
+            const profile = document.querySelector('#profile');
+            const portrait = profile.querySelector('[data-full-horse]');
+            portrait.click();
+            const viewer = document.querySelector('#horse-art-viewer');
+            const toggle = viewer.querySelector('[data-change-framing]');
+            const art = viewer.querySelector('.horse-art-viewer-stage svg');
+            const full = art.getAttribute('viewBox');
+            toggle.click();
+            const head = art.getAttribute('viewBox');
+            toggle.click();
+            const fits = [viewer, profile, profile.querySelector('.profile-tab-rail')].every(el => {
+              const rect = el.getBoundingClientRect();
+              return rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight && rect.top >= 0;
+            });
+            const restored =
+              head !== full &&
+              head === portrait.querySelector('svg').getAttribute('viewBox') &&
+              art.getAttribute('viewBox') === full;
+            viewer.close();
+            profile.close();
+            return { fits, restored };
+          });
+          assert.deepEqual(result, { fits: true, restored: true }, `${theme} ${width} horse viewer`);
+        }
+      }
     }
   }
   win.destroy();
   await backend.closeGameServer();
   clearTimeout(deadline);
-  console.log('Page centers and responsive overflow checks passed at five viewport widths.');
+  console.log('Gameplay and management alignment passed at six window widths with Original and Rosewater.');
   app.exit(0);
 })().catch(error => {
   console.error(error);

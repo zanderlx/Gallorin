@@ -22,7 +22,6 @@ export const defaultThemes = [
     id: 'default',
     name: 'Gallorin Original',
     description: 'The original mahogany, burgundy, and antique gold.',
-    scheme: 'dark',
     colors: [
       '#1d1b18',
       '#28231f',
@@ -41,155 +40,188 @@ export const defaultThemes = [
     id: 'pastel-rose',
     name: 'Rosewater',
     description: 'Blush pink, warm ivory, and dusty rose.',
-    scheme: 'light',
     colors: [
-      '#fcf1f3',
-      '#fffafb',
-      '#f5e3e8',
-      '#f4dce3',
-      '#d8b7c2',
-      '#78435b',
-      '#86546a',
-      '#3d2932',
-      '#70515e',
+      '#211a20',
+      '#30232d',
+      '#281f27',
+      '#241b23',
+      '#69505f',
+      '#efb9d1',
+      '#d9a3bd',
+      '#fae9f1',
+      '#d2b8c6',
       '#8a4965',
-      '#416349'
+      '#b6d9bc'
     ]
   },
   {
     id: 'pastel-lavender',
     name: 'Lavender Cloud',
     description: 'Lilac clouds and soft plum accents.',
-    scheme: 'light',
     colors: [
-      '#f4f0fc',
-      '#fcfaff',
-      '#eae1f6',
-      '#e5daf4',
-      '#c8b7df',
-      '#65447f',
-      '#735689',
-      '#332b43',
-      '#655773',
+      '#1c1927',
+      '#292336',
+      '#231e30',
+      '#201b2e',
+      '#5b4d73',
+      '#d6b9f4',
+      '#bba7d5',
+      '#f1eafa',
+      '#c5b9d7',
       '#74518d',
-      '#46684e'
+      '#b6d9bd'
     ]
   },
   {
     id: 'pastel-mint',
     name: 'Mint Meadow',
     description: 'Pale sage, cream, and eucalyptus.',
-    scheme: 'light',
     colors: [
-      '#eff8f1',
-      '#fbfefa',
-      '#e0eee3',
-      '#d9eadf',
-      '#abc8b4',
-      '#346451',
-      '#4c705d',
-      '#293e32',
-      '#506b58',
+      '#17231f',
+      '#22332b',
+      '#1d2c25',
+      '#1a2822',
+      '#496c59',
+      '#b2dfc5',
+      '#a1c8b2',
+      '#eaf6ee',
+      '#b6cfc0',
       '#3c705b',
-      '#3f6743'
+      '#b5deaf'
     ]
   },
   {
     id: 'pastel-sky',
     name: 'Bluebell Morning',
     description: 'Powder blue with soft periwinkle accents.',
-    scheme: 'light',
     colors: [
-      '#f0f6fc',
-      '#fafcff',
-      '#e1ecf6',
-      '#dbe7f4',
-      '#b2c5df',
-      '#3e5e88',
-      '#536d8d',
-      '#29384b',
-      '#52677f',
+      '#191f2b',
+      '#232e3e',
+      '#1e2736',
+      '#1c2533',
+      '#4d6180',
+      '#b7d4f8',
+      '#a2bedf',
+      '#eaf1fc',
+      '#bacbdf',
       '#4d6591',
-      '#43684d'
+      '#b5d8bd'
     ]
   },
   {
     id: 'pastel-peach',
     name: 'Peach Blossom',
     description: 'Apricot cream and warm terracotta.',
-    scheme: 'light',
     colors: [
-      '#fff4ed',
-      '#fffcf8',
-      '#f6e7da',
-      '#f3dfcf',
-      '#d4b49c',
-      '#75452e',
-      '#805037',
-      '#402e25',
-      '#6b5040',
+      '#261b17',
+      '#35251e',
+      '#2e201a',
+      '#2a1d18',
+      '#76533f',
+      '#f1c4a3',
+      '#d5ac8d',
+      '#fff0e4',
+      '#d9bcaa',
       '#87492e',
-      '#426448'
+      '#b9d9b7'
     ]
   },
   {
     id: 'pastel-lemon',
     name: 'Lemon Chiffon',
     description: 'Butter yellow and honeyed gold.',
-    scheme: 'light',
     colors: [
-      '#fffbee',
-      '#fffef8',
-      '#f3ecd5',
-      '#efe6ca',
-      '#c9ba8c',
-      '#67551e',
-      '#705e29',
-      '#383121',
-      '#62583d',
+      '#242117',
+      '#312c1d',
+      '#292619',
+      '#272318',
+      '#726441',
+      '#e8d59b',
+      '#cebd87',
+      '#faf5e4',
+      '#d1c7a9',
       '#75601e',
-      '#436243'
+      '#bbd9af'
     ]
   },
   {
     id: 'pastel-aqua',
     name: 'Sea Glass',
     description: 'Soft turquoise and lagoon teal.',
-    scheme: 'light',
     colors: [
-      '#effafa',
-      '#faffff',
-      '#deeeee',
-      '#d5e9e8',
-      '#a9c7c5',
-      '#285e60',
-      '#39676a',
-      '#243b3d',
-      '#496568',
+      '#142526',
+      '#1d3335',
+      '#192c2e',
+      '#17292b',
+      '#426e70',
+      '#a5dedc',
+      '#91c9c9',
+      '#e6f8f5',
+      '#adcecd',
       '#28686b',
-      '#426649'
+      '#b6d9ba'
     ]
   },
   {
     id: 'pastel-slate',
     name: 'Silver Mist',
     description: 'Pearl gray and smoky indigo.',
-    scheme: 'light',
     colors: [
-      '#f4f5fa',
-      '#fdfdff',
-      '#e7e9f0',
-      '#dfe2ed',
-      '#bac0d1',
-      '#4d5474',
-      '#5c627c',
-      '#2e3242',
-      '#596078',
+      '#1d202b',
+      '#282d3b',
+      '#222735',
+      '#202431',
+      '#56617a',
+      '#c5cde8',
+      '#adb8d5',
+      '#eef0fa',
+      '#bdc5d9',
       '#505c83',
-      '#44654c'
+      '#b7d8c1'
     ]
   }
 ].map(t => ({ ...t, colors: Object.fromEntries(themeTokens.map((key, i) => [key, t.colors[i]])) }));
+
+// Older saves stored two palettes or a single palette that needed conversion.
+const mix = (hex, target, ratio) =>
+  '#' +
+  hex
+    .slice(1)
+    .match(/../g)
+    .map((v, i) =>
+      Math.round(parseInt(v, 16) * (1 - ratio) + parseInt(target.slice(1).match(/../g)[i], 16) * ratio)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('');
+export function normalizeSiteTheme(theme) {
+  const result = { ...theme };
+  if (result.id === 'default' && result.name === 'Aetherion Original') result.name = 'Gallorin Original';
+  if (theme.darkColors) result.colors = theme.darkColors;
+  else if (theme.scheme === 'light') {
+    const preset = defaultThemes.find(t => t.id === theme.id);
+    result.colors = preset ? { ...preset.colors } : legacyDarkColors(theme.colors);
+  }
+  delete result.scheme;
+  delete result.lightColors;
+  delete result.darkColors;
+  return result;
+}
+function legacyDarkColors(c) {
+  return {
+    bg: mix(c.bg, '#101018', 0.9),
+    panel: mix(c.panel, '#191923', 0.85),
+    'panel-deep': mix(c['panel-deep'], '#111119', 0.88),
+    sidebar: mix(c.sidebar, '#111119', 0.9),
+    border: mix(c.border, '#222232', 0.6),
+    gold: mix(c.gold, '#ffffff', 0.65),
+    'gold-soft': mix(c['gold-soft'], '#ffffff', 0.6),
+    text: '#f2edf6',
+    muted: '#c9bfd3',
+    burgundy: c.burgundy,
+    green: '#b7d9bf'
+  };
+}
 export const baseAtmospheres = [
   {
     id: 'forest',
@@ -268,9 +300,7 @@ export function normalizeCatalog(source) {
     attributes: s.attributes || {},
     traits: s.traits || catalog.traits?.[s.name] || Object.fromEntries(traitCategories.map(k => [k, []]))
   }));
-  catalog.siteThemes = catalog.siteThemes.map(theme =>
-    theme.id === 'default' && theme.name === 'Aetherion Original' ? { ...theme, name: 'Gallorin Original' } : theme
-  );
+  catalog.siteThemes = catalog.siteThemes.map(normalizeSiteTheme);
   catalog.personalities = catalog.personalities.map(p => ({
     ...p,
     systemId: p.systemId || p.id,
@@ -349,7 +379,6 @@ export function draftDefinition(kind) {
         : kind === 'siteThemes'
           ? { ...defaultThemes[1].colors }
           : ['#8a689e'],
-    scheme: 'light',
     encounterTitle: 'A new companion awaits',
     tint: '#8c709f'
   };
@@ -514,15 +543,6 @@ export function validateDefinition(kind, input) {
   if (kind === 'themes') result.event = text('event');
   if (kind === 'atmospheres')
     Object.assign(result, { tint: color(input.tint), encounterTitle: text('encounterTitle', 100, true) });
-  if (kind === 'siteThemes') {
-    if (!['light', 'dark'].includes(input.scheme)) throw new Error('Choose light or dark interface controls.');
-    Object.assign(result, {
-      scheme: input.scheme,
-      colors: Object.fromEntries(themeTokens.map(k => [k, color(input.colors?.[k])]))
-    });
-    for (const mode of ['dark', 'light'])
-      if (input[`${mode}Colors`])
-        result[`${mode}Colors`] = Object.fromEntries(themeTokens.map(k => [k, color(input[`${mode}Colors`][k])]));
-  }
+  if (kind === 'siteThemes') result.colors = Object.fromEntries(themeTokens.map(k => [k, color(input.colors?.[k])]));
   return result;
 }

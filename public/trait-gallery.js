@@ -94,7 +94,7 @@ function initial() {
   return Object.fromEntries(categories.map(category => [category, []]));
 }
 export function traitGalleryPage() {
-  return html`<div class="page-heading stable-heading"><h1>Trait Gallery</h1></div><div class="collection-toolbar trait-gallery-toolbar"><label class="search-field">${raw(icon('search'))}<input type="search" data-gallery-search placeholder="Search species" aria-label="Search species"></label><button class="icon-button sort-direction" type="button" data-gallery-order data-direction="asc" aria-label="Ascending order. Switch to descending" title="Ascending order. Switch to descending">${raw(icon('arrow'))}</button></div><div class="horse-grid trait-gallery-grid" data-gallery-grid></div>`;
+  return html`<div class="page-heading stable-heading"><h1>Trait Gallery</h1></div><div class="collection-toolbar trait-gallery-toolbar"><label class="zone-field search-field">Search species<span class="search-input">${raw(icon('search'))}<input type="search" data-gallery-search placeholder="Search species" aria-label="Search species"></span></label><button class="icon-button sort-direction" type="button" data-gallery-order data-direction="asc" aria-label="Ascending order. Switch to descending" title="Ascending order. Switch to descending">${raw(icon('arrow'))}</button></div><div class="horse-grid trait-gallery-grid" data-gallery-grid></div>`;
 }
 export function bindTraitGallery(root, catalog) {
   const grid = root.querySelector('[data-gallery-grid]');

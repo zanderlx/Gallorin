@@ -6,51 +6,64 @@ import { join, dirname, resolve, basename } from 'node:path';
 import { GameStore } from '../src/store.js';
 import { draftDefinition, defaultThemes, validateDefinition } from '../public/definitions.js';
 import { locationsFor, newZoneDraft } from '../public/zones.js';
-import { colorsForMode } from '../public/theme-modes.js';
 import { mutatedPalettes } from '../public/mutated-palettes.js';
 
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url), 'utf8'));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url), 'utf8'));
-test('dark themes are the default and custom variants persist independently', async t => {
+test('legacy theme selections keep their dark colors and drop obsolete settings', async t => {
   const { directory, store } = await fixture(t);
-  await store.action('website-theme', { id: 'pastel-rose' });
-  assert.equal(store.state.settings.websiteThemeMode, 'dark');
-  const base = store.getCatalog().siteThemes.find(t => t.id === 'pastel-rose');
-  const darkColors = colorsForMode(base),
-    lightColors = colorsForMode(base, 'light');
-  assert.notEqual(darkColors.bg, lightColors.bg);
   const custom = await add(store, 'siteThemes', {
-    name: 'Two skies',
-    scheme: 'dark',
-    colors: darkColors,
-    darkColors,
-    lightColors
+    name: 'Night',
+    colors: { ...defaultThemes[1].colors, bg: '#251428' }
   });
-  await store.action('website-theme', { id: custom.id, mode: 'light' });
-  const loaded = await new GameStore(directory, catalog, defaults, { rng: () => 0.5 }).init();
-  assert.equal(loaded.state.settings.websiteThemeMode, 'light');
+  const old = store.snapshot();
+  old.settings.websiteTheme = custom.id;
+  old.settings.websiteThemeMode = 'light';
+  const saved = old.library.siteThemes.find(theme => theme.id === custom.id);
+  saved.darkColors = { ...saved.colors };
+  saved.lightColors = { ...saved.colors, bg: '#EEEEEE' };
+  saved.colors = saved.lightColors;
+  saved.scheme = 'light';
+  const preset = old.library.siteThemes.find(theme => theme.id === 'pastel-rose');
+  preset.scheme = 'light';
+  preset.colors.bg = '#FCF1F3';
+  old.library.siteThemes.push({ ...preset, id: 'older', name: 'Older' });
+  await store.persist(old);
+  const loaded = await new GameStore(directory, catalog, defaults).init();
+  assert.equal(loaded.state.settings.websiteTheme, custom.id);
+  assert.ok(!Object.hasOwn(loaded.state.settings, 'websiteThemeMode'));
+  const themes = loaded.state.library.siteThemes;
   assert.deepEqual(
-    colorsForMode(loaded.getCatalog().siteThemes.at(-1), 'light'),
-    Object.fromEntries(Object.entries(lightColors).map(([key, value]) => [key, value.toUpperCase()]))
+    themes.find(theme => theme.id === custom.id),
+    custom
   );
-  await assert.rejects(store.action('website-theme', { id: custom.id, mode: 'bad' }));
-  assert.throws(() => validateDefinition('siteThemes', { ...custom, darkColors: { ...darkColors, bg: 'invalid' } }));
+  assert.deepEqual(themes.find(theme => theme.id === preset.id).colors, defaultThemes[1].colors);
+  assert.equal(themes.find(theme => theme.id === 'older').colors.bg, '#28262e');
+  for (const theme of themes) {
+    for (const key of ['scheme', 'lightColors', 'darkColors']) assert.ok(!Object.hasOwn(theme, key));
+  }
+  await loaded.action('website-theme', { id: custom.id, mode: 'light' });
+  const reopened = await new GameStore(directory, catalog, defaults).init();
+  assert.ok(!Object.hasOwn(reopened.state.settings, 'websiteThemeMode'));
+  assert.deepEqual(
+    reopened.getCatalog().siteThemes.find(theme => theme.id === custom.id),
+    custom
+  );
+  assert.throws(() => validateDefinition('siteThemes', { ...custom, colors: { ...custom.colors, bg: 'invalid' } }));
 });
-test('dark pastel text and buttons have readable contrast', () => {
-  const lum = hex =>
-    hex
-      .slice(1)
-      .match(/../g)
-      .map(v => parseInt(v, 16) / 255)
-      .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
-  const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-  for (const theme of defaultThemes.slice(1)) {
-    const c = colorsForMode(theme);
-    for (const foreground of ['text', 'muted', 'gold'])
-      for (const background of ['bg', 'panel', 'panel-deep', 'sidebar'])
-        assert.ok(contrast(c[foreground], c[background]) >= 4.5, `${theme.name} ${foreground}/${background}`);
-    assert.ok(contrast('#ffffff', c.burgundy) >= 4.5, theme.name);
+test('all bundled themes use dark surfaces and one palette', () => {
+  for (const theme of defaultThemes) {
+    for (const key of ['bg', 'panel', 'panel-deep', 'sidebar']) {
+      const channels = theme.colors[key]
+        .slice(1)
+        .match(/../g)
+        .map(value => parseInt(value, 16));
+      assert.ok(
+        channels.every(value => value < 128),
+        theme.name + ' ' + key
+      );
+    }
+    assert.ok(!Object.hasOwn(theme, 'scheme'));
   }
 });
 async function fixture(t) {

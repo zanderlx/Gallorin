@@ -1,3 +1,9 @@
+export function setFormStatus(element, message, status = 'info') {
+  if (!element) return;
+  element.dataset.status = status;
+  element.textContent = message;
+}
+
 export function formSignature(form) {
   return JSON.stringify(
     [...form.elements]

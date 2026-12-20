@@ -1,9 +1,9 @@
 /* Two profile pages share the same frame and keep tabs clear of the content. */
 #profile:has(.horse-profile-shell),
 .horse-import-preview:has(.horse-profile-shell) {
-  width: min(880px, calc(100vw - 100px));
+  width: min(950px, calc(100vw - 100px));
   overflow: visible;
-  transform: translateX(-20px);
+  transform: translateX(-32px);
 }
 #profile,
 .horse-import-preview {
@@ -14,7 +14,7 @@
 }
 .horse-profile-book {
   position: relative;
-  --profile-columns: minmax(180px, 0.75fr) minmax(0, 1.7fr);
+  --profile-columns: minmax(180px, 1fr) minmax(0, 1.7fr);
 }
 .profile-scroll-frame {
   max-height: 88dvh;
@@ -111,7 +111,7 @@
 .horse-profile-shell .profile-grid {
   display: grid;
   grid-template-columns: var(--profile-columns);
-  height: clamp(190px, 27dvh, 240px);
+  height: clamp(200px, 30dvh, 284px);
   border-bottom: 1px solid var(--border);
   align-items: stretch;
   flex-shrink: 0;
@@ -120,11 +120,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--panel-deep);
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--profile-rarity-color, var(--gold)) 13%, var(--panel-deep)),
+    var(--panel-deep)
+  );
   border: 0;
   border-right: 1px solid var(--border);
   border-radius: 0;
-  padding: 0;
+  padding: 6px;
   overflow: hidden;
   min-height: 0;
   height: 100%;
@@ -757,8 +761,15 @@
   right: 20px;
   z-index: 1;
   display: flex;
+  gap: 10px;
+  align-items: center;
   justify-content: flex-end;
   padding: 0;
+}
+.horse-art-viewer-header .icon-button {
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
 }
 .horse-art-viewer-stage {
   display: grid;

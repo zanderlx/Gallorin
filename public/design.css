@@ -1,0 +1,34 @@
+/* Component defaults shared by the title screen and in-game views. */
+:root {
+  --radius-control: 5px;
+  --radius-card: 7px;
+  --radius-dialog: 9px;
+  --panel-padding: 25px;
+  --card-gap: 20px;
+  --field-size: 16px;
+  --action-gap: 9px;
+  --label-size: 14px;
+  --caption-size: 13px;
+  --eyebrow-size: 12px;
+  --field-bg: #211e1b;
+  --field-border: #675744;
+  --card-border: #514331;
+  --primary-ink: #f7e6c4;
+  --primary-border: #a06a64;
+  --secondary-bg: #332b23;
+  --secondary-border: #65513b;
+  --secondary-ink: #ead6ad;
+  --status-positive: var(--green, #a3bd91);
+  --status-info: var(--gold, #d2b477);
+  --status-warning: #dbbf8b;
+  --warning-surface: #b7955510;
+  --warning-border: #96774b;
+  --status-error: #f29b98;
+  --error-surface: #532d2e;
+  --error-border: #c6867d;
+}
+@media (max-width: 480px) {
+  :root {
+    --panel-padding: 20px;
+  }
+}

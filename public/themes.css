@@ -1,5 +1,20 @@
 /* The original theme is deliberately untouched. Other themes use the editable tokens. */
 :root[data-theme]:not([data-theme='default']) {
+  --field-bg: var(--panel-deep);
+  --field-border: var(--border);
+  --card-border: var(--border);
+  --primary-ink: var(--button-text);
+  --primary-border: var(--burgundy);
+  --secondary-bg: var(--panel-deep);
+  --secondary-border: var(--border);
+  --secondary-ink: var(--gold);
+  --status-warning: var(--gold);
+  --warning-surface: color-mix(in srgb, var(--gold) 7%, var(--panel));
+  --warning-border: var(--gold-soft);
+  --status-error: #ffb4ae;
+  --error-surface: color-mix(in srgb, var(--panel), #c65353 16%);
+  --error-border: #c6867d;
+
   & body {
     background: var(--bg);
     color: var(--text);
@@ -46,7 +61,6 @@
     color: var(--text);
   }
   & .brand small,
-  & .nav-caption,
   & nav summary,
   & .nav-section-link,
   & .nav-items a,
@@ -58,16 +72,17 @@
   }
   & nav summary .icon,
   & .nav-section-link .icon,
-  & .chevron,
-  & .nav-caption span {
+  & .chevron {
     color: var(--gold);
   }
   & .nav-items a:hover,
+  & .nav-section-link:hover,
   & nav summary:hover {
     background: var(--panel-deep);
     color: var(--text);
   }
-  & .nav-items a[aria-current] {
+  & .nav-items a[aria-current],
+  & .nav-section-link[aria-current] {
     background: var(--panel);
     color: var(--gold);
     box-shadow: inset 2px 0 var(--gold);
@@ -76,22 +91,9 @@
     color: var(--gold);
   }
   & .button.primary {
-    background: var(--burgundy);
-    color: var(--button-text);
-    border-color: var(--burgundy);
     box-shadow: none;
   }
-  & .button.primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--burgundy), black 15%);
-    filter: none;
-  }
-  & .button.secondary {
-    background: var(--panel-deep);
-    color: var(--gold);
-    border-color: var(--border);
-  }
-  & .button.secondary:hover {
-    background: color-mix(in srgb, var(--panel-deep), black 15%);
+  & .button.secondary:hover:not(:disabled) {
     border-color: var(--gold);
   }
   & .text-button,
@@ -126,7 +128,6 @@
   & .horse-meta span,
   & .palette-line,
   & .preview-note,
-  & .data-warning,
   & .personality-note small {
     color: var(--muted);
   }
@@ -169,20 +170,15 @@
   & .palette-preview code {
     color: var(--text);
   }
-  & .form-status,
-  & .collected-label,
-  & .sold-label {
-    color: var(--green);
+  & .badge.green {
+    color: var(--status-positive);
+    background: var(--panel-deep);
+    border-color: var(--status-positive);
   }
-  & #toast {
+  & .notification-toast {
     background: var(--panel);
     color: var(--text);
     border-color: var(--gold);
-  }
-  & #toast.error {
-    background: #fbe4e4;
-    color: #7b2028;
-    border-color: #a3535a;
   }
   & footer,
   & footer > span:last-child {

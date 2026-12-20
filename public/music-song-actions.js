@@ -83,6 +83,7 @@ export function bindSongActions(root, services, { signal, redraw }) {
       effect ? 'Save Sound Effect Changes?' : 'Save Song Changes?'
     );
     confirmation = dialog;
+    dialog.querySelector('.music-dialog-close').autofocus = true;
     const text = document.createElement('p');
     text.textContent = effect
       ? 'Save changes to this sound effect, or discard them?'
@@ -96,7 +97,7 @@ export function bindSongActions(root, services, { signal, redraw }) {
     actions.className = 'music-dialog-actions';
     // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
     actions.innerHTML =
-      '<button type="button" class="button secondary" data-discard-song>Discard</button><button type="button" class="button primary" data-save-song>Save</button>';
+      '<button type="button" class="button danger" data-discard-song>Discard</button><button type="button" class="button primary" data-save-song>Save</button>';
     dialog.append(actions);
     actions.querySelector('[data-discard-song]').onclick = () => {
       restoreEdit();
@@ -464,7 +465,7 @@ export function bindSongActions(root, services, { signal, redraw }) {
     dialog.innerHTML =
       '<h2>' +
       (isSoundEffect(track) ? 'Delete Sound Effect?' : 'Delete Song?') +
-      '</h2><p></p><div><button type="button" class="button secondary" data-no>Cancel</button><button type="button" class="button danger" data-yes>Delete</button></div>';
+      '</h2><p></p><div><button type="button" class="button secondary" data-no autofocus>Cancel</button><button type="button" class="button danger" data-yes>Delete</button></div>';
     dialog.querySelector('p').textContent =
       'Delete “' +
       track.name +

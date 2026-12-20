@@ -55,7 +55,6 @@ test(
       '/keeper.js',
       '/form-state.js',
       '/site-search.js',
-      '/theme-modes.js',
       '/typography.css',
       '/app.js',
       '/ui.js',
@@ -140,7 +139,7 @@ test(
     assert.equal(finalExport.state.gold, 4321);
     assert.equal(finalExport.state.keeper.name, 'HTTP Keeper');
     assert.equal(finalExport.state.settings.websiteTheme, 'pastel-mint');
-    assert.equal(finalExport.state.settings.websiteThemeMode, 'dark');
+    assert.ok(!Object.hasOwn(finalExport.state.settings, 'websiteThemeMode'));
     assert.equal(finalExport.catalog.personalities.at(-1).description, 'Always watching the clouds.');
   }
 );

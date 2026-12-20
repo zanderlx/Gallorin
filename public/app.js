@@ -78,7 +78,14 @@ import {
   applyWebsiteTheme
 } from './library-editor.js';
 import { keeperPage, avatarSVG } from './keeper.js';
-import { trackForms, updateFormState, formSignature, formBaseline, restoreBaseline } from './form-state.js';
+import {
+  trackForms,
+  updateFormState,
+  formSignature,
+  formBaseline,
+  restoreBaseline,
+  setFormStatus
+} from './form-state.js';
 
 let state,
   catalog,
@@ -250,13 +257,13 @@ function renderChrome() {
   // The nav element is replaced above; keep the player's place in the sidebar.
   $('#sidebar nav').scrollTop = navigationScroll;
   const section = navigationSection(route);
-  const sectionName = section.title;
+  const sectionName = section.label || section.title;
   const definitionKind =
     route === 'dev/rarities' ? 'rarities' : route === 'dev/traits' ? 'species' : editorRoutes[route.split('/')[1]];
   const definitionPath = section.title === 'Compendium' && definitionKind ? `data/config/${definitionKind}.json` : '';
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
   $('#topbar').innerHTML =
-    `<div class="breadcrumb"><button class="icon-button mobile-menu" data-action="menu" aria-label="Open navigation" aria-expanded="${document.body.classList.contains('nav-open')}">${icon('menu')}</button>${icon(section.icon)}<span>${e(sectionName)}</span><span class="crumb-separator">/</span><strong>${e(routeTitle(route, locationsFor(catalog, state)))}</strong>${definitionPath ? `<span class="breadcrumb-path" title="${e(definitionPath)}">— ${e(definitionPath)}</span>` : ''}</div><div class="header-right"><div class="gold-balance" role="group" aria-label="Current gold balance">${icon('coin')}<strong>${number(state.gold)}</strong><span>GOLD</span></div><a href="#dev/profile" class="keeper-avatar" aria-label="Open my profile">${avatarSVG(state.keeper?.avatarSeed ?? 11)}</a></div>`;
+    `<div class="breadcrumb"><button class="icon-button mobile-menu" data-action="menu" aria-label="Open navigation" aria-expanded="${document.body.classList.contains('nav-open')}">${icon('menu')}</button>${icon(section.icon)}<span>${e(sectionName)}</span><span class="crumb-separator">/</span><strong${definitionPath ? ` title="${e(definitionPath)}"` : ''}>${e(routeTitle(route, locationsFor(catalog, state)))}</strong></div><div class="header-right"><div class="gold-balance" role="group" aria-label="Current gold balance">${icon('coin')}<strong>${number(state.gold)}</strong><span>GOLD</span></div><a href="#dev/profile" class="keeper-avatar"${route === 'dev/profile' ? ' aria-current="page"' : ''} aria-label="Open my profile">${avatarSVG(state.keeper?.avatarSeed ?? 11)}</a></div>`;
 }
 function pageContent(pageRoute, pageState = state) {
   const state = pageState;
@@ -305,6 +312,7 @@ function render() {
   disposeForaging?.();
   disposeForaging = undefined;
   setProvidedHorseArtwork(state.settings.providedHorseArtwork);
+  main.classList.toggle('management', /^(stable|inventory|dev)\//.test(route));
   renderChrome();
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
   main.innerHTML = pageContent(route);
@@ -406,6 +414,7 @@ async function navigate({ initializeNavigation = false } = {}) {
       await action('visit', { locationId: route.split('/')[1] });
     if (version !== routeVersion) return;
     render();
+    main.querySelector('.inventory-tabs a[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     main.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   } catch (error) {
@@ -564,7 +573,7 @@ function askToDelete(type, payload, name, detail, verb = type === 'delete-profil
     return;
   }
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-  confirmation.innerHTML = `<div class="dialog-top"><h2 id="confirm-title">${verb} ${e(name)}?</h2></div><p class="delete-warning">${e(detail)} This is saved immediately. The previous save is kept in your backup folder.</p><div class="form-actions"><button class="button secondary" data-action="cancel-delete" autofocus>${verb === 'Release' ? 'No' : 'Keep It'}</button><button class="button primary" data-action="confirm-delete">${verb === 'Release' ? 'Yes' : `Confirm ${verb}`}</button></div>`;
+  confirmation.innerHTML = `<div class="dialog-top"><h2 id="confirm-title">${verb} ${e(name)}?</h2></div><p class="delete-warning">${e(detail)} This is saved immediately. The previous save is kept in your backup folder.</p><div class="form-actions"><button class="button secondary" data-action="cancel-delete" autofocus>${verb === 'Release' ? 'Keep horse' : 'Keep It'}</button><button class="button danger" data-action="confirm-delete">${verb === 'Release' ? 'Release horse' : `Confirm ${verb}`}</button></div>`;
   confirmation.showModal();
 }
 function updateStableSort(direction = $('[data-action="sort-direction"]')?.dataset.direction, { animate = true } = {}) {
@@ -614,7 +623,9 @@ document.addEventListener('click', async event => {
   if (intent === 'species-tab') {
     const species = catalog.species.find(s => s.id === main.querySelector('.species-manager').dataset.speciesId);
     showSpecies(species, button.dataset.tab);
-    main.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+    const selectedTab = main.querySelector('.species-tabs [aria-selected="true"]');
+    selectedTab?.focus({ preventScroll: true });
+    selectedTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return;
   }
   if (intent === 'species-open-zone') {
@@ -764,7 +775,7 @@ document.addEventListener('click', async event => {
       'delete-definition',
       { kind, id },
       catalog[kind].find(d => d.id === id)?.name || 'Entry',
-      'Remove this option from future use. Existing horse details stay unchanged. Matching zone pools are updated; zones with empty pools close. Deleted atmospheres use a remaining atmosphere, item themes are cleared, and a deleted active website theme returns to Original.'
+      'Remove this option from future use. Existing horse details stay unchanged. Matching zone pools are updated. Zones with empty pools close. Deleted atmospheres use a remaining atmosphere. Deleted item themes are cleared. Deleting the active app theme restores Gallorin Original.'
     );
   }
   if (intent === 'import-horse') return horseTransfers.importHorse();
@@ -862,7 +873,7 @@ document.addEventListener('click', async event => {
     const baseline = formBaseline($('#zone-form'));
     showZoneDraft({ ...randomZone(catalog, locationsFor(catalog, state)), ...(editingId ? { id: editingId } : {}) });
     restoreBaseline($('#zone-form'), baseline);
-    $('#zone-status').textContent = 'A new idea is ready. Adjust anything you like, then save your zone.';
+    setFormStatus($('#zone-status'), 'A new idea is ready. Adjust anything you like, then save your zone.');
     return;
   }
   if (intent === 'menu') {
@@ -887,8 +898,10 @@ document.addEventListener('click', async event => {
       for (const [key, value] of Object.entries(defaults.saleModifiers || defaultSaleModifiers))
         form.elements.namedItem(`saleModifier:${key}`).value = value;
     updateFormState(form);
-    form.querySelector('[role=status]').textContent =
-      'Defaults loaded into the form. Save settings to apply, or cancel to keep your current values.';
+    setFormStatus(
+      form.querySelector('.form-status'),
+      'Defaults loaded into the form. Save settings to apply, or cancel to keep your current values.'
+    );
     return;
   }
   busy = true;
@@ -908,17 +921,11 @@ document.addEventListener('click', async event => {
       profile.close();
       render();
       notify('Removed and saved.');
-    } else if (intent === 'apply-theme' || intent === 'theme-mode') {
-      await action('website-theme', {
-        id: intent === 'theme-mode' ? state.settings.websiteTheme || 'default' : id,
-        mode: intent === 'theme-mode' ? button.dataset.mode : state.settings.websiteThemeMode || 'dark'
-      });
+    } else if (intent === 'apply-theme') {
+      await action('website-theme', { id });
       render();
-      (intent === 'theme-mode'
-        ? main.querySelector(`[data-action="theme-mode"][data-mode="${button.dataset.mode}"]`)
-        : main.querySelector(`[data-action="apply-theme"][data-id="${id}"]`)
-      )?.focus({ preventScroll: true });
-      notify('Your website theme is saved.');
+      main.querySelector('[data-action="apply-theme"][aria-pressed="true"]')?.focus({ preventScroll: true });
+      notify('Theme applied.');
     } else if (intent === 'search') {
       await action('search', { locationId: route.split('/')[1] });
       render();
@@ -1130,15 +1137,17 @@ document.addEventListener('submit', async event => {
         personalityCreation.close();
         render();
       } else showDefinition(payload.kind, saved);
-      if ($('#definition-status'))
-        $('#definition-status').textContent =
-          payload.kind === 'siteThemes'
-            ? 'Theme saved. Select it above to apply it to the website.'
-            : payload.kind === 'atmospheres'
-              ? 'Atmosphere saved. Choose it in a zone to use it.'
-              : ['items', 'themes'].includes(payload.kind)
-                ? 'Definition saved. Gameplay effects and rewards remain planned.'
-                : 'Saved to the local configuration files. Future spawns use this definition.';
+      setFormStatus(
+        $('#definition-status'),
+        payload.kind === 'siteThemes'
+          ? 'Theme saved. Select it above to apply it.'
+          : payload.kind === 'atmospheres'
+            ? 'Atmosphere saved. Choose it in a zone to use it.'
+            : ['items', 'themes'].includes(payload.kind)
+              ? 'Definition saved. Gameplay effects and rewards remain planned.'
+              : 'Saved to the local configuration files. Future spawns use this definition.',
+        'success'
+      );
       notify('Your new possibilities are saved.');
     } else if (form.id === 'zone-form') {
       const draft = readZoneForm(form);
@@ -1164,8 +1173,7 @@ document.addEventListener('submit', async event => {
       notify('Saved successfully.');
     }
   } catch (error) {
-    if (form.id === 'zone-form' && $('#zone-status')) $('#zone-status').textContent = error.message;
-    if (form.id === 'definition-form' && $('#definition-status')) $('#definition-status').textContent = error.message;
+    setFormStatus(form.querySelector('.form-status'), error.message, 'error');
     notify(error.message, true);
   } finally {
     busy = false;
@@ -1302,8 +1310,7 @@ document.addEventListener('reset', event => {
     updateFormState(event.target);
     if (event.target.id === 'keeper-form') updateAvatarPreview();
   }, 0);
-  if (['settings-form', 'economy-form'].includes(event.target.id))
-    event.target.querySelector('[role=status]').textContent = '';
+  setFormStatus(event.target.querySelector('.form-status'), '');
   if (event.target.id === 'zone-form') {
     event.preventDefault();
     showZoneDraft(locationsFor(catalog, state).find(l => l.id === event.target.dataset.id) || newZoneDraft());
