@@ -705,6 +705,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     location.hash = 'dev/music';
   });
   await wait(() => !!document.querySelector('[data-sound-event="effect/foraging-complete"]'));
+  await run(() => document.querySelector('[data-audio-jump=events]').click());
   assert.equal(
     await run(
       () =>

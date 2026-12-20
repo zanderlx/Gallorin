@@ -494,6 +494,8 @@ export function bindSongActions(root, services, { signal, redraw }) {
   root.addEventListener(
     'click',
     event => {
+      const assign = event.target.closest('[data-assign-track]');
+      if (assign) return addToPlaylists(assign.dataset.assignTrack);
       const anchor = event.target.closest('[data-song-options]');
       if (!anchor) return;
       if (menu?.anchor === anchor) {

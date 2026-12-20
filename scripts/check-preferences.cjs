@@ -70,8 +70,82 @@ const deadline = setTimeout(() => app.exit(1), 90000);
           assert.equal(await run(async () => Boolean((await (await fetch('/api/export')).json()).catalog)), true);
         }
         if (route === 'music') {
-          await run(() => document.querySelector('[data-audio-jump=music]').click());
+          assert.deepEqual(
+            await run(() => {
+              const sort = document.querySelector('[data-audio-sort]');
+              sort.value = 'name';
+              sort.dispatchEvent(new Event('change'));
+              const first = document.querySelector('[data-music-group]').dataset.musicGroup;
+              const category = document.querySelector('[data-audio-category]');
+              category.value = 'activities';
+              category.dispatchEvent(new Event('change'));
+              const group = document.querySelector('[data-music-group]:not([hidden])');
+              const input = document.querySelector('#audio-playlists input');
+              input.value = 'foraging';
+              input.dispatchEvent(new Event('input'));
+              return [
+                first,
+                group.open,
+                document.querySelectorAll('[data-music-group]:not([hidden])').length,
+                group.querySelector('[data-playlist]:not([hidden])').dataset.playlist
+              ];
+            }),
+            ['activities', true, 1, 'activities/foraging']
+          );
+          await snap('filtered');
+          await run(() =>
+            document
+              .querySelector('[data-audio-jump=playlists]')
+              .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+          );
+          assert.equal(await run(() => document.activeElement.dataset.audioJump), 'music');
+          assert.equal(
+            await run(() => document.querySelectorAll('.music-manager [role=tabpanel]:not([hidden])').length),
+            1
+          );
+          if (width === 1024) {
+            for (const edge of [1201, 1200, 901, 900, 1024]) {
+              win.setContentSize(edge, edge === 1024 ? 768 : 640);
+              if (edge === 1201 || edge === 1024)
+                await run(() => document.querySelector('[data-player-collapse]').click());
+              await snap('resize-' + edge);
+              assert.ok(
+                await run(() =>
+                  [...document.querySelectorAll('.audio-tabs,.audio-tools,#audio-music .music-table-scroll')].every(
+                    node => node.scrollWidth <= node.clientWidth + 1
+                  )
+                ),
+                String(edge)
+              );
+              assert.equal(
+                await run(() => document.querySelector('[role=tab][aria-selected=true]').dataset.audioJump),
+                'music'
+              );
+              if (edge === 901) {
+                await run(() => document.querySelector('[data-audio-jump=playlists]').click());
+                await snap('narrow-playlists');
+                await run(() => document.querySelector('[data-audio-jump=music]').click());
+              }
+            }
+          }
           await snap('songs');
+          await run(() => {
+            if (!document.querySelector('#audio-music [aria-sort=ascending]'))
+              document.querySelector('#audio-music [data-music-sort=title] button').click();
+            const input = document.querySelector('#audio-music [data-audio-search]');
+            input.value = 'zzzzzzzz';
+            input.dispatchEvent(new Event('input'));
+          });
+          assert.equal(await run(() => document.querySelector('#audio-music [data-no-audio]').hidden), false);
+          await run(() => document.querySelector('[data-now-playing-link]').click());
+          await waitFor(() => document.activeElement.matches('#audio-music tr[data-music-track]:not([hidden])'));
+          assert.equal(
+            await run(() => document.querySelector('#audio-music [aria-sort=ascending]')?.dataset.musicSort),
+            'title'
+          );
+          await run(() => document.querySelector('[data-audio-jump=playlists]').click());
+          assert.equal(await run(() => document.querySelector('[data-audio-category]').value), 'activities');
+          await run(() => document.querySelector('[data-audio-jump=music]').click());
           if (width === 800 && theme === 'default') {
             await run(async () => {
               const song = (await (await fetch('/api/music')).json()).tracks.find(
@@ -91,8 +165,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
               const row = [...document.querySelectorAll('[data-library-kind=music] tr')].find(r =>
                 r.textContent.includes('Custom Track')
               );
-              row.querySelector('[data-song-options]').click();
-              document.querySelector('[data-song-option=add]').click();
+              row.querySelector('[data-assign-track]').click();
               document.querySelector('[data-playlist-choice="activities/foraging"]').click();
               document.querySelector('[data-save-playlists]').click();
             });
@@ -128,8 +201,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
                   .toLowerCase()
                   .includes(document.documentElement.dataset.theme.replace('-', ' ') + ' test cue')
               );
-              row.querySelector('[data-song-options]').click();
-              document.querySelector('[data-song-option=add]').click();
+              row.querySelector('[data-assign-track]').click();
               document.querySelector('[data-playlist-choice="effect/foraging-combo-12"]').click();
             });
             await snap('assign');
@@ -143,6 +215,18 @@ const deadline = setTimeout(() => app.exit(1), 90000);
           }
           await run(() => document.querySelector('[data-audio-jump=events]').click());
           await snap('events');
+          await run(() => document.querySelector('[data-show-combo]').click());
+          assert.equal(await run(() => document.activeElement.dataset.volumeEvent), 'effect/foraging-combo');
+          assert.ok(
+            await run(() => {
+              const slider = document.activeElement.getBoundingClientRect();
+              return (
+                slider.top >= document.querySelector('#audio-events .audio-tools').getBoundingClientRect().bottom &&
+                slider.bottom <= document.querySelector('.music-player').getBoundingClientRect().top
+              );
+            })
+          );
+          await snap('combo-level');
           await run(() => {
             const d = document.querySelector('[data-combo-sounds]');
             d.open = true;

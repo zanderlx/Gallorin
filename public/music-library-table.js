@@ -1,3 +1,4 @@
+import { libraryTools } from './music-views.js';
 import { escapeHTML as e, icon, html, raw } from './ui.js';
 import { musicTracks, formatMusicDuration } from './music-context.js';
 import {
@@ -19,22 +20,10 @@ export function musicLibrarySections(library) {
 
       return (
         (effect ? soundEventTable(library, tracks) : '') +
-        '<section class="music-library" data-library-kind="' +
-        kind +
-        '"><header class="music-all-heading"><h2>' +
-        (effect ? 'All Sound Effects' : 'All Songs') +
-        '</h2><label class="button secondary music-import" role="button" tabindex="0" title="' +
-        (effect ? 'Import Sound Effects' : 'Import Music') +
-        '" aria-label="' +
-        (effect ? 'Import Sound Effects' : 'Import Music') +
-        '">' +
-        icon('download') +
-        (effect ? ' Import sound effects' : ' Import music') +
-        '<input type="file" data-music-import="' +
-        kind +
-        '" accept=".mp3,audio/mpeg" multiple hidden></label></header>' +
+        String(html`<section class="music-library" data-library-kind="${kind}" role="tabpanel" id="audio-${kind}" aria-labelledby="tab-${kind}" hidden>
+        ${libraryTools(kind)}`) +
         String(
-          html`<p class="music-help">Import one or more MP3 files. Open a ${effect ? 'sound’s' : 'song’s'} options and choose ${effect ? 'Assign to select sound events.' : 'Add to select playlists.'}</p>`
+          html`<p class="music-help">Import MP3 files, then select ${effect ? 'Assign to set when each sound plays.' : 'Playlists to set where each song plays.'}</p>`
         ) +
         '<div class="music-table-scroll"><table class="music-table music-library-table" data-library-table="' +
         kind +
@@ -56,7 +45,10 @@ export function musicLibrarySections(library) {
               '</td><td class="music-duration">' +
               formatMusicDuration(t.durationSeconds) +
               '</td>' +
-              '<td class="music-row-actions"><button type="button" class="music-row-options" data-song-options="' +
+              String(
+                html`<td class="music-row-actions"><button type="button" class="music-assign" data-assign-track="${t.id}" aria-label="${effect ? 'Assign sound events for' : 'Playlists for'} ${t.name}">${effect ? 'Assign' : 'Playlists'}</button>`
+              ) +
+              '<button type="button" class="music-row-options" data-song-options="' +
               e(t.id) +
               '" aria-haspopup="menu" aria-expanded="false" title="Options" aria-label="Options for ' +
               e(t.name) +
@@ -102,8 +94,8 @@ function soundEventTable(library, tracks) {
         ${combo ? '' : html`<td class="music-effect-volume">${volumeControl(event.id, event.name, track, soundEventVolume(library, event.id, track))}</td>`}
         <td class="music-row-actions"><button type="button" class="music-row-options" data-song-options="${track?.id || ''}" data-sound-event="${event.id}" aria-haspopup="menu" aria-expanded="false" title="Options" aria-label="Options for ${event.name}">${raw(icon('more'))}</button></td></tr>`;
     })}</tbody></table></div>`;
-  return String(html`<section class="music-library" data-library-kind="events">
-    <header class="music-all-heading"><h2>Sound Events</h2></header>
+  return String(html`<section class="music-library" data-library-kind="events" role="tabpanel" id="audio-events" aria-labelledby="tab-events" hidden>
+    ${libraryTools('events')}
     <p class="music-help">Choose Edit in an event’s options to replace its sound or silence it.</p>
     ${table(events, false)}
     <div class="combo-controls">

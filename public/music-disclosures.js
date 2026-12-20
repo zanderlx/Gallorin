@@ -1,9 +1,11 @@
 // Native details with reversible animation and scoped bulk controls.
-export function bindMusicDisclosures(root, signal, { nativeSummaries = false } = {}) {
+export function bindMusicDisclosures(root, signal, { nativeSummaries = false, visibleOnly = false } = {}) {
+  const groups = visibleOnly ? '[data-music-group]:not([hidden])' : '[data-music-group]';
+  const children = visibleOnly ? '[data-playlist]:not([hidden])' : '[data-playlist]';
   const running = new Map();
   const expanded = details => (details.dataset.expanding ? details.dataset.expanding === 'true' : details.open);
   const refresh = () => {
-    const folders = [...root.querySelectorAll('[data-music-group]')],
+    const folders = [...root.querySelectorAll(groups)],
       all = folders.every(expanded);
     const global = root.querySelector('[data-music-toggle-all]');
     if (global) {
@@ -12,7 +14,7 @@ export function bindMusicDisclosures(root, signal, { nativeSummaries = false } =
     }
     for (const folder of folders) {
       const button = folder.querySelector('[data-music-toggle-folder]'),
-        allChildren = expanded(folder) && [...folder.querySelectorAll('[data-playlist]')].every(expanded);
+        allChildren = expanded(folder) && [...folder.querySelectorAll(children)].every(expanded);
       if (button) {
         button.textContent = allChildren ? 'Collapse playlists' : 'Expand playlists';
         button.setAttribute('aria-expanded', String(allChildren));
@@ -82,12 +84,12 @@ export function bindMusicDisclosures(root, signal, { nativeSummaries = false } =
         event.preventDefault();
         event.stopPropagation();
         if (global) {
-          const folders = [...root.querySelectorAll('[data-music-group]')],
+          const folders = [...root.querySelectorAll(groups)],
             open = !folders.every(expanded);
           folders.forEach(folder => setOpen(folder, open));
         } else {
           const folder = local.closest('[data-music-group]'),
-            playlists = [...folder.querySelectorAll('[data-playlist]')];
+            playlists = [...folder.querySelectorAll(children)];
           const open = !(expanded(folder) && playlists.every(expanded)),
             wasOpen = expanded(folder);
           playlists.forEach(playlist => setOpen(playlist, open, wasOpen));
@@ -121,4 +123,5 @@ export function bindMusicDisclosures(root, signal, { nativeSummaries = false } =
     { once: true }
   );
   refresh();
+  return refresh;
 }

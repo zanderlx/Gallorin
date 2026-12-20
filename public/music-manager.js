@@ -1,3 +1,4 @@
+import { audioTabs, playlistTools, bindAudioViews } from './music-views.js';
 import { confirmPlaylistRemoval } from './music-playlist-remove.js';
 import { musicLibrarySections, rowPlay } from './music-library-table.js';
 import { bindSongActions } from './music-song-actions.js';
@@ -57,16 +58,15 @@ export function updateMusicRows(root, state) {
   }
 }
 export function musicManagerPage(library, locations) {
+  const groups = musicGroups(locations);
   return (
     String(html`<section class="music-manager"><header class="music-heading"><h1>Music &amp; Sound Effects</h1>
       <button type="button" class="button primary music-audio-settings" data-audio-settings>${raw(icon('settings'))} Audio Settings</button></header>
-      <nav class="audio-shortcuts" aria-label="Audio sections">
-      <button type="button" data-audio-jump="music">Songs &amp; imports</button>
-      <button type="button" data-audio-jump="events">Sound events</button>
-      <button type="button" data-audio-jump="effect">Effects &amp; imports</button></nav>
-      <header class="music-all-heading"><h2>Playlists</h2><button type="button" class="music-scope-toggle" data-music-toggle-all>Expand groups</button></header>
+      ${audioTabs()}
+      <section data-library-kind="playlists" role="tabpanel" id="audio-playlists" aria-labelledby="tab-playlists">
+      ${playlistTools(groups)}
       <div class="music-playlist-groups">`) +
-    musicGroups(locations)
+    groups
       .map(
         group =>
           '<details class="music-group" data-music-group="' +
@@ -87,17 +87,18 @@ export function musicManagerPage(library, locations) {
           '</div></details>'
       )
       .join('') +
-    '</div>' +
+    '</div></section>' +
     musicLibrarySections(library) +
     '</section>'
   );
 }
-export function bindMusicManager(root, services) {
+export function bindMusicManager(root, services, viewState) {
   bindings.get(root)?.abort();
   const controller = new AbortController();
   bindings.set(root, controller);
   const options = { signal: controller.signal };
-  bindMusicDisclosures(root, controller.signal);
+  const refreshGroups = bindMusicDisclosures(root, controller.signal, { visibleOnly: true });
+  const views = bindAudioViews(root, controller.signal, refreshGroups, viewState);
   bindMusicSorting(root, controller.signal);
   updateMusicRows(root, services.getPlaybackState?.());
   let busy = false;
@@ -115,7 +116,7 @@ export function bindMusicManager(root, services) {
       .querySelectorAll('[data-music-group],[data-playlist]')
       .forEach(d => (d.open = opened.has(d.dataset.musicGroup || d.dataset.playlist)));
     root.querySelector('[data-combo-sounds]').open = comboOpen;
-    bindMusicManager(root, services);
+    bindMusicManager(root, services, views);
   };
   bindSongActions(root, services, { signal: controller.signal, redraw });
   const run = async (fn, focusKey) => {
@@ -181,13 +182,6 @@ export function bindMusicManager(root, services) {
     event => {
       const button = event.target.closest('button');
       if (!button || button.disabled) return;
-      if (button.dataset.audioJump) {
-        const section = root.querySelector(`[data-library-kind="${button.dataset.audioJump}"]`);
-        const heading = section.querySelector('h2');
-        heading.tabIndex = -1;
-        heading.focus({ preventScroll: true });
-        section.scrollIntoView({ block: 'start' });
-      }
       if (button.dataset.previewSong)
         void services
           .preview(button.dataset.previewSong, button.dataset.playlistContext)
