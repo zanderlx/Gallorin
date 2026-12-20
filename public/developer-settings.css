@@ -166,7 +166,9 @@
 }
 .dev-row .setting-row strong,
 .dev-results strong {
-  font-size: 17px;
+  font-family: var(--font-main);
+  font-size: 21px;
+  line-height: 1.25;
 }
 .dev-workspace input[type='checkbox'] {
   width: 24px;

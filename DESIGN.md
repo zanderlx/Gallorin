@@ -129,6 +129,8 @@ Prefer one prominent action per decision. Keep the primary decision labeled and 
 
 ### Developer Settings
 
+Use 21px display type for setting names in every category and result list. Keep descriptions at 15px and defaults, ranges and result paths at 14px in the UI font.
+
 Keep one sidebar entry for the workspace. Register fields in [developer-registry.js](public/developer-registry.js) with a feature, optional tab, label, searchable terms, default and validation constraints. Reuse existing feature definitions for generated lists. Use the category selector at compact widths and keep search and pending Save and Cancel actions outside the scrolling fields.
 
 Search across categories by default. Show the path and current value for each match and focus the field on selection. Modified compares the draft with defaults. Restore individual values in the draft and confirm category or global restores before staging them. Never include player balances or history in a settings reset.
