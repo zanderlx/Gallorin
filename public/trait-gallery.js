@@ -107,7 +107,7 @@ export function bindTraitGallery(root, catalog) {
       .sort((a, b) => a.name.localeCompare(b.name) * (descending ? -1 : 1));
     setHTML(
       grid,
-      html`${species.map(s => html`<button class="horse-card trait-gallery-card" type="button" data-gallery-species="${s.id}"><h2>${s.name}</h2>${preview(s, initial(s), colorsFor(s), 'gallery-' + s.id, true)}</button>`)}${species.length ? '' : html`<p>No matching species.</p>`}`
+      html`${species.map(s => html`<button class="horse-card trait-gallery-card" type="button" data-gallery-species="${s.id}"><h2>${s.name}</h2>${preview(s, initial(s), colorsFor(s), 'gallery-' + s.id, true)}</button>`)}${species.length ? '' : html`<p class="grid-empty" role="status">No matching species.</p>`}`
     );
   };
   search.oninput = draw;

@@ -920,9 +920,19 @@ main {
   padding: 12px 20px;
 }
 .horse-grid {
+  --horse-columns: 3;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--horse-columns), minmax(0, 1fr));
   gap: var(--card-gap);
+}
+/* Center short encounter rows without stretching the remaining horses. */
+.encounters > .horse-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.encounters .horse-card {
+  flex: 0 0 calc((100% + var(--card-gap)) / var(--horse-columns) - var(--card-gap));
 }
 .horse-card {
   background: linear-gradient(110deg, #2d2721, #27221e);
@@ -1285,6 +1295,10 @@ footer > span:last-child {
   color: var(--muted);
   font-size: 13px;
 }
+#main:has(> .empty-state) {
+  display: flex;
+  padding-block: 0;
+}
 .empty-state {
   text-align: center;
   padding: 65px 20px;
@@ -1315,6 +1329,15 @@ footer > span:last-child {
 }
 .grid-empty {
   grid-column: 1/-1;
+}
+.grid-empty,
+.stable-results,
+#definition-no-results,
+#eye-empty,
+#mutation-empty,
+#palette-empty,
+.music-manager [data-no-audio] {
+  text-align: center;
 }
 .settings-layout {
   display: grid;
@@ -2055,7 +2078,7 @@ td {
 }
 @media (max-width: 1050px) and (min-width: 901px) {
   .horse-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --horse-columns: 2;
   }
   .section-heading {
     align-items: flex-start;
@@ -2124,7 +2147,7 @@ td {
     padding: 20px 18px;
   }
   .horse-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --horse-columns: 2;
   }
   .hero-content {
     padding: 30px;
@@ -2230,7 +2253,7 @@ td {
 }
 @media (max-width: 480px) {
   .horse-grid {
-    grid-template-columns: 1fr;
+    --horse-columns: 1;
   }
   .card-picture .horse-art {
     aspect-ratio: 1.65;

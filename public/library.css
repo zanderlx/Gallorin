@@ -61,6 +61,8 @@
   position: sticky;
   top: 95px;
   align-self: start;
+}
+.species-list-column .library-list-panel:has(#definition-no-results[hidden]) {
   padding-right: 0;
 }
 .species-list-column .definition-list {

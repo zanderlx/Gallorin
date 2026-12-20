@@ -48,7 +48,10 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         'inventory/all',
         'stable/all',
         'stable/breeding',
+        'town/cave',
         'dev/profile',
+        'dev/species',
+        'dev/trait-gallery',
         'dev/music',
         'dev/saves',
         'wilds/aetherion',
@@ -65,7 +68,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
             theme: document.documentElement.dataset.theme,
             scheme: getComputedStyle(document.documentElement).colorScheme,
             center: rect.x + rect.width / 2,
-            target: location.hash.startsWith('#wilds/') ? innerWidth / 2 : workspace.x + workspace.width / 2,
+            target: /^#(wilds|town)\//.test(location.hash) ? innerWidth / 2 : workspace.x + workspace.width / 2,
             overflow: document.documentElement.scrollWidth > innerWidth
           };
         });
@@ -73,6 +76,18 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         assert.equal(metrics.overflow, false, `${width} ${route} overflows`);
         assert.equal(metrics.theme, theme, route);
         assert.equal(metrics.scheme, 'dark', route);
+        if (route === 'stable/breeding' || route === 'town/cave') {
+          const center = await run(() => {
+            const state = document.querySelector('#main > .empty-state');
+            const rect = state.getBoundingClientRect();
+            const link = state.querySelector('a').getBoundingClientRect();
+            const top = document.querySelector('#topbar').getBoundingClientRect().bottom;
+            const bottom = document.querySelector('.music-player').getBoundingClientRect().top;
+            return { x: link.x + link.width / 2, y: rect.y + rect.height / 2, targetY: (top + bottom) / 2 };
+          });
+          assert.ok(Math.abs(center.x - metrics.target) < 1, `${width} ${route} return link`);
+          assert.ok(Math.abs(center.y - center.targetY) < 1, `${width} ${route} empty state`);
+        }
         if (route === 'dev/appearance') {
           assert.deepEqual(
             await run(() =>
@@ -84,6 +99,20 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         if (route === 'dev/profile') {
           assert.equal(await run(() => document.querySelector('.keeper-avatar').getAttribute('aria-current')), 'page');
           assert.equal(await run(() => document.querySelectorAll('a[href="#dev/profile"]').length), 1);
+        }
+        if (route === 'dev/species' || route === 'dev/trait-gallery') {
+          const centered = await run(() => {
+            const input = document.querySelector('#main input[type="search"]');
+            input.value = 'no-matching-species';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            const message = document.querySelector('#definition-no-results, .trait-gallery-grid .grid-empty');
+            const panel = message.parentElement.getBoundingClientRect();
+            const text = document.createRange();
+            text.selectNodeContents(message);
+            const rect = text.getBoundingClientRect();
+            return rect.width > 0 && Math.abs(rect.left + rect.right - panel.left - panel.right) < 2;
+          });
+          assert.ok(centered, `${theme} ${width} ${route} empty search`);
         }
         if (route === 'stable/all' || route === 'inventory/all') {
           assert.equal(
@@ -156,6 +185,22 @@ const deadline = setTimeout(() => app.exit(1), 90000);
             return { fits, restored };
           });
           assert.deepEqual(result, { fits: true, restored: true }, `${theme} ${width} horse viewer`);
+          const rowsCentered = await run(() => {
+            const cards = [...document.querySelectorAll('.encounters .horse-card')];
+            const width = cards[0].offsetWidth;
+            // Simulate short rows without changing the saved encounter.
+            let centered = true;
+            for (const card of cards.toReversed()) {
+              const row = cards.filter(el => !el.hidden && el.offsetTop === card.offsetTop);
+              const first = row[0].getBoundingClientRect();
+              const last = card.getBoundingClientRect();
+              if (Math.abs(first.left + last.right - innerWidth) >= 2 || card.offsetWidth !== width) centered = false;
+              card.hidden = true;
+            }
+            for (const card of cards) card.hidden = false;
+            return centered;
+          });
+          assert.ok(rowsCentered, `${theme} ${width} short encounters`);
         }
       }
     }

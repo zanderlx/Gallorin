@@ -197,8 +197,10 @@ export function plannedPage(route, state) {
       : title === 'Gallorin'
         ? 'Choose a destination from the sidebar.'
         : 'This feature is not available yet.';
-  return String(html`<div class="page-heading"><div><h1>${title === 'Gallorin' ? 'Page unavailable' : title}</h1><p>${status}</p></div></div>
-    <a class="button secondary" href="#wilds/aetherion">Back to the Wilds ${raw(icon('arrow'))}</a>`);
+  return String(html`<div class="empty-state">
+    <h1>${title === 'Gallorin' ? 'Page unavailable' : title}</h1><p>${status}</p>
+    <a class="button secondary" href="#wilds/aetherion">Back to the Wilds ${raw(icon('arrow'))}</a>
+  </div>`);
 }
 export const routeTitle = (route, locations = []) =>
   (route === 'dev/profile' && 'My Profile') ||
