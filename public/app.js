@@ -5,6 +5,7 @@ import { bindHorseFolders } from './horse-folders.js';
 import { bindTextButtonSounds } from './button-sounds.js';
 import { regularEyes } from './cosmic-types.js';
 import { bindEncounterCooldown } from './encounter-cooldown.js';
+import { bindPagePanel } from './context-panel.js';
 import { bindNavigationDisclosures } from './navigation-disclosures.js';
 import { createMusicPlayer } from './music-player.js';
 import { createChangelog } from './changelog-ui.js';
@@ -100,8 +101,12 @@ function saveStableLayout(next) {
   stableLayout = next;
   layoutWrite = layoutWrite
     .then(() => request('/api/stable-layout', next))
-    .catch(() => notify('Could not save My Horses layout.', true));
+    .catch(() => notify('Could not save layout preferences.', true));
 }
+const panelPreferences = {
+  get: key => stableLayout.panels?.[key],
+  set: (key, value) => saveStableLayout({ ...stableLayout, panels: { ...stableLayout.panels, [key]: value } })
+};
 function rememberFolders(grid) {
   if (!grid.querySelector('.horse-folders:not([data-filtered])') || grid.classList.contains('horse-drag-active'))
     return;
@@ -346,7 +351,10 @@ function render() {
     foraging = undefined;
   }
   setProvidedHorseArtwork(state.settings.providedHorseArtwork);
-  main.classList.toggle('management', /^(stable|inventory|dev)\//.test(route));
+  main.classList.toggle(
+    'management',
+    /^(stable|inventory|dev)\//.test(route) && !['stable/all', 'dev/colors'].includes(route)
+  );
   renderChrome();
   if (route === 'activities/foraging' && foraging) foraging.restore();
   else {
@@ -355,6 +363,8 @@ function render() {
   }
   if (route.startsWith('inventory/')) pageCleanup = bindInventory(main, route, state, { action, render, notify });
   if (route === 'dev/economy') pageCleanup = bindEconomy(main, state, { action, render, notify });
+  if (route === 'stable/all' || route === 'dev/colors' || main.querySelector('.encounters'))
+    pageCleanup = bindPagePanel(main, route, state, catalog, panelPreferences);
   if (route === 'activities/foraging' && !foraging)
     foraging = bindForaging(main, {
       getSettings: () => state.settings.activities,
@@ -515,7 +525,7 @@ function showDefinition(kind, draft) {
     return;
   }
   if (kind === 'palettes') {
-    paletteEditor.open(draft);
+    paletteEditor.open(draft, panelPreferences);
     trackForms(paletteEditor.dialog);
     if (!draft.id && draft.name)
       restoreBaseline(paletteEditor.dialog.querySelector('#definition-form'), 'new-palette-copy');

@@ -19,7 +19,13 @@ const store = await new GameStore(process.env.HORSE_DATA_DIR || resolve(root, 'd
 const layoutPath = resolve(process.env.HORSE_DATA_DIR || resolve(root, 'data'), 'player', 'stable-layout.json');
 function stableLayout(input) {
   const ids = new Set(['favorites', 'unfiled', ...(store.snapshot().horseFolders || []).map(folder => folder.id)]);
+  const panels = Object.fromEntries(
+    Object.entries(input?.panels ?? {}).filter(
+      ([key, value]) => /^(?:(?:wilds|horses|palettes)(?:Drawer)?|edit|create)$/.test(key) && typeof value === 'boolean'
+    )
+  );
   return {
+    ...(Object.keys(panels).length ? { panels } : {}),
     columns: [3, 4, 5, 6].includes(input?.columns) ? input.columns : 5,
     open: Array.isArray(input?.open) ? [...new Set(input.open.filter(id => ids.has(id)))] : ['favorites']
   };

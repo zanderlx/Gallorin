@@ -37,7 +37,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   win.webContents.debugger.attach();
   await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
   await waitFor(() => !!document.querySelector('.theme-grid'));
-  for (const theme of ['default', 'pastel-rose']) {
+  for (const theme of process.argv.includes('--default-only') ? ['default'] : ['default', 'pastel-rose']) {
     if (theme === 'pastel-rose') {
       await run(() => document.querySelector('[data-action="apply-theme"][data-id="pastel-rose"]').click());
       await waitFor(() => document.documentElement.dataset.theme === 'pastel-rose');
@@ -47,6 +47,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
       for (const route of [
         'inventory/all',
         'stable/all',
+        'dev/colors',
         'stable/breeding',
         'town/cave',
         'dev/profile',
@@ -68,7 +69,10 @@ const deadline = setTimeout(() => app.exit(1), 90000);
             theme: document.documentElement.dataset.theme,
             scheme: getComputedStyle(document.documentElement).colorScheme,
             center: rect.x + rect.width / 2,
-            target: /^#(wilds|town)\//.test(location.hash) ? innerWidth / 2 : workspace.x + workspace.width / 2,
+            target:
+              /^#(wilds|town)\//.test(location.hash) || ['#stable/all', '#dev/colors'].includes(location.hash)
+                ? innerWidth / 2
+                : workspace.x + workspace.width / 2,
             overflow: document.documentElement.scrollWidth > innerWidth
           };
         });
@@ -76,6 +80,28 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         assert.equal(metrics.overflow, false, `${width} ${route} overflows`);
         assert.equal(metrics.theme, theme, route);
         assert.equal(metrics.scheme, 'dark', route);
+        if (['wilds/aetherion', 'stable/all', 'dev/colors'].includes(route) && width >= 800) {
+          const unchanged = await run(() => {
+            const toggle = document.querySelector('#topbar .context-toggle');
+            const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+            const measure = () =>
+              ['#main', '.music-play', '#horse-search', '#palette-search'].map(selector => {
+                const rect = document.querySelector(selector)?.getBoundingClientRect();
+                return rect && [rect.x, rect.width];
+              });
+            const before = JSON.stringify(measure());
+            if (!panel.hidden) return false;
+            toggle.click();
+            const shown =
+              !panel.hidden &&
+              panel.querySelector('.context-body').hasChildNodes() &&
+              toggle.getAttribute('aria-expanded') === 'true' &&
+              before === JSON.stringify(measure());
+            toggle.click();
+            return shown && panel.hidden && before === JSON.stringify(measure());
+          });
+          assert.ok(unchanged, `${width} ${route} panel toggle changed layout or default visibility`);
+        }
         if (route === 'stable/breeding' || route === 'town/cave') {
           const center = await run(() => {
             const state = document.querySelector('#main > .empty-state');
@@ -208,7 +234,10 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   win.destroy();
   await backend.closeGameServer();
   clearTimeout(deadline);
-  console.log('Gameplay and management alignment passed at seven window widths with Original and Rosewater.');
+  console.log(
+    'Gameplay and management alignment passed at seven window widths.',
+    process.argv.includes('--default-only') ? 'Original only.' : 'Original and Rosewater.'
+  );
   app.exit(0);
 })().catch(error => {
   console.error(error);

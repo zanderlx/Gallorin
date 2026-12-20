@@ -97,11 +97,19 @@ test(
       fetch(url + '/api/stable-layout', {
         method: 'POST',
         headers: { Origin: origin, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ columns: 4, open: ['unfiled', 'unknown', 'unfiled'] })
+        body: JSON.stringify({
+          columns: 4,
+          open: ['unfiled', 'unknown', 'unfiled'],
+          panels: { wilds: true, horses: false, edit: false, create: true, palettes: 'yes', unknown: true }
+        })
       });
     assert.equal((await saveLayout('https://example.org')).status, 403);
     assert.equal((await saveLayout(url)).status, 200);
-    const expectedLayout = { columns: 4, open: ['unfiled'] };
+    const expectedLayout = {
+      columns: 4,
+      open: ['unfiled'],
+      panels: { wilds: true, horses: false, edit: false, create: true }
+    };
     assert.deepEqual((await (await fetch(url + '/api/state')).json()).stableLayout, expectedLayout);
     assert.deepEqual(
       JSON.parse(await readFile(join(directory, 'player', 'stable-layout.json'), 'utf8')),

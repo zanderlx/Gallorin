@@ -1,6 +1,7 @@
 import { definitionTransferControls } from './definition-transfer-controls.js';
 import { escapeHTML as e, icon } from './ui.js';
 import { regions } from './definitions.js';
+import { bindPalettePreview } from './context-panel.js';
 import { formSignature, formBaseline } from './form-state.js';
 
 export const paletteGroups = entries =>
@@ -92,6 +93,7 @@ export function createPaletteEditor(renderEditor) {
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
   prompt.innerHTML = `<div class="dialog-top"><h2 id="palette-save-title">Save Changes?</h2></div><p>You have unsaved palette changes. Save them before closing?</p><div class="form-actions"><button type="button" class="button secondary" data-palette-decision="keep" autofocus>Keep Editing</button><button type="button" class="button danger" data-palette-decision="discard">Discard Changes</button><button type="button" class="button primary" data-palette-decision="save">Save</button></div>`;
   document.body.append(dialog, prompt);
+  let disposePreview;
   function requestClose() {
     const form = dialog.querySelector('form');
     if (!form || formSignature(form) === formBaseline(form)) dialog.close();
@@ -109,7 +111,10 @@ export function createPaletteEditor(renderEditor) {
     requestClose();
   });
   dialog.addEventListener('close', () => {
-    if (!dialog.open) dialog.replaceChildren();
+    if (!dialog.open) {
+      disposePreview?.();
+      dialog.replaceChildren();
+    }
   });
   dialog.addEventListener('click', event => {
     if (event.target.closest('[data-palette-close]')) return requestClose();
@@ -125,7 +130,8 @@ export function createPaletteEditor(renderEditor) {
   });
   return {
     dialog,
-    open(draft) {
+    open(draft, preferences) {
+      disposePreview?.();
       const template = document.createElement('template');
       // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
       template.innerHTML = renderEditor(draft);
@@ -148,6 +154,7 @@ export function createPaletteEditor(renderEditor) {
       dialog.append(form);
       dialog.scrollTop = 0;
       if (!dialog.open) dialog.showModal();
+      disposePreview = bindPalettePreview(dialog, form, draft?.id ? 'edit' : 'create', preferences);
       form.elements.name.focus();
     }
   };
