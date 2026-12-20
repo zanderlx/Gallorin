@@ -34,6 +34,7 @@ const sectionDefinitions = [
       ['town/cave', 'Ancient Cave'],
       ['town/digsite', 'Digsite'],
       ['town/gacha', 'Gacha Machine'],
+      ['town/garden', 'Garden'],
       ['town/store', 'General Store'],
       ['town/plush', 'Plush Machine'],
       ['town/spirit', 'Spirit Tame']

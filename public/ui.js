@@ -125,6 +125,7 @@ export const groups = [
     title: 'Town',
     icon: 'town',
     items: [
+      ['town/garden', 'Garden'],
       ['town/store', 'General Store'],
       ['town/gacha', 'Gacha Machine'],
       ['town/spirit', 'Spirit Tame'],

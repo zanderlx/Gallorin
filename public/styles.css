@@ -482,6 +482,9 @@ nav summary .icon,
 .inventory-price {
   color: var(--gold);
 }
+.garden-trees .inventory-card:has(button:disabled) .tree-fruit {
+  visibility: hidden;
+}
 .store-buy {
   grid-column: 1 / -1;
   align-self: end;

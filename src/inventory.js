@@ -11,6 +11,15 @@ export function addItem(state, { id, name, type, count, rarity }) {
   else state.inventory.push(item);
 }
 
+export function takeItem(state, id, type, count) {
+  const index = state.inventory?.findIndex(item => item.id === id && item.type === type);
+  const stack = state.inventory?.[index];
+  if (!stack || !Number.isSafeInteger(stack.count) || stack.count < count)
+    throw new Error('Not enough items in your inventory.');
+  stack.count -= count;
+  if (!stack.count) state.inventory.splice(index, 1);
+}
+
 export function buyItem(state, id) {
   const item = storeItems.find(entry => entry.id === id);
   if (!item) throw new Error('Choose an item from the General Store.');
