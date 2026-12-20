@@ -173,10 +173,7 @@ body.has-music-player {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 43px;
-  min-width: 43px;
-  height: 43px;
-  padding: 0;
+  gap: var(--action-gap);
   margin: 0;
   flex-shrink: 0;
   cursor: pointer;
@@ -1481,4 +1478,68 @@ body.has-music-player.music-player-compact {
   [data-library-table='sound-events'] th.music-effect-volume {
     padding-right: 103px;
   }
+}
+
+.audio-shortcuts {
+  display: flex;
+  gap: var(--card-gap);
+  flex-wrap: wrap;
+  margin: 12px 0 24px;
+  border-bottom: 1px solid var(--border);
+}
+.audio-shortcuts button {
+  background: none;
+  color: var(--gold);
+  border: 0;
+  padding: 10px 2px;
+  min-height: 43px;
+}
+.audio-shortcuts button:hover {
+  text-decoration: underline;
+}
+.music-manager .music-library {
+  scroll-margin-top: 95px;
+}
+.music-manager .music-row-options {
+  opacity: 1;
+}
+.music-manager .music-all-heading {
+  justify-content: space-between;
+  gap: var(--action-gap);
+}
+.music-manager .music-playlist-groups {
+  margin-top: 14px;
+}
+.music-help,
+.combo-controls p {
+  color: var(--muted);
+}
+.combo-controls {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: var(--radius-card);
+}
+.combo-level {
+  display: flex;
+  gap: var(--action-gap);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.combo-level h3 {
+  margin: 0;
+}
+.combo-level .effect-volume {
+  width: min(100%, 245px);
+}
+.combo-controls summary {
+  cursor: pointer;
+  color: var(--gold);
+  padding: 10px 0;
+  width: fit-content;
+}
+.combo-controls .music-sound-effect {
+  overflow-wrap: anywhere;
 }

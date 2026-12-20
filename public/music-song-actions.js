@@ -303,7 +303,7 @@ export function bindSongActions(root, services, { signal, redraw }) {
     const effect = isSoundEffect(track);
     const dialog = modal('music-song-dialog music-playlist-picker', effect ? 'Add to Sound Event' : 'Add to Playlists');
     const subtitle = document.createElement('p');
-    subtitle.textContent = track.name;
+    subtitle.textContent = effect ? track.name + ' replaces the sound for each selected event.' : track.name;
     dialog.append(subtitle);
     const controls = document.createElement('div');
     controls.className = 'music-picker-controls';
@@ -507,9 +507,11 @@ export function bindSongActions(root, services, { signal, redraw }) {
       node.setAttribute('role', 'menu');
       // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
       node.innerHTML =
-        (anchor.dataset.soundEvent || isSoundEffect(musicTracks(services.getLibrary()).find(track => track.id === id))
+        (anchor.dataset.soundEvent
           ? ''
-          : '<button type="button" role="menuitem" data-song-option="add">Add</button>') +
+          : '<button type="button" role="menuitem" data-song-option="add">' +
+            (anchor.closest('[data-sound-effect]') ? 'Assign' : 'Add') +
+            '</button>') +
         '<button type="button" role="menuitem" data-song-option="edit">Edit</button><button type="button" role="menuitem" data-song-option="delete"' +
         (id === 'menu' || !id ? ' disabled title="The default song is protected"' : '') +
         '>Delete</button>';

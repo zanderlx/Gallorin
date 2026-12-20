@@ -3,6 +3,8 @@ export const foragingComboEvents = Array.from({ length: 12 }, (_, index) => ({
   id: `effect/foraging-combo-${index + 1}`,
   name: `Foraging Combo ${index + 1}`
 }));
+export const comboVolumeKey = 'effect/foraging-combo';
+export const volumeEvents = key => (key === comboVolumeKey ? foragingComboEvents.map(item => item.id) : [key]);
 export const soundEffectGroups = [
   {
     id: 'events',
@@ -47,5 +49,7 @@ export function effectForEvent(library, event, rng = Math.random) {
 
 export function soundEventVolume(library, event, track) {
   if (!track) return 100;
+  if (foragingComboEvents.some(item => item.id === event) && library.eventVolumes?.[comboVolumeKey] != null)
+    return library.eventVolumes[comboVolumeKey];
   return library.eventVolumes?.[event] ?? track.volumePercent ?? 100;
 }

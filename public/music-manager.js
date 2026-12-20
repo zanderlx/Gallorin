@@ -58,9 +58,14 @@ export function updateMusicRows(root, state) {
 }
 export function musicManagerPage(library, locations) {
   return (
-    '<section class="music-manager"><header class="music-heading"><h1>Background Music</h1><button type="button" class="music-scope-toggle" data-music-toggle-all>Expand groups</button><button type="button" class="button primary music-audio-settings" data-audio-settings>' +
-    icon('settings') +
-    ' Audio Settings</button></header><div class="music-playlist-groups">' +
+    String(html`<section class="music-manager"><header class="music-heading"><h1>Music &amp; Sound Effects</h1>
+      <button type="button" class="button primary music-audio-settings" data-audio-settings>${raw(icon('settings'))} Audio Settings</button></header>
+      <nav class="audio-shortcuts" aria-label="Audio sections">
+      <button type="button" data-audio-jump="music">Songs &amp; imports</button>
+      <button type="button" data-audio-jump="events">Sound events</button>
+      <button type="button" data-audio-jump="effect">Effects &amp; imports</button></nav>
+      <header class="music-all-heading"><h2>Playlists</h2><button type="button" class="music-scope-toggle" data-music-toggle-all>Expand groups</button></header>
+      <div class="music-playlist-groups">`) +
     musicGroups(locations)
       .map(
         group =>
@@ -98,6 +103,7 @@ export function bindMusicManager(root, services) {
   let busy = false;
   const redraw = () => {
     if (location.hash !== '#dev/music') return;
+    const comboOpen = root.querySelector('[data-combo-sounds]').open;
     const opened = new Set(
       [...root.querySelectorAll('[data-music-group],[data-playlist]')]
         .filter(d => (d.dataset.expanding ? d.dataset.expanding === 'true' : d.open))
@@ -108,10 +114,11 @@ export function bindMusicManager(root, services) {
     root
       .querySelectorAll('[data-music-group],[data-playlist]')
       .forEach(d => (d.open = opened.has(d.dataset.musicGroup || d.dataset.playlist)));
+    root.querySelector('[data-combo-sounds]').open = comboOpen;
     bindMusicManager(root, services);
   };
   bindSongActions(root, services, { signal: controller.signal, redraw });
-  const run = async fn => {
+  const run = async (fn, focusKey) => {
     if (busy) return;
     busy = true;
     root.setAttribute('aria-busy', 'true');
@@ -125,6 +132,7 @@ export function bindMusicManager(root, services) {
     } finally {
       busy = false;
       root.removeAttribute('aria-busy');
+      if (focusKey) root.querySelector(`[data-volume-event="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
     }
   };
   const save = async (context, ids) => {
@@ -158,7 +166,10 @@ export function bindMusicManager(root, services) {
     event => {
       const target = event.target;
       if (target.matches('[data-effect-volume]')) {
-        void run(() => services.setEventVolume(target.dataset.volumeEvent, Number(target.value)));
+        void run(
+          () => services.setEventVolume(target.dataset.volumeEvent, Number(target.value)),
+          target.dataset.volumeEvent
+        );
       }
       if (target.matches('[data-music-import]'))
         void run(() => services.importFiles([...target.files], target.dataset.musicImport));
@@ -170,6 +181,13 @@ export function bindMusicManager(root, services) {
     event => {
       const button = event.target.closest('button');
       if (!button || button.disabled) return;
+      if (button.dataset.audioJump) {
+        const section = root.querySelector(`[data-library-kind="${button.dataset.audioJump}"]`);
+        const heading = section.querySelector('h2');
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        section.scrollIntoView({ block: 'start' });
+      }
       if (button.dataset.previewSong)
         void services
           .preview(button.dataset.previewSong, button.dataset.playlistContext)

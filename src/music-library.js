@@ -1,6 +1,6 @@
 // @ts-check
 import { limits, formatLimit } from '../public/limits.js';
-import { soundEffectGroups, isSoundEffect } from '../public/music-effects.js';
+import { volumeEvents, soundEffectGroups, isSoundEffect } from '../public/music-effects.js';
 import { durationOfFile } from './music-duration.js';
 import { assignmentTracks, formatMusicName, normalizePlaylistSelections } from '../public/music-context.js';
 import { mkdir, readFile, unlink, open, stat, copyFile, rename } from 'node:fs/promises';
@@ -411,11 +411,17 @@ export class MusicLibrary {
   async eventVolume(event, value) {
     return this.edit(async () => {
       const library = await this.read();
+      const events = volumeEvents(event);
       if (
-        !soundEffectGroups.flatMap(group => group.items).some(item => item.id === event) ||
-        !assignmentTracks(library.assignments[event]).some(id =>
-          library.tracks.some(track => track.id === id && isSoundEffect(track))
-        )
+        !soundEffectGroups
+          .flatMap(group => group.items)
+          .some(
+            item =>
+              events.includes(item.id) &&
+              assignmentTracks(library.assignments[item.id]).some(id =>
+                library.tracks.some(track => track.id === id && isSoundEffect(track))
+              )
+          )
       )
         throw Error('Choose an assigned sound event.');
       if (!Number.isFinite(value) || value < 0 || value > 100)

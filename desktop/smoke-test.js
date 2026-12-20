@@ -331,10 +331,10 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
   await waitForSong();
   if (
     !(await main.webContents.executeJavaScript(
-      "document.querySelector('.music-manager h1').textContent==='Background Music' && [...document.querySelectorAll('[data-playlist]')].every(d=>!d.open)"
+      "document.querySelector('.music-manager h1').textContent==='Music & Sound Effects' && [...document.querySelectorAll('[data-playlist]')].every(d=>!d.open)"
     ))
   )
-    throw Error('Background Music title or closed playlist defaults failed');
+    throw Error('Music & Sound Effects title or closed playlist defaults failed');
   await main.webContents.executeJavaScript("location.hash='stable/all'");
   await new Promise(resolve => setTimeout(resolve, 200));
   await main.webContents.executeJavaScript("document.querySelector('[data-now-playing-link]').click()");

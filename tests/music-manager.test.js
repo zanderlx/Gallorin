@@ -75,9 +75,9 @@ test('music page exposes global folder and per-folder playlist bulk controls', (
   assert.ok(html.indexOf('data-music-toggle-all') < html.indexOf('data-music-group'));
 });
 
-test('Background Music starts with closed playlists', () => {
+test('Music & Sound Effects starts with closed playlists', () => {
   const html = musicManagerPage({ tracks: [], assignments: {}, fadeSeconds: 2 }, []);
-  assert.ok(html.includes('<h1>Background Music</h1>'));
+  assert.ok(html.includes('<h1>Music &amp; Sound Effects</h1>'));
   assert.ok(!/<details class="music-playlist"[^>]*\sopen(?:>|\s)/.test(html));
 });
 
@@ -90,4 +90,18 @@ test('settings music folders and playlists are hidden from music management', ()
     assert.ok(!html.includes('data-music-group="' + id + '"'));
     assert.ok(!html.includes('data-playlist="' + id + '"'));
   }
+});
+
+test('combo sounds keep separate assignments and share one volume control', () => {
+  const page = musicManagerPage(
+    {
+      tracks: [{ id: 'cue', kind: 'effect', name: 'Cue' }],
+      assignments: { 'effect/foraging-combo-1': ['cue'], 'effect/foraging-combo-2': ['cue'] },
+      eventVolumes: { 'effect/foraging-combo-1': 0 }
+    },
+    []
+  );
+  assert.equal((page.match(/data-volume-event="effect\/foraging-combo/g) || []).length, 1);
+  assert.equal((page.match(/data-sound-effect data-sound-event="effect\/foraging-combo-/g) || []).length, 12);
+  assert.match(page, /Mixed/);
 });

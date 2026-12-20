@@ -1,6 +1,12 @@
 import { bindPlayerLayout } from './music-player-layout.js';
 import { limits, formatLimit } from './limits.js';
-import { soundEffectGroups, isSoundEffect, newCosmicEncounters, effectForEvent } from './music-effects.js';
+import {
+  volumeEvents,
+  soundEffectGroups,
+  isSoundEffect,
+  newCosmicEncounters,
+  effectForEvent
+} from './music-effects.js';
 import { createAudioPreferenceStore } from './audio-preference-store.js';
 import { revealPlayingSong } from './music-navigation.js';
 import { createAudioSettings } from './audio-settings.js';
@@ -338,9 +344,11 @@ export function createMusicPlayer({ notify, getLocations }) {
       },
       async setEventVolume(event, volumePercent) {
         library = await api('/api/music/event-volume', { event, volumePercent });
-        const track = effectForEvent(library, event);
-        if (track)
-          await transport.command({ type: 'effect-level', id: track.id, eventId: event, value: volumePercent / 100 });
+        for (const eventId of volumeEvents(event)) {
+          const track = effectForEvent(library, eventId);
+          if (track)
+            await transport.command({ type: 'effect-level', id: track.id, eventId, value: volumePercent / 100 });
+        }
         await refresh();
       },
       async setEventSound(event, oldId, newId) {
