@@ -100,7 +100,7 @@ Prefer one prominent action per decision. Keep the primary decision labeled and 
 - Keep silhouettes recognizable at the smallest display size. Use consistent padding, transparent backgrounds where appropriate and the same artwork for each item in Inventory, shops, gameplay and rewards. Leave room for quantities without obscuring identifying details.
 - Distinguish related objects by shape and detail as well as color. Show planting supplies as seed packets, produce as recognizable fruit or vegetables, saplings as young plants and mature crops by their growth habit. Add visible produce or another clear readiness cue at harvest.
 - Give equipment a functional silhouette. Keep currency icons and denominations consistent from price to receipt.
-- Preserve distinctive horse markings, eye colors and rarity accents in collection cards and detailed profiles. Check artwork against both default and alternate surfaces.
+- Preserve distinctive horse markings, eye colors and rarity accents in collection cards and detailed profiles. Check artwork against its Gallorin Original backgrounds.
 
 ## Collections, search and bulk management
 
@@ -148,7 +148,7 @@ Use labels that describe the effect, such as “Minutes between harvests”. Sho
 
 ## Verification
 
-Follow [AGENTS.md](AGENTS.md) for muted audio, isolated saves and reporting. Check affected views in Gallorin Original and an alternate dark palette such as Rosewater. Startup artwork has one fixed palette. Scale the interaction checks to the change and keep local fixes focused on the affected views.
+Follow [AGENTS.md](AGENTS.md) for muted audio, isolated saves and reporting. Check affected views only in Gallorin Original, the default theme. Startup artwork has one fixed palette. Scale the interaction checks to the change and keep local fixes focused on the affected views.
 
 | Window size | Check |
 | --- | --- |
@@ -162,7 +162,7 @@ Follow [AGENTS.md](AGENTS.md) for muted audio, isolated saves and reporting. Che
 - For shell changes, resize across 900px and 1200px and any affected feature breakpoint. Toggle navigation, contextual panels and both player sizes. Watch for jumps, clipped actions and unreachable scroll content.
 - For collections, check empty, typical (10–20 entries) and large (100+ entries) cases, including long labels, large quantities and filters with no matches.
 - Inspect relevant loading, populated, hover, selected, disabled, error, success and keyboard-focus states. Check nested dialogs, safe initial focus, Escape priority, focus return and reduced motion.
-- For shared layout changes run `npx electron scripts/check-page-alignment.cjs`. It uses muted audio and isolated saves. Inspect its screenshots. Check inner tables, panel anchors and any affected views or sizes the script misses separately. The 420px stress case is below the desktop minimum.
+- For shared layout changes run `npx electron scripts/check-page-alignment.cjs --default-only`. It uses muted audio and isolated saves. Inspect its screenshots. Check inner tables, panel anchors and any affected views or sizes the script misses separately. The 420px stress case is below the desktop minimum.
 
 ## Do / Don’t
 
@@ -170,7 +170,7 @@ Follow [AGENTS.md](AGENTS.md) for muted audio, isolated saves and reporting. Che
 | --- | --- |
 | Pair a burgundy action such as “Sell horse” with a quieter “Keep this horse”. | Give every action equal visual weight or use generic blue buttons. |
 | Use gold for hierarchy and selection. Pair status colors with plain language. | Rely on color alone or use bright red and green fills across a whole panel. |
-| Reuse existing classes and check the default and alternate themes at narrow widths. | Hardcode the default palette into new views or introduce white fields, pill tabs or heavy card shadows. |
+| Reuse existing classes and check Gallorin Original at narrow widths. | Hardcode the default palette into new views or introduce white fields, pill tabs or heavy card shadows. |
 | Put Add songs beside the playlist and let players choose several tracks. | Require a trip to All Songs for each track. |
 | Show the seed packet on the shelf and the fruit on the mature plant. | Reuse one fruit silhouette for both seed and harvest. |
 | Keep My Horses centered when details open beside Favorites. | Squeeze the grid to make room for an optional panel. |

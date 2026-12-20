@@ -37,7 +37,7 @@
 - Inspect a comparable rendered screen and its states first. Review the entire interaction for unnecessary clicks, scrolling, permanent controls and wasted space. Give each feature a clear visual identity consistent with Gallorin.
 - Reuse existing UI helpers, components and tokens from `public/design.css`. Check `public/themes.css` before adding colors or overrides. Preserve intentional artwork and gameplay exceptions. Update DESIGN.md alongside approved, reusable design changes.
 - Keep navigation simple and copy functional. Avoid extra category headings, decorative dividers and flavor text. Preserve alignment when contextual panels open or close. Keep actions and keyboard access available at every supported size. Preserve visible keyboard focus on controls when removing unwanted outlines or text selection.
-- Follow DESIGN.md verification and the isolation and audio rules below. Inspect rendered changes in Gallorin Original and an alternate dark palette at minimum, compact, default, intermediate and maximized window sizes. Check relevant interaction states and resizing. Correct in-scope visual problems before presenting the result.
+- Follow DESIGN.md verification and the isolation and audio rules below. Use only Gallorin Original, the default theme, for visual checks. Select the default-only option in automated layout checks where available. Inspect minimum, compact, default, intermediate and maximized window sizes. Check relevant interaction states and resizing. Correct in-scope visual problems before presenting the result.
 
 ## Testing and verification
 
@@ -81,5 +81,5 @@ For authorized PRs and releases, follow [docs/deployment.md](docs/deployment.md)
 
 ## Completion and handoff
 
-- Summarize changes, commits, checks and limitations. Distinguish observed behavior in the running app from automated test results and unverified paths. For visual work, report sizes, themes and states checked.
+- Summarize changes, commits, checks and limitations. Distinguish observed behavior in the running app from automated test results and unverified paths. For visual work, report sizes and states checked in Gallorin Original.
 - When work continues across sessions, record the branch, release scope, relevant decisions, completed work, unresolved issues, outstanding approvals and next steps in the handoff. Use [docs/RESUME-WORK.md](docs/RESUME-WORK.md) for durable handoffs when appropriate. Verify old notes against current work before relying on them.
