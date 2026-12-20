@@ -13,8 +13,10 @@ import {
 } from '../public/foraging-engine.js';
 import { groups } from '../public/ui.js';
 
-test('Activities follows Town and includes Wilds Foraging; flowers are collectible', () => {
-  assert.equal(groups[groups.findIndex(group => group.title === 'Town') + 1].title, 'Activities');
+test('Activities follows Wilds and includes Wilds Foraging, where flowers are collectible', () => {
+  const activities = groups[groups.findIndex(group => group.title === 'Wilds') + 1];
+  assert.equal(activities.title, 'Activities');
+  assert.deepEqual(activities.items, [['activities/foraging', 'Wilds Foraging']]);
   assert.ok(FOODS.some(food => food.id === 'flower'));
 });
 test('chains turn, backtrack, reject diagonals, repeats, different food and row wrapping, with no length cap', () => {
