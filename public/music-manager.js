@@ -1,3 +1,4 @@
+import { openSongPicker } from './music-song-picker.js';
 import { audioTabs, playlistTools, bindAudioViews } from './music-views.js';
 import { confirmPlaylistRemoval } from './music-playlist-remove.js';
 import { musicLibrarySections, rowPlay } from './music-library-table.js';
@@ -8,17 +9,16 @@ import { escapeHTML as e, icon, html, raw, groups as navigationGroups } from './
 import { musicGroups, musicTracks, playlistSongs, formatMusicDuration } from './music-context.js';
 
 const bindings = new WeakMap();
-const allTracks = musicTracks;
 const chevron =
   '<span class="music-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
 
-function songRows(library, context) {
+function songRows(library, context, tracks) {
   const ids = playlistSongs(library, context);
   if (!ids.length)
     return '<tr><td colspan="5" class="music-empty-playlist">No songs in this playlist. Using default song.</td></tr>';
   return ids
     .map((id, index) => {
-      const track = allTracks(library).find(t => t.id === id);
+      const track = tracks.get(id);
       if (!track) return '';
       return String(
         html`<tr data-music-track="${id}">${raw(rowPlay(track, index, context))}<td><strong>${track.name}</strong></td><td class="music-artist">${track.artist ?? 'Gallorin Studios'}</td><td class="music-duration">${raw(formatMusicDuration(track.durationSeconds))}</td><td class="music-row-actions"><button type="button" class="music-row-trash" data-playlist-remove="${context}" data-index="${index}" data-song-id="${id}" title="Remove from playlist" aria-label="Remove ${track.name} from playlist">${raw(icon('trash'))}</button></td></tr>`
@@ -26,7 +26,7 @@ function songRows(library, context) {
     })
     .join('');
 }
-function playlistCard(library, item) {
+function playlistCard(library, item, tracks) {
   const count = playlistSongs(library, item.id).length;
   return (
     '<details class="music-playlist" data-playlist="' +
@@ -39,8 +39,12 @@ function playlistCard(library, item) {
     (count === 1 ? '' : 's') +
     '</span>' +
     chevron +
-    '</summary><div class="music-playlist-body"><div class="music-table-scroll"><table class="music-table"><thead><tr><th scope="col" class="music-order">#</th><th scope="col">Title</th><th scope="col" class="music-artist">Artist</th><th scope="col" class="music-duration">Duration</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
-    songRows(library, item.id) +
+    '</summary><div class="music-playlist-body">' +
+    String(
+      html`<div class="playlist-add-bar"><button type="button" class="button secondary compact-action" data-playlist-add="${item.id}" aria-haspopup="dialog" aria-label="Add songs to ${item.name}">Add songs</button></div>`
+    ) +
+    '<div class="music-table-scroll"><table class="music-table"><thead><tr><th scope="col" class="music-order">#</th><th scope="col">Title</th><th scope="col" class="music-artist">Artist</th><th scope="col" class="music-duration">Duration</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
+    songRows(library, item.id, tracks) +
     '</tbody></table></div></div></details>'
   );
 }
@@ -59,6 +63,7 @@ export function updateMusicRows(root, state) {
 }
 export function musicManagerPage(library, locations) {
   const groups = musicGroups(locations);
+  const tracks = new Map(musicTracks(library).map(track => [track.id, track]));
   return (
     String(html`<section class="music-manager"><header class="music-heading"><h1>Music &amp; Sound Effects</h1>
       <button type="button" class="button primary music-audio-settings" data-audio-settings>${raw(icon('settings'))} Audio Settings</button></header>
@@ -83,7 +88,7 @@ export function musicManagerPage(library, locations) {
           '</span>' +
           chevron +
           '</summary><div class="music-group-playlists">' +
-          group.items.map(item => playlistCard(library, item)).join('') +
+          group.items.map(item => playlistCard(library, item, tracks)).join('') +
           '</div></details>'
       )
       .join('') +
@@ -182,6 +187,7 @@ export function bindMusicManager(root, services, viewState) {
     event => {
       const button = event.target.closest('button');
       if (!button || button.disabled) return;
+      if (button.dataset.playlistAdd) return openSongPicker(button, services, controller.signal, redraw);
       if (button.dataset.previewSong)
         void services
           .preview(button.dataset.previewSong, button.dataset.playlistContext)

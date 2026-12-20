@@ -2,6 +2,7 @@
 export const limits = {
   actionBodyBytes: 1024 * 1024,
   musicJsonBytes: 64 * 1024,
+  playlistSongs: 500,
   trackBytes: 50 * 1024 * 1024,
   horseFileBytes: 512 * 1024
 };

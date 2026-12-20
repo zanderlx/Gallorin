@@ -12,7 +12,8 @@ test('music manager groups playlist tables by navigation and uses requested labe
   assert.match(html, /class="button primary music-audio-settings"/);
   assert.ok(html.includes('Gallorin Studios'));
   assert.ok(!html.includes('(default)'));
-  assert.ok(!html.includes('data-playlist-add'));
+  assert.equal((html.match(/data-playlist-add=/g) || []).length, (html.match(/data-playlist=/g) || []).length);
+  assert.match(html, /data-playlist-add="stable\/all"/);
   assert.ok(!html.includes('data-playlist-move'));
   assert.ok(html.includes('data-playlist-remove="stable/all"'));
   assert.ok(html.includes('<table'));

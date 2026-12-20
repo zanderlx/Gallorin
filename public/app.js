@@ -594,7 +594,10 @@ function syncResponsiveMenu() {
   const sidebarWidth = innerWidth <= 1200 ? 240 : 264;
   const tight = !!scene && innerWidth > 900 && scene.getBoundingClientRect().left < sidebarWidth + 16;
   document.body.classList.toggle('foraging-nav-collapsed', tight);
-  const mobile = matchMedia('(max-width: 900px)').matches || tight;
+  // Keep music tables centered on the player with enough space for all columns.
+  const audioDrawer = route === 'dev/music' && innerWidth > 900 && innerWidth < 1300;
+  document.body.classList.toggle('music-nav-collapsed', audioDrawer);
+  const mobile = matchMedia('(max-width: 900px)').matches || tight || audioDrawer;
   if (!mobile) document.body.classList.remove('nav-open');
   const opened = document.body.classList.contains('nav-open');
   $('#sidebar').inert = mobile && !opened;
@@ -1419,11 +1422,7 @@ document.addEventListener('keydown', event => {
     return;
   }
   if (document.querySelector('dialog[open]')) return;
-  if (
-    event.key === 'Tab' &&
-    document.body.classList.contains('nav-open') &&
-    (matchMedia('(max-width: 900px)').matches || document.body.classList.contains('foraging-nav-collapsed'))
-  ) {
+  if (event.key === 'Tab' && document.body.classList.contains('nav-open') && $('.workspace').inert) {
     const focusable = [...$('#sidebar').querySelectorAll('a, button, summary')].filter(
       el => el.getClientRects().length
     );

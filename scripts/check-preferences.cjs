@@ -1,6 +1,6 @@
 // Focused layout inspection with muted audio and isolated saves.
 const { app, BrowserWindow } = require('electron');
-const { mkdtemp, writeFile } = require('node:fs/promises');
+const { mkdtemp, writeFile, readFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -18,6 +18,21 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   await app.whenReady();
   const backend = await import(pathToFileURL(resolve(__dirname, '../server.js')).href);
   const origin = await backend.serverReady;
+  // Metadata-only fixtures exercise large libraries without copying player files.
+  const musicFile = join(directory, 'data', 'music', 'library.json');
+  const library = JSON.parse(await readFile(musicFile, 'utf8'));
+  for (const kind of ['music', 'effect']) {
+    for (let index = 1; index <= 125; index++) {
+      library.tracks.push({
+        id: require('node:crypto').randomUUID(),
+        kind,
+        customName: 'Fixture ' + kind + ' ' + index,
+        artist: index < 4 ? 'Test Trio' : 'Test Ensemble',
+        durationSeconds: index
+      });
+    }
+  }
+  await writeFile(musicFile, JSON.stringify(library));
   const win = new BrowserWindow({
     show: false,
     width: 1440,
@@ -93,6 +108,87 @@ const deadline = setTimeout(() => app.exit(1), 90000);
             ['activities', true, 1, 'activities/foraging']
           );
           await snap('filtered');
+          await run(() => {
+            const playlist = document.querySelector('[data-playlist="activities/foraging"]');
+            playlist.open = true;
+            playlist.querySelector('[data-playlist-add]').click();
+          });
+          await waitFor(() => !!document.querySelector('.song-picker[open]'));
+          assert.ok(
+            await run(() => {
+              const box = document.querySelector('.song-picker').getBoundingClientRect();
+              const results = document.querySelector('.song-results');
+              return (
+                Math.abs(box.left + box.width / 2 - innerWidth / 2) < 1 &&
+                box.bottom <= innerHeight &&
+                results.scrollHeight > results.clientHeight &&
+                !results.textContent.includes('Fixture effect') &&
+                results.querySelectorAll('input').length > 100
+              );
+            })
+          );
+          await snap('song-picker');
+          if (theme === 'pastel-rose') {
+            assert.equal(
+              await run(() => document.querySelector('.song-results').textContent.includes('Fixture music 125')),
+              false
+            );
+          }
+          if (width === 800 && theme === 'default') {
+            assert.equal(
+              await run(() => {
+                const dialog = document.querySelector('.song-picker');
+                const search = dialog.querySelector('[type=search]');
+                search.value = 'Test Trio';
+                search.dispatchEvent(new Event('input'));
+                dialog.querySelector('[data-all]').click();
+                search.value = 'Fixture music 125';
+                search.dispatchEvent(new Event('input'));
+                dialog.querySelector('.song-results input').click();
+                search.value = '';
+                search.dispatchEvent(new Event('input'));
+                dialog.querySelector('[data-review]').click();
+                return dialog.querySelectorAll('.song-results input:checked').length;
+              }),
+              4
+            );
+            await run(async () => {
+              const bytes = await (await fetch('/api/music/media/menu')).arrayBuffer();
+              const transfer = new DataTransfer();
+              for (const name of ['First', 'Second'])
+                transfer.items.add(new File([bytes], name + ' Pick.mp3', { type: 'audio/mpeg' }));
+              const input = document.querySelector('.song-picker [type=file]');
+              input.files = transfer.files;
+              input.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            await waitFor(() => document.querySelectorAll('.song-results input:checked').length === 6);
+            await snap('song-selection');
+            await run(() => document.querySelector('.song-picker [data-add]').click());
+            await waitFor(() =>
+              document.querySelector('[data-playlist="activities/foraging"]').textContent.includes('Fixture music 125')
+            );
+            assert.equal(
+              await run(
+                async () => (await (await fetch('/api/music')).json()).assignments['activities/foraging'].length
+              ),
+              library.assignments['activities/foraging'].length + 6
+            );
+          } else {
+            await run(() => document.querySelector('.song-picker [data-cancel]').click());
+          }
+          await waitFor(() => !document.querySelector('.song-picker'));
+
+          assert.ok(
+            await run(() => {
+              const center = selector => {
+                const r = document.querySelector(selector).getBoundingClientRect();
+                return r.x + r.width / 2;
+              };
+              return Math.abs(center('.music-manager') - center('.music-player')) < 1;
+            }),
+            'Audio center'
+          );
+
           await run(() =>
             document
               .querySelector('[data-audio-jump=playlists]')
@@ -104,11 +200,35 @@ const deadline = setTimeout(() => app.exit(1), 90000);
             1
           );
           if (width === 1024) {
-            for (const edge of [1201, 1200, 901, 900, 1024]) {
+            for (const edge of [1300, 1299, 1201, 1200, 901, 900, 1024]) {
               win.setContentSize(edge, edge === 1024 ? 768 : 640);
               if (edge === 1201 || edge === 1024)
                 await run(() => document.querySelector('[data-player-collapse]').click());
               await snap('resize-' + edge);
+              assert.ok(
+                await run(() => {
+                  const page = document.querySelector('.music-manager').getBoundingClientRect();
+                  const player = document.querySelector('.music-player').getBoundingClientRect();
+                  return Math.abs(page.x + page.width / 2 - player.x - player.width / 2) < 1;
+                }),
+                'Music page alignment at ' + edge
+              );
+              if (edge === 1299) {
+                await run(() => document.querySelector('.mobile-menu').click());
+                assert.ok(
+                  await run(
+                    () => document.querySelector('.workspace').inert && !document.querySelector('#sidebar').inert
+                  )
+                );
+                await run(() =>
+                  document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+                );
+                assert.ok(
+                  await run(
+                    () => !document.querySelector('.workspace').inert && document.querySelector('#sidebar').inert
+                  )
+                );
+              }
               assert.ok(
                 await run(() =>
                   [...document.querySelectorAll('.audio-tabs,.audio-tools,#audio-music .music-table-scroll')].every(

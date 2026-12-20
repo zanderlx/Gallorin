@@ -95,11 +95,13 @@ const server = createServer(async (req, res) => {
         }
         const bytes = Buffer.concat(chunks);
         const input = JSON.parse(bytes.toString());
-        if (url.pathname === '/api/music/settings') {
+        if (url.pathname === '/api/music/settings' || url.pathname === '/api/music/playlist-add') {
           const contexts = musicContexts([
             ...store.getCatalog().locations,
             ...(store.snapshot().customLocations || [])
           ]).map(item => item.id);
+          if (url.pathname === '/api/music/playlist-add')
+            return send(res, 200, await music.addSongs(input.playlist, input.ids, contexts));
           return send(res, 200, await music.settings(input, contexts));
         }
         if (url.pathname === '/api/music/event-volume')
