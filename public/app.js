@@ -21,6 +21,7 @@ import { syncZoneSelectionButtons, setZoneSelection, zoneAllSelected } from './z
 import { activitySettings } from './foraging-engine.js';
 import { activitiesSettingsPage } from './activities-settings.js';
 import { bindInventory } from './inventory.js';
+import { generalStorePage } from './general-store.js';
 import { bindEconomy } from './economy-settings.js';
 import { foragingPage, bindForaging } from './foraging.js';
 import { handleInvalidHex, validHex, hexInputValue, protectHexSelection } from './hex-inputs.js';
@@ -315,6 +316,7 @@ function pageContent(pageRoute, pageState = state) {
       locations,
       catalog
     );
+  else if (route === 'town/store') return generalStorePage(state);
   else if (route === 'activities/foraging') return foragingPage();
   else if (route === 'stable/breeding') return plannedPage(route, state);
   else if (section === 'stable') return stablePage(page, state, catalog, stableLayout.open);
@@ -1009,6 +1011,11 @@ document.addEventListener('click', async event => {
       profile.close();
       render();
       notify('Removed and saved.');
+    } else if (intent === 'buy-item') {
+      await action(intent, { id });
+      render();
+      main.querySelector(`[data-action="buy-item"][data-id="${id}"]`)?.focus({ preventScroll: true });
+      notify('Purchase added to Inventory.');
     } else if (intent === 'apply-theme') {
       await action('website-theme', { id });
       render();

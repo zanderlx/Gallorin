@@ -1,3 +1,4 @@
+import { addItem, buyItem } from './inventory.js';
 import { migrateHorseColors } from '../public/horse-colors.js';
 import { forageRewards, HARVESTS } from '../public/harvest-rewards.js';
 import { copyHorseOverrideField, horseOverrideValue } from '../public/horse-override-markers.js';
@@ -513,16 +514,7 @@ export class GameStore {
           throw new Error('Choose valid forage totals.');
         if (next.foragingReceipts?.some(receipt => receipt.id === payload.roundId)) return this.state;
         const rewards = Object.entries(payload.counts).flatMap(([food, count]) => forageRewards(food, count));
-        next.inventory ??= [];
-        for (const reward of rewards) {
-          const item = next.inventory.find(item => item.id === reward.id && item.type === 'food');
-          if (item) {
-            if (!Number.isSafeInteger(item.count + reward.count)) throw new Error('Food inventory is full.');
-            item.count += reward.count;
-            item.name = reward.name;
-            item.rarity = reward.rarity;
-          } else next.inventory.push(reward);
-        }
+        for (const reward of rewards) addItem(next, reward);
         next.foragingReceipts = [...(next.foragingReceipts || []).slice(-63), { id: payload.roundId, rewards }];
       } else if (type === 'activities-settings') {
         if (
@@ -558,16 +550,9 @@ export class GameStore {
           payload.count > 256
         )
           throw new Error('Choose a valid food chain of 3 to 256 items.');
-        next.inventory ??= [];
-        for (const reward of forageRewards(payload.food, payload.count)) {
-          const item = next.inventory.find(item => item.id === reward.id && item.type === 'food');
-          if (item) {
-            if (!Number.isSafeInteger(item.count + reward.count)) throw new Error('Food inventory is full.');
-            item.count += reward.count;
-            item.name = reward.name;
-            item.rarity = reward.rarity;
-          } else next.inventory.push(reward);
-        }
+        for (const reward of forageRewards(payload.food, payload.count)) addItem(next, reward);
+      } else if (type === 'buy-item') {
+        buyItem(next, payload.id);
       } else if (type === 'item-sale-settings') {
         next.settings.itemSalePrices = itemSalePrices({ itemSalePrices: payload.prices });
         next.settings.customItemSalePrices = true;
