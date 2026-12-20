@@ -275,13 +275,6 @@ export function bindForaging(
     options
   );
   function start() {
-    if (paused) {
-      animations.forEach(animation => animation.cancel());
-      paused = false;
-      restartButton.hidden = true;
-      finishButton.disabled = false;
-      frame = requestAnimationFrame(tick);
-    }
     loadSettings();
     exitButton.hidden = true;
     boardElement.append(dialog);
@@ -385,7 +378,19 @@ export function bindForaging(
       location.hash = 'activities/foraging';
     }
   }
-  restartButton.addEventListener('click', () => chooseAction(start), options);
+  function startOver() {
+    roundId = undefined;
+    animations.forEach(animation => animation.cancel());
+    animations = [];
+    paused = false;
+    restartButton.hidden = true;
+    finishButton.disabled = false;
+    loadSettings();
+    showRules();
+    startButton.focus({ preventScroll: true });
+    frame = requestAnimationFrame(tick);
+  }
+  restartButton.addEventListener('click', () => chooseAction(startOver), options);
   startButton.addEventListener(
     'click',
     () => {

@@ -348,7 +348,17 @@ const deadline = setTimeout(() => app.exit(1), 60000);
       return animations.length === 100 && animations.every(animation => animation.playState === 'paused');
     })
   );
-  await run(() => document.querySelector('[data-foraging-restart]').click());
+  async function startOver() {
+    await run(() => document.querySelector('[data-foraging-restart]').click());
+    await wait(() => document.querySelector('.foraging-board [data-foraging-start]')?.textContent === 'Start Foraging');
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.equal(await run(() => document.querySelectorAll('.foraging-dialog:not([hidden]) ol li').length), 3);
+    assert.equal(await run(() => document.querySelectorAll('.foraging-tile, [data-foraging-count]').length), 0);
+    assert.equal(await run(() => document.querySelector('[data-foraging-restart]').hidden), true);
+    assert.equal(await run(() => document.querySelector('.foraging-timer').getAttribute('aria-valuenow')), '60');
+  }
+  await startOver();
+  await run(() => document.querySelector('[data-foraging-start]').click());
   await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
   assert.equal(await run(() => document.querySelector('.foraging-tiles').getAnimations({ subtree: true }).length), 0);
   win.setSize(420, 900);
@@ -369,7 +379,9 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     1
   );
   const completed = await savedRounds();
-  await run(() => document.querySelector('.is-away [data-foraging-restart]').click());
+  await startOver();
+  assert.deepEqual(await savedRounds(), completed);
+  await run(() => document.querySelector('[data-foraging-start]').click());
   await wait(() => !!document.querySelector('.foraging-board') && document.querySelector('.foraging-dialog').hidden);
   assert.ok((await boardState()).counts.every(count => count === '0'));
   assert.deepEqual(await savedRounds(), completed);
@@ -431,11 +443,12 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
   assert.equal(await run(() => window.foragingTest.saved), 0);
   await escape();
+  await startOver();
   await run(() => {
     const random = Math.random;
     Math.random = () => 0.99999;
     try {
-      document.querySelector('[data-foraging-restart]').click();
+      document.querySelector('[data-foraging-start]').click();
     } finally {
       Math.random = random;
     }
