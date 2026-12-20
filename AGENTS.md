@@ -19,6 +19,8 @@
 
 ## Implementation and code quality
 
+- Make customization through Developer Settings the default for every new or changed feature. Identify what would be useful to adjust and implement those settings alongside the feature without waiting for a separate request. Extend the relevant section or create a clearly named one when needed. Consider content, available options, appearance, behavior, prices, rewards, probabilities, limits and timers.
+- Connect each control to the feature's actual data or behavior. Preserve existing defaults and saved choices, validate edits and provide a way to restore defaults. Verify that changing, saving, reloading and resetting a setting works in the affected feature. Report what became customizable and where to find it.
 - Build HTML through `public/ui.js` helpers. Existing `TODO(html-template)` exemptions await migration. Do not add new ones.
 - Before **every** commit, run `npm run lint`, `npm run format:check`, `npm run typecheck` and relevant tests. Fix the cause of failures. Never weaken a rule or skip a check to get green. Report unrelated blockers without modifying another session's work.
 

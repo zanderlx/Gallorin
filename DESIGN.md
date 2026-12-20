@@ -127,6 +127,12 @@ Prefer one prominent action per decision. Keep the primary decision labeled and 
 - For large visual libraries, offer search, meaningful ordering and adjustable grid density. The [horse color picker](public/horse-color-picker.js) starts with hue order. Remember the chosen density. Allow room for long labels and color variance fields without awkward wrapping.
 - Update the preview as the player edits. Let them hide it without losing changes. Keep Cancel and confirmation actions reachable as the grid or preview changes size.
 
+### Developer Settings
+
+Include controls for every aspect of a feature you recommend making customizable. Group them by feature in Developer Settings. Reuse an existing section or add a clearly named section when needed. Keep the controls available there without crowding gameplay screens.
+
+Use labels that describe the effect, such as “Minutes between harvests”. Show units, valid ranges and defaults where relevant. Make editable lists easy to extend. Explain when changes take effect, show validation beside the field and make the scope of any reset clear.
+
 ## Interaction states and keyboard behavior
 
 - Distinguish hover, keyboard focus, selection, pressed and disabled states. Prevent accidental highlighting during repeated clicks on game controls and swatches. Keep editable fields and useful copyable text selectable.
