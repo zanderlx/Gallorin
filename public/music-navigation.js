@@ -13,6 +13,13 @@ export async function revealPlayingSong(id) {
       stableAt = performance.now();
     }
     if (row && performance.now() - stableAt >= 140) {
+      const tab = document.querySelector('[data-audio-jump="music"]');
+      if (tab?.getAttribute('aria-selected') === 'false') tab.click();
+      if (row.hidden) {
+        const search = row.closest('[role=tabpanel]').querySelector('[data-audio-search]');
+        search.value = '';
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+      }
       row.scrollIntoView({
         block: 'center',
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'

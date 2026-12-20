@@ -83,6 +83,7 @@ export function bindSongActions(root, services, { signal, redraw }) {
       effect ? 'Save Sound Effect Changes?' : 'Save Song Changes?'
     );
     confirmation = dialog;
+    dialog.querySelector('.music-dialog-close').autofocus = true;
     const text = document.createElement('p');
     text.textContent = effect
       ? 'Save changes to this sound effect, or discard them?'
@@ -96,7 +97,7 @@ export function bindSongActions(root, services, { signal, redraw }) {
     actions.className = 'music-dialog-actions';
     // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
     actions.innerHTML =
-      '<button type="button" class="button secondary" data-discard-song>Discard</button><button type="button" class="button primary" data-save-song>Save</button>';
+      '<button type="button" class="button danger" data-discard-song>Discard</button><button type="button" class="button primary" data-save-song>Save</button>';
     dialog.append(actions);
     actions.querySelector('[data-discard-song]').onclick = () => {
       restoreEdit();
@@ -302,7 +303,7 @@ export function bindSongActions(root, services, { signal, redraw }) {
     const effect = isSoundEffect(track);
     const dialog = modal('music-song-dialog music-playlist-picker', effect ? 'Add to Sound Event' : 'Add to Playlists');
     const subtitle = document.createElement('p');
-    subtitle.textContent = track.name;
+    subtitle.textContent = effect ? track.name + ' replaces the sound for each selected event.' : track.name;
     dialog.append(subtitle);
     const controls = document.createElement('div');
     controls.className = 'music-picker-controls';
@@ -464,7 +465,7 @@ export function bindSongActions(root, services, { signal, redraw }) {
     dialog.innerHTML =
       '<h2>' +
       (isSoundEffect(track) ? 'Delete Sound Effect?' : 'Delete Song?') +
-      '</h2><p></p><div><button type="button" class="button secondary" data-no>Cancel</button><button type="button" class="button danger" data-yes>Delete</button></div>';
+      '</h2><p></p><div><button type="button" class="button secondary" data-no autofocus>Cancel</button><button type="button" class="button danger" data-yes>Delete</button></div>';
     dialog.querySelector('p').textContent =
       'Delete “' +
       track.name +
@@ -493,6 +494,8 @@ export function bindSongActions(root, services, { signal, redraw }) {
   root.addEventListener(
     'click',
     event => {
+      const assign = event.target.closest('[data-assign-track]');
+      if (assign) return addToPlaylists(assign.dataset.assignTrack);
       const anchor = event.target.closest('[data-song-options]');
       if (!anchor) return;
       if (menu?.anchor === anchor) {
@@ -506,9 +509,11 @@ export function bindSongActions(root, services, { signal, redraw }) {
       node.setAttribute('role', 'menu');
       // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
       node.innerHTML =
-        (anchor.dataset.soundEvent || isSoundEffect(musicTracks(services.getLibrary()).find(track => track.id === id))
+        (anchor.dataset.soundEvent
           ? ''
-          : '<button type="button" role="menuitem" data-song-option="add">Add</button>') +
+          : '<button type="button" role="menuitem" data-song-option="add">' +
+            (anchor.closest('[data-sound-effect]') ? 'Assign' : 'Add') +
+            '</button>') +
         '<button type="button" role="menuitem" data-song-option="edit">Edit</button><button type="button" role="menuitem" data-song-option="delete"' +
         (id === 'menu' || !id ? ' disabled title="The default song is protected"' : '') +
         '>Delete</button>';
@@ -582,8 +587,6 @@ export function bindSongActions(root, services, { signal, redraw }) {
     },
     { capture: true, signal }
   );
-  document.addEventListener('gallorin-close-song-menu', () => closeMenu(true), { signal });
-  document.addEventListener('gallorin-finish-song-edit', finishEdit, { signal });
   signal.addEventListener(
     'abort',
     () => {

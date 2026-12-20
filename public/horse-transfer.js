@@ -1,3 +1,4 @@
+import { closestHorseColor } from './horse-colors.js';
 import { readHorseVersion } from './horse-version.js';
 import { removeUnusedTraits } from './unused-traits.js';
 import { limits, formatLimit } from './limits.js';
@@ -115,8 +116,8 @@ export function readHorseDocument(document) {
     throw new Error('Choose a valid rarity from Common through Cosmic.');
   return {
     ...readHorseVersion(h),
-    ...(h.maneColor == null ? {} : { maneColor: color(h.maneColor) }),
-    ...(h.tailColor == null ? {} : { tailColor: color(h.tailColor) }),
+    ...(h.maneColor == null ? {} : { maneColor: closestHorseColor(color(h.maneColor)) }),
+    ...(h.tailColor == null ? {} : { tailColor: closestHorseColor(color(h.tailColor)) }),
     skills: readHorseSkills(h.skills),
     ...identifiers,
     ...(h.rarityTier === undefined ? {} : { rarityTier: h.rarityTier }),
@@ -169,12 +170,12 @@ export function readHorseDocument(document) {
       name: text(h.palette.name, 'Palette name'),
       group: text(h.palette.group ?? 'Imported', 'Palette group'),
       complete: true,
-      colors: Object.fromEntries(regions.map(region => [region, color(h.palette.colors[region])])),
+      colors: Object.fromEntries(regions.map(region => [region, closestHorseColor(color(h.palette.colors[region]))])),
       ...(h.palette.colorVariation
         ? {
             colorVariation: {
               baseColors: Object.fromEntries(
-                regions.map(region => [region, color(h.palette.colorVariation.baseColors?.[region])])
+                regions.map(region => [region, closestHorseColor(color(h.palette.colorVariation.baseColors?.[region]))])
               )
             }
           }

@@ -1,21 +1,28 @@
 // Native details with reversible animation and scoped bulk controls.
-export function bindMusicDisclosures(root, signal, { nativeSummaries = false } = {}) {
+export function bindMusicDisclosures(root, signal, { nativeSummaries = false, visibleOnly = false } = {}) {
+  const groups = visibleOnly ? '[data-music-group]:not([hidden])' : '[data-music-group]';
+  const children = visibleOnly ? '[data-playlist]:not([hidden])' : '[data-playlist]';
   const running = new Map();
   const expanded = details => (details.dataset.expanding ? details.dataset.expanding === 'true' : details.open);
+  function labelToggle(button, label, expanded) {
+    if (button.hasAttribute('aria-label')) {
+      button.setAttribute('aria-label', label);
+      button.title = label;
+    } else button.textContent = label;
+    button.setAttribute('aria-expanded', String(expanded));
+  }
   const refresh = () => {
-    const folders = [...root.querySelectorAll('[data-music-group]')],
+    const folders = [...root.querySelectorAll(groups)],
       all = folders.every(expanded);
     const global = root.querySelector('[data-music-toggle-all]');
-    if (global) {
-      global.textContent = all ? 'Hide All' : 'Show All';
-      global.setAttribute('aria-expanded', String(all));
-    }
+    if (global) labelToggle(global, all ? 'Collapse groups' : 'Expand groups', all);
     for (const folder of folders) {
       const button = folder.querySelector('[data-music-toggle-folder]'),
-        allChildren = expanded(folder) && [...folder.querySelectorAll('[data-playlist]')].every(expanded);
+        allChildren = expanded(folder) && [...folder.querySelectorAll(children)].every(expanded);
       if (button) {
-        button.textContent = allChildren ? 'Hide All' : 'Show All';
-        button.setAttribute('aria-expanded', String(allChildren));
+        const label = allChildren ? 'Collapse playlists' : 'Expand playlists';
+        const name = button.hasAttribute('aria-label') ? folder.querySelector('summary h2')?.textContent.trim() : '';
+        labelToggle(button, name ? `${label} in ${name}` : label, allChildren);
       }
     }
   };
@@ -82,18 +89,23 @@ export function bindMusicDisclosures(root, signal, { nativeSummaries = false } =
         event.preventDefault();
         event.stopPropagation();
         if (global) {
-          const folders = [...root.querySelectorAll('[data-music-group]')],
+          const folders = [...root.querySelectorAll(groups)],
             open = !folders.every(expanded);
           folders.forEach(folder => setOpen(folder, open));
         } else {
           const folder = local.closest('[data-music-group]'),
-            playlists = [...folder.querySelectorAll('[data-playlist]')];
+            playlists = [...folder.querySelectorAll(children)];
           const open = !(expanded(folder) && playlists.every(expanded)),
             wasOpen = expanded(folder);
           playlists.forEach(playlist => setOpen(playlist, open, wasOpen));
           if (open && !wasOpen) setOpen(folder, true);
         }
         refresh();
+        return;
+      }
+      // A playlist action inside summary must not toggle the disclosure.
+      if (event.target.closest('[data-playlist-add]')) {
+        event.preventDefault();
         return;
       }
       const summary = event.target.closest('summary'),
@@ -121,4 +133,5 @@ export function bindMusicDisclosures(root, signal, { nativeSummaries = false } =
     { once: true }
   );
   refresh();
+  return refresh;
 }

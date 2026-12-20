@@ -90,6 +90,12 @@ export const HARVESTS = {
   ]
 };
 export const harvestItems = Object.values(HARVESTS).flat();
+export const HARVEST_PER_ITEM = 10;
+
+export function forageRewards(food, harvested) {
+  return splitHarvest(food, Math.floor(harvested / HARVEST_PER_ITEM));
+}
+
 export function splitHarvest(food, count) {
   const quotas = HARVESTS[food].map((item, index) => ({
     item,

@@ -55,7 +55,6 @@ test(
       '/keeper.js',
       '/form-state.js',
       '/site-search.js',
-      '/theme-modes.js',
       '/typography.css',
       '/app.js',
       '/ui.js',
@@ -93,6 +92,29 @@ test(
     const startup = await (await fetch(url + '/api/state')).json();
     const packageInfo = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
     assert.equal(startup.appVersion, packageInfo.version);
+    assert.deepEqual(startup.stableLayout, { columns: 5, open: ['favorites'] });
+    const saveLayout = origin =>
+      fetch(url + '/api/stable-layout', {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          columns: 4,
+          open: ['unfiled', 'unknown', 'unfiled'],
+          panels: { wilds: true, horses: false, edit: false, create: true, palettes: 'yes', unknown: true }
+        })
+      });
+    assert.equal((await saveLayout('https://example.org')).status, 403);
+    assert.equal((await saveLayout(url)).status, 200);
+    const expectedLayout = {
+      columns: 4,
+      open: ['unfiled'],
+      panels: { wilds: true, horses: false, edit: false, create: true }
+    };
+    assert.deepEqual((await (await fetch(url + '/api/state')).json()).stableLayout, expectedLayout);
+    assert.deepEqual(
+      JSON.parse(await readFile(join(directory, 'player', 'stable-layout.json'), 'utf8')),
+      expectedLayout
+    );
     assert.equal(initial.state.encounters.aetherion.length, 3);
     const horse = initial.state.encounters.aetherion[0];
     assert.equal((await post('catch', { id: horse.id })).status, 200);
@@ -140,7 +162,7 @@ test(
     assert.equal(finalExport.state.gold, 4321);
     assert.equal(finalExport.state.keeper.name, 'HTTP Keeper');
     assert.equal(finalExport.state.settings.websiteTheme, 'pastel-mint');
-    assert.equal(finalExport.state.settings.websiteThemeMode, 'dark');
+    assert.ok(!Object.hasOwn(finalExport.state.settings, 'websiteThemeMode'));
     assert.equal(finalExport.catalog.personalities.at(-1).description, 'Always watching the clouds.');
   }
 );

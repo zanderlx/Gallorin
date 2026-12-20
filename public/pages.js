@@ -1,8 +1,21 @@
+import { horseColorName } from './horse-colors.js';
 import { gameSettingsPage } from './game-settings.js';
 export { economySettingsPage } from './game-settings.js';
 import { horseCardRank } from './horse-rank.js';
+import { horseFilters } from './horse-filters.js';
 import { customHorseFolders } from './horse-folders.js';
-import { escapeHTML as e, number, icon, card, emptyState, heading, groups } from './ui.js';
+import {
+  escapeHTML as e,
+  number,
+  icon,
+  card,
+  emptyState,
+  heading,
+  groups,
+  collectionInvitation,
+  html,
+  raw
+} from './ui.js';
 import { zoneAtmosphere, atmosphereStyle, zoneTags } from './zones.js';
 import { inventoryPage } from './inventory.js';
 
@@ -22,15 +35,23 @@ export function wildPage(location, state, locations = [location], catalog) {
   <div class="wilds-search-row"><span class="wilds-search-ornament" aria-hidden="true">${icon('leaf')}<span>✧</span></span><button class="button primary search-button" data-action="search">${icon('refresh')} Search the Wilds</button><span class="wilds-search-ornament mirror" aria-hidden="true">${icon('leaf')}<span>✧</span></span></div>
   </section>`;
 }
-export function stablePage(kind, state, catalog) {
+export function stablePage(kind, state, catalog, open = ['favorites']) {
   const sold = kind === 'sold';
   const defaultSort = sold ? 'recent' : 'custom';
   const direction = sold ? 'desc' : 'asc';
   const directionLabel = sold ? 'Descending order. Switch to ascending' : 'Custom order. Drag horses to rearrange.';
-  return `${sold ? heading('', 'Horse management', 'A complete record of the companions you have sold.') : `<div class="page-heading stable-heading"><h1>My Horses</h1><button type="button" class="button secondary stable-import" data-action="import-horse" title="Import Horse" aria-label="Import Horse">${icon('download')}</button></div>`}
+  return `${sold ? heading('', 'Horse management', 'A complete record of the companions you have sold.') : html`<div class="page-heading stable-heading"><h1>My Horses</h1><span class="muted">${number(state.horses.length)} total</span><button type="button" class="button secondary stable-import" data-action="import-horse" title="Import Horse" aria-label="Import Horse">${raw(icon('download'))}</button></div>`}
 
-  <div class="collection-toolbar"><label class="search-field">${icon('search')}<input id="horse-search" type="search" placeholder="Search name, species, or personality…" aria-label="Search horses"></label><label class="sort-field stable-grid-control">Grid Size<span class="stable-grid-slider"><input id="horse-grid-size" type="range" min="3" max="6" step="1" value="5" aria-label="Horses per row" aria-valuetext="5 horses per row"><span class="stable-grid-nodes"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><output id="horse-grid-value" for="horse-grid-size">5</output></span></span></label><div class="stable-sort-controls"><label class="sort-field">Sort By <select id="horse-sort"><option value="recent"${sold ? ' selected' : ''}>Newest first</option><option value="name">Name</option><option value="species">Species</option><option value="rarity">Rarity</option><option value="custom"${sold ? '' : ' selected'}>Custom</option></select></label><button type="button" class="icon-button sort-direction" data-action="sort-direction" data-direction="${direction}" aria-label="${directionLabel}" title="${directionLabel}"${sold ? '' : ' hidden disabled'}>${icon('arrow')}</button></div></div>
-  <div id="collection-grid" class="horse-grid${sold ? '' : ' custom-horse-grid'}">${collectionCards(kind, state, '', defaultSort, catalog)}</div>
+  <div class="stable-collection"><div class="collection-toolbar"><div class="stable-search"><label class="zone-field search-field">Search horses<span class="search-input">${icon('search')}<input id="horse-search" type="search" placeholder="Search name, species, or personality…" aria-label="Search horses"></span></label>${
+    sold
+      ? ''
+      : html`<div class="horse-folder-toolbar">
+    <button type="button" class="button secondary" data-music-toggle-all aria-label="Expand groups" title="Expand groups">${raw(icon('doubleChevron'))}</button>
+    <button type="button" class="button secondary" data-horse-folder-new aria-label="New folder" title="New folder">${raw(icon('folderPlus'))}</button>
+    ${horseFilters(state.horses, catalog)}
+  </div>`
+  }</div><label class="sort-field stable-grid-control">Grid Size<span class="stable-grid-slider"><input id="horse-grid-size" type="range" min="3" max="6" step="1" value="5" aria-label="Horses per row" aria-valuetext="5 horses per row"><span class="stable-grid-nodes"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><output id="horse-grid-value" for="horse-grid-size">5</output></span></span></label><div class="stable-sort-controls"><label class="sort-field">Sort By <select id="horse-sort"${sold ? '' : ' aria-describedby="horse-sort-help"'}><option value="recent"${sold ? ' selected' : ''}>Newest first</option><option value="name">Name</option><option value="species">Species</option><option value="rarity">Rarity</option><option value="custom"${sold ? '' : ' selected'}>Custom</option></select>${sold ? '' : html`<span role="tooltip" id="horse-sort-help">Choose Custom to drag horses into folders or reorder them.</span>`}</label><button type="button" class="icon-button sort-direction" data-action="sort-direction" data-direction="${direction}" aria-label="${directionLabel}" title="${directionLabel}"${sold ? '' : ' hidden disabled'}>${icon('arrow')}</button></div></div>
+  <div id="collection-grid" class="horse-grid${sold ? '' : ' custom-horse-grid'}">${collectionCards(kind, state, '', defaultSort, catalog, direction, { grouped: !sold, open })}</div></div>
   `;
 }
 export function collectionCards(
@@ -39,12 +60,18 @@ export function collectionCards(
   query = '',
   sort = 'recent',
   catalog,
-  direction = ['recent', 'rarity', 'favorites'].includes(sort) ? 'desc' : 'asc'
+  direction = ['recent', 'rarity', 'favorites'].includes(sort) ? 'desc' : 'asc',
+  { grouped = sort === 'custom' && kind !== 'sold', open, filters = {} } = {}
 ) {
-  const favorites = kind === 'favorites' || sort === 'favorites';
+  query = query.trim();
+  const filtering = Boolean(query || Object.keys(filters).length);
+  const favorites = kind === 'favorites' || sort === 'favorites' || filters.favorite;
   const horses = (kind === 'sold' ? state.sold : state.horses).filter(
     h =>
       (!favorites || h.favorite) &&
+      (!filters.gender || h.gender === filters.gender) &&
+      (!filters.species || h.species === filters.species) &&
+      (!filters.rarity || horseCardRank(h, catalog).key === filters.rarity) &&
       `${h.name} ${h.species} ${h.personality.name}`.toLowerCase().includes(query.toLowerCase())
   );
   const rarityOrder = { cosmic: 0, 'ultra-rare': 1, rare: 2, uncommon: 3, common: 4, none: 5 };
@@ -62,7 +89,15 @@ export function collectionCards(
   );
   const defaultDirection = ['recent', 'rarity', 'favorites'].includes(sort) ? 'desc' : 'asc';
   if (direction !== defaultDirection) horses.reverse();
-  if (sort === 'custom' && kind !== 'sold') return customHorseFolders(state, horses, catalog);
+  const invitation =
+    kind === 'all' && !state.horses.length && !filtering && !favorites ? String(collectionInvitation(true)) : '';
+  if (grouped)
+    return invitation + customHorseFolders(state, horses, catalog, { open, filtering, custom: sort === 'custom' });
+  if (invitation) return invitation;
+  if (kind === 'all' && filtering && !horses.length && sort !== 'favorites')
+    return String(
+      html`<p class="grid-empty" role="status">No horses match. Try another search or clear the filters.</p>`
+    );
   if (favorites && !horses.length)
     return `<div class="grid-empty" role="status"><p>${query ? 'No favorite horses match your search.' : 'No favorite horses yet. Use the heart on a horse card to add one.'}</p></div>`;
   return horses.length
@@ -115,7 +150,7 @@ export function libraryPage(kind, catalog) {
               ? `<div class="palette-preview">${Object.entries(p.colors)
                   .map(
                     ([name, color]) =>
-                      `<div><span style="background:${color}"></span><small>${e(name)}</small><code>${color}</code></div>`
+                      `<div><span style="background:${color}"></span><small>${e(name)}</small><code>${horseColorName(color)}</code></div>`
                   )
                   .join('')}</div>`
               : '<p>Color definitions needed.</p><span class="badge">Incomplete · excluded</span>'
@@ -131,70 +166,45 @@ export function libraryPage(kind, catalog) {
   return `${heading('REFERENCE LIBRARY', title, description)}<div class="inline-note">${icon('book')} Read-only reference library · Visual editing is scheduled for Phase 4.</div>${content}`;
 }
 export function savesPage(state) {
-  return `${heading('', 'Save management', 'Your horses, gold, encounters, and settings live in readable files on this computer.')}
-  <section class="panel"><div class="panel-heading">${icon('book')}<div><h2>A horsekeeper’s chronicle</h2><p>Saved automatically after every successful action.</p></div></div><dl class="save-details"><div><dt>Last saved</dt><dd>${e(new Date(state.savedAt).toLocaleString())}</dd></div><div><dt>Companions / sold</dt><dd>${state.horses.length} / ${state.sold.length}</dd></div><div><dt>Gold balance</dt><dd>${number(state.gold)}</dd></div><div><dt>Player save</dt><dd><code>data/player/save.json</code></dd></div><div><dt>Backups</dt><dd><code>data/backups/</code></dd></div></dl><div class="form-actions">${globalThis.window?.desktopMenu?.openLocalSave ? '<button class="button secondary" data-action="open-local-save">Open Local Save</button>' : ''}<a class="button primary" href="/api/export" download>${icon('download')} Export all data</a><button class="button secondary" data-action="backup">${icon('book')} Create backup</button></div></section>
-`;
+  return String(html`<div class="page-heading"><h1>Save Management</h1></div>
+  <section class="panel save-overview">
+    <div class="panel-heading">${raw(icon('book'))}<div><h2>Current save</h2>
+    <p>Gallorin saves automatically after each successful action.</p></div></div>
+    <dl class="save-details">
+      <div><dt>Last saved</dt><dd>${new Date(state.savedAt).toLocaleString()}</dd></div>
+      <div><dt>Companions</dt><dd>${number(state.horses.length)}</dd></div>
+      <div><dt>Sold</dt><dd>${number(state.sold.length)}</dd></div>
+      <div><dt>Gold</dt><dd>${number(state.gold)}</dd></div>
+    </dl>
+    <div class="save-path"><span>Player save · <code>data/player/save.json</code></span>
+    ${globalThis.window?.desktopMenu?.openLocalSave ? html`<button class="button secondary compact-action" data-action="open-local-save">Open save folder</button>` : ''}</div>
+  </section>
+  <div class="save-actions">
+    <section class="panel"><h2>Local backup</h2>
+    <p>Keep a dated copy of your player save in <code>data/backups/</code> on this computer.</p>
+    <button class="button primary" data-action="backup">${raw(icon('book'))} Create backup</button></section>
+    <section class="panel"><h2>Export to JSON</h2>
+    <p>Download your player save, catalog and game defaults together in one file.</p>
+    <a class="button secondary" href="/api/export" download>${raw(icon('download'))} Export JSON</a></section>
+  </div>
+  <p class="save-note">Backups and exports exclude audio files. Keep a separate copy of your imported MP3s.</p>`);
 }
-const planned = {
-  'dev/zone-settings': [
-    'DEVELOPER SETTINGS',
-    'Zone Settings',
-    'Pending',
-    'Zone overrides and additional developer controls are planned.',
-    'settings'
-  ],
-  'town/gacha': [
-    'A little luck, a little magic',
-    'The gacha machine',
-    'The machine is being prepared for Phase 5. Each spin will cost 50 gold and award tack (95%) or a potion (5%).',
-    'Your reference rules also specify 60% unthemed tack and 40% themed tack; themed rewards split into 30% event and 70% non-event themes.',
-    'town'
-  ],
-  'town/spirit': [
-    'AT THE EDGE OF THE SEEN',
-    'Spirit tame',
-    'A place for companions with a little more mystery.',
-    'This activity needs its taming and reward rules before it can be implemented.',
-    'spark'
-  ],
-  'town/plush': [
-    'A SOFTER SORT OF MAGIC',
-    'The plush machine',
-    'A future home for the Plush species.',
-    'Acquisition costs, rewards, and probabilities have not been provided yet.',
-    'heart'
-  ],
-  'town/cave': [
-    'BENEATH THE ANCIENT STONE',
-    'The ancient cave',
-    'The source notes reserve Kirin for the egg cave.',
-    'Exploration, egg acquisition, and hatching rules are still needed.',
-    'compass'
-  ],
-  'town/digsite': [
-    'STORIES BURIED IN THE EARTH',
-    'The digsite',
-    'Someday, a Saurequine might emerge from these ancient grounds.',
-    'Digging costs, rewards, and discovery rules are still needed.',
-    'compass'
-  ],
-  'stable/breeding': [
-    'A NEW CHAPTER',
-    'The breeding stable',
-    'A space for the next generation of companions.',
-    'Cross-species breeding and a 50/50 species inheritance are confirmed. Color mixing, trait inheritance, mutation inheritance, eligibility, and costs need your rules in Phase 6.',
-    'heart'
-  ]
-};
 export function plannedPage(route, state) {
   if (route.startsWith('inventory/')) return inventoryPage(route, state);
-  const p = planned[route];
-  if (!p)
-    return `${heading('A PATH LESS TRAVELED', 'This trail is not on the map', 'Choose a destination from your navigation.')}<a href="#wilds/aetherion" class="button primary">Return to the wilds</a>`;
-  const [kicker, title, description, detail, symbol] = p;
-  return `${heading(kicker.toUpperCase(), title, description)}<section class="coming-soon"><div class="coming-illustration">${icon(symbol)}<span>✧</span></div><span class="badge">A FUTURE CHAPTER</span><h2>Good things take a little growing.</h2><p>${detail}</p><a class="button secondary" href="#wilds/aetherion">Back to the wilds ${icon('arrow')}</a></section>`;
+  const title = routeTitle(route);
+  const status =
+    route === 'dev/zone-settings'
+      ? 'Pending. Zone overrides are not available yet.'
+      : title === 'Gallorin'
+        ? 'Choose a destination from the sidebar.'
+        : 'This feature is not available yet.';
+  return String(html`<div class="empty-state">
+    <h1>${title === 'Gallorin' ? 'Page unavailable' : title}</h1><p>${status}</p>
+    <a class="button secondary" href="#wilds/aetherion">Back to the Wilds ${raw(icon('arrow'))}</a>
+  </div>`);
 }
 export const routeTitle = (route, locations = []) =>
+  (route === 'dev/profile' && 'My Profile') ||
   locations.find(l => route === `wilds/${l.id}`)?.name ||
   groups.flatMap(g => g.items).find(([path]) => path === route)?.[1] ||
   'Gallorin';

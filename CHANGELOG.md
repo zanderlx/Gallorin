@@ -6,6 +6,68 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
+## [1.4.2] - 2026-12-19
+
+Build horse palettes from 447 named Horse Life colors and preview each choice as you edit.
+
+### Added
+
+- **Horse palettes**
+  - Click a swatch to choose a preset. Browse by hue, search by name, or filter by color family. The picker remembers your grid size and can show up to 40 colors per page.
+  - Use the live preview when creating or editing a palette. Search saved palettes by color name.
+- **Inventory and Wilds Foraging**
+  - Sell or delete a chosen quantity of items in Inventory. Common, Rare, and Epic food sell for 5, 15, and 25 gold by default.
+  - Press Escape to pause a round. You can visit another page and come back to resume or start over.
+- **Collection tools**
+  - Open optional panels for recent Wilds sightings and horse details. Gallorin remembers which panels you leave open.
+  - Search and sort horses within folders, filter by species, rarity, gender, or favorites, and switch off folder grouping to see one list.
+- **Music and sound effects**
+  - Search playlists, songs, sound events, and effects in separate tabs. Filter playlists by category or sort by name or song count.
+  - Add several songs at once from a playlist header, including newly imported MP3s. Assign songs and effects directly from their libraries.
+  - Wilds Foraging has its own music, match and completion sounds, and 12 customizable combo sounds with a shared volume control.
+
+### Updated
+
+- **Horse colors and existing saves**
+  - Gallorin backs up your local save before matching existing horse colors to the nearest presets. A one-time notification confirms the change. Eye colors stay as they were.
+  - Palette editors, horse profiles, mane and tail overrides, and the Trait Gallery show read-only color names in place of hex codes. Palette cards keep their nine-color bars.
+  - Color variation uses presets within the configured range. Set variation to zero to keep the exact palette colors.
+- **Wilds Foraging**
+  - Collect ten of the same food to earn one inventory item. Each match restores a quarter of a second by default, regardless of trail length.
+- **Appearance and navigation**
+  - Select your avatar to open My Profile or the cog beside it to open the desktop game menu. Find Home, the version, and Changelog at the top of the sidebar.
+  - Save Management shows your last save, horse counts, and gold alongside backup and export controls.
+- **My Horses and Inventory**
+  - My Horses shows the collection count beside the heading and remembers your grid size and open folders.
+  - Inventory and Wilds Foraging share the same food illustrations. Inventory cards show quantities and let you review the sale total before selling.
+
+### Fixed
+
+- **Page layouts**
+  - The last row of Wilds encounters stays centered when it has fewer horses. Empty search results and unavailable pages also stay centered.
+
+## [1.4.1] - 2026-12-19
+
+This update refines desktop layouts, navigation, and keyboard controls.
+
+### Updated
+
+- **Appearance and navigation**
+  - Gallorin uses one dark palette per theme. Existing custom themes with a saved dark palette use it automatically.
+  - Open My Profile directly from the sidebar and find appearance and save controls under Preferences.
+- **Collections and horse artwork**
+  - Empty Stables and Inventory views offer shortcuts to the Wilds and Wilds Foraging.
+  - Horse profiles give portraits more room, and the artwork viewer uses more of the available window.
+- **Desktop layouts**
+  - Use more of the available space in Stables, Inventory, and management pages. Foraging rules, editor controls, and the compact music player fit smaller windows.
+  - Scroll Inventory and Species tabs horizontally when space is limited. Search labels stay visible across collections and editors.
+
+### Fixed
+
+- **Inventory and keyboard controls**
+  - Pressing Enter while editing an inventory quantity or immediately after opening a delete confirmation no longer confirms deletion.
+  - Keyboard focus stays visible across themes, and status messages distinguish errors, warnings, and successful saves.
+
 ## [1.4.0] - Hooves & Harvests - 2026-11-08
 
 Collect food through Wilds Foraging, organize it in Inventory, and explore refreshed typography and layouts.

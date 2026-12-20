@@ -88,6 +88,11 @@ export function musicGroups(locations = [], { includeSettings = false } = {}) {
     id: 'wilds',
     items: [{ id: 'wilds', name: 'All Wilds' }, ...locations.map(z => ({ id: 'wilds/' + z.id, name: z.name }))]
   });
+  groups.splice(4, 0, {
+    id: 'activities',
+    name: 'Activities',
+    items: [{ id: 'activities/foraging', name: 'Wilds Foraging' }]
+  });
   return [
     {
       name: 'General',
@@ -146,7 +151,7 @@ export function selectedMusic(library, context) {
   return selectedPlaylist(library, context)[0];
 }
 export function musicContext(route, library = { assignments: {} }) {
-  if (/^(wilds|stable|town|inventory)\//.test(route)) return route;
+  if (/^(wilds|stable|town|inventory|activities)\//.test(route)) return route;
   if (route.startsWith('dev/')) {
     const parent = musicParent(route);
     if (['user-interface', 'developer'].includes(parent)) return null;

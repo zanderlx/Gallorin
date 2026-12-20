@@ -6,9 +6,9 @@
 - Preview Wilds encounters; catch, rename, favorite, sell, delete, search, and sort horses.
 - Stable collection and preserved sold records, current-gold editing, sale prices, encounter count, and stable limits.
 - Create/edit/randomize/delete zones with editable species, palette, and atmosphere pools.
-- Create/edit/duplicate/delete species, traits, palettes, eyes, personalities, mutations, items, item themes, atmospheres, and website themes.
+- Create/edit/duplicate/delete species, traits, palettes, eyes, personalities, mutations, items, item themes, atmospheres, and app themes.
 - Five supplied **Mutated Horse** palettes: Solar, Lunar, Astral, Heavenly, Void. All nine colors are preserved; old editable libraries receive missing entries without replacing custom data.
-- Nine website themes, dark/light variants, custom theme colors, and a crest that follows theme tokens.
+- Nine dark themes, custom colors, and a crest that follows theme tokens.
 - Game Settings groups gameplay controls and a separate Economy section with balance, prices, and sale history.
 - Profiles with display name, About Me, and twelve named avatar color choices. Random avatar generation has been removed; previously saved colors are preserved.
 - Alphabetized navigation grouped by setting type, scroll retention, uppercase option labels, horizontal Wilds tabs, and change-only Save/Cancel controls.
@@ -41,7 +41,7 @@ Browser observation was blocked by the browser tool's localhost policy. No alter
 ### Manual browser checklist
 
 1. Review desktop, tablet, and phone layout, including navigation and horizontal location tabs.
-2. Change themes in both modes; confirm the crest and dialogs match.
+2. Switch between Gallorin Original and Rosewater and confirm the crest and dialogs match.
 3. Select profile colors, save About Me, refresh, and verify persistence.
 4. Edit Game Settings and Economy separately; ensure Save/Cancel track real changes.
 5. Add/edit/delete definitions and zones; check confirmation text and reference updates.

@@ -39,7 +39,8 @@ async function verifyRemoval() {
     throw Error('Active row hover-only controls failed');
   if (getComputedStyle(row.querySelector('.music-duration')).textAlign !== 'left')
     throw Error('Duration alignment failed');
-  if (document.querySelector('[data-playlist-add],[data-playlist-move],[data-playlist-reset]'))
+  if (!card.querySelector('[data-playlist-add]')) throw Error('Playlist song picker is missing');
+  if (document.querySelector('[data-playlist-move],[data-playlist-reset]'))
     throw Error('Removed playlist controls are still present');
   if (
     document.querySelector('.music-library h2').textContent !== 'All Songs' ||

@@ -1,9 +1,12 @@
+import { openHorseColorPicker } from './horse-color-picker.js';
 import { traitGalleryPage, bindTraitGallery } from './trait-gallery.js';
 import { setProvidedHorseArtwork } from './art.js';
+import { bindHorseFilters, readHorseFilters } from './horse-filters.js';
 import { bindHorseFolders } from './horse-folders.js';
 import { bindTextButtonSounds } from './button-sounds.js';
 import { regularEyes } from './cosmic-types.js';
 import { bindEncounterCooldown } from './encounter-cooldown.js';
+import { bindPagePanel } from './context-panel.js';
 import { bindNavigationDisclosures } from './navigation-disclosures.js';
 import { createMusicPlayer } from './music-player.js';
 import { createChangelog } from './changelog-ui.js';
@@ -46,7 +49,7 @@ import {
 import { createHorseTransfers } from './horse-transfer-ui.js';
 import { startHorseRename } from './horse-inline-name.js';
 import { createHorseDialogs } from './horse-dialogs.js';
-import { icon, sidebar, navigationSection, escapeHTML as e, number, setHTML, appendHTML, raw } from './ui.js';
+import { icon, sidebar, navigationSection, escapeHTML as e, number, setHTML, appendHTML, raw, html } from './ui.js';
 import {
   wildPage,
   stablePage,
@@ -78,15 +81,42 @@ import {
   applyWebsiteTheme
 } from './library-editor.js';
 import { keeperPage, avatarSVG } from './keeper.js';
-import { trackForms, updateFormState, formSignature, formBaseline, restoreBaseline } from './form-state.js';
+import {
+  trackForms,
+  updateFormState,
+  formSignature,
+  formBaseline,
+  restoreBaseline,
+  setFormStatus
+} from './form-state.js';
 
 let state,
   catalog,
   defaults,
   appVersion,
   busy = false;
-let stableGridColumns = 5;
-let disposeForaging;
+let stableLayout = { columns: 5, open: ['favorites'] };
+let layoutWrite = Promise.resolve();
+function saveStableLayout(next) {
+  if (JSON.stringify(next) === JSON.stringify(stableLayout)) return;
+  stableLayout = next;
+  layoutWrite = layoutWrite
+    .then(() => request('/api/stable-layout', next))
+    .catch(() => notify('Could not save layout preferences.', true));
+}
+const panelPreferences = {
+  get: key => stableLayout.panels?.[key],
+  set: (key, value) => saveStableLayout({ ...stableLayout, panels: { ...stableLayout.panels, [key]: value } })
+};
+function rememberFolders(grid) {
+  if (!grid.querySelector('.horse-folders:not([data-filtered])') || grid.classList.contains('horse-drag-active'))
+    return;
+  const open = [...grid.querySelectorAll('[data-music-group]')]
+    .filter(folder => (folder.dataset.expanding ? folder.dataset.expanding === 'true' : folder.open))
+    .map(folder => folder.dataset.musicGroup);
+  saveStableLayout({ ...stableLayout, open });
+}
+let foraging;
 const forageLayoutObserver = new ResizeObserver(syncResponsiveMenu);
 let selectedSpeciesId,
   speciesTab = 'overview',
@@ -113,6 +143,10 @@ const openChangelog = createChangelog({
   getVersion: () => appVersion
 });
 document.addEventListener('click', event => {
+  if (event.target.closest('#game-menu')) {
+    if (window.desktopMenu) window.desktopMenu.openGameMenu();
+    else document.dispatchEvent(new Event('gallorin-audio-settings'));
+  }
   if (event.target.closest('#sidebar-changelog')) void openChangelog();
 });
 bindProfileTabs();
@@ -250,13 +284,24 @@ function renderChrome() {
   // The nav element is replaced above; keep the player's place in the sidebar.
   $('#sidebar nav').scrollTop = navigationScroll;
   const section = navigationSection(route);
-  const sectionName = section.title;
+  const sectionName = section.label || section.title;
   const definitionKind =
     route === 'dev/rarities' ? 'rarities' : route === 'dev/traits' ? 'species' : editorRoutes[route.split('/')[1]];
   const definitionPath = section.title === 'Compendium' && definitionKind ? `data/config/${definitionKind}.json` : '';
-  // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-  $('#topbar').innerHTML =
-    `<div class="breadcrumb"><button class="icon-button mobile-menu" data-action="menu" aria-label="Open navigation" aria-expanded="${document.body.classList.contains('nav-open')}">${icon('menu')}</button>${icon(section.icon)}<span>${e(sectionName)}</span><span class="crumb-separator">/</span><strong>${e(routeTitle(route, locationsFor(catalog, state)))}</strong>${definitionPath ? `<span class="breadcrumb-path" title="${e(definitionPath)}">— ${e(definitionPath)}</span>` : ''}</div><div class="header-right"><div class="gold-balance" role="group" aria-label="Current gold balance">${icon('coin')}<strong>${number(state.gold)}</strong><span>GOLD</span></div><a href="#dev/profile" class="keeper-avatar" aria-label="Open my profile">${avatarSVG(state.keeper?.avatarSeed ?? 11)}</a></div>`;
+  const menuLabel = window.desktopMenu ? 'Game menu and settings' : 'Audio settings';
+  setHTML(
+    $('#topbar'),
+    html`<div class="breadcrumb">
+      <button class="icon-button mobile-menu" data-action="menu" aria-label="Open navigation" aria-expanded="${String(document.body.classList.contains('nav-open'))}">${raw(icon('menu'))}</button>
+      ${raw(icon(section.icon))}<span>${sectionName}</span><span class="crumb-separator">/</span>
+      <strong${definitionPath ? html` title="${definitionPath}"` : ''}>${routeTitle(route, locationsFor(catalog, state))}</strong>
+    </div>
+    <div class="header-right">
+      <div class="gold-balance" role="group" aria-label="Current gold balance">${raw(icon('coin'))}<strong>${number(state.gold)}</strong><span>GOLD</span></div>
+      <button type="button" class="icon-button" id="game-menu" title="${menuLabel}" aria-label="${menuLabel}" aria-haspopup="dialog">${raw(icon('cog'))}</button>
+      <a href="#dev/profile" class="keeper-avatar" title="My Profile" aria-label="Open my profile" ${route === 'dev/profile' ? raw('aria-current="page"') : ''}>${raw(avatarSVG(state.keeper?.avatarSeed ?? 11))}</a>
+    </div>`
+  );
 }
 function pageContent(pageRoute, pageState = state) {
   const state = pageState;
@@ -272,7 +317,7 @@ function pageContent(pageRoute, pageState = state) {
     );
   else if (route === 'activities/foraging') return foragingPage();
   else if (route === 'stable/breeding') return plannedPage(route, state);
-  else if (section === 'stable') return stablePage(page, state, catalog);
+  else if (section === 'stable') return stablePage(page, state, catalog, stableLayout.open);
   else if (route === 'dev/activities') return activitiesSettingsPage(state);
   else if (route === 'dev/settings') return settingsPage(state, catalog);
   else if (route === 'dev/economy') return economySettingsPage(state);
@@ -302,17 +347,29 @@ function render() {
   pageCleanup();
   pageCleanup = () => {};
   forageLayoutObserver.disconnect();
-  disposeForaging?.();
-  disposeForaging = undefined;
+  if (foraging && !foraging.suspend()) {
+    foraging.dispose();
+    foraging = undefined;
+  }
   setProvidedHorseArtwork(state.settings.providedHorseArtwork);
+  main.classList.toggle(
+    'management',
+    /^(stable|inventory|dev)\//.test(route) && !['stable/all', 'dev/colors'].includes(route)
+  );
   renderChrome();
-  // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-  main.innerHTML = pageContent(route);
+  if (route === 'activities/foraging' && foraging) foraging.restore();
+  else {
+    // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
+    main.innerHTML = pageContent(route);
+  }
   if (route.startsWith('inventory/')) pageCleanup = bindInventory(main, route, state, { action, render, notify });
   if (route === 'dev/economy') pageCleanup = bindEconomy(main, state, { action, render, notify });
-  if (route === 'activities/foraging')
-    disposeForaging = bindForaging(main, {
-      settings: state.settings.activities,
+  if (route === 'stable/all' || route === 'dev/colors' || main.querySelector('.encounters'))
+    pageCleanup = bindPagePanel(main, route, state, catalog, panelPreferences);
+  if (route === 'activities/foraging' && !foraging)
+    foraging = bindForaging(main, {
+      getSettings: () => state.settings.activities,
+      playEffect: event => void musicPlayer.playEvent(event).catch(error => notify(error.message, true)),
       complete: async (counts, roundId) => {
         await action('complete-forage', { counts, roundId });
         return state.foragingReceipts.find(receipt => receipt.id === roundId).rewards;
@@ -332,6 +389,21 @@ function render() {
     }
   });
   if ($('#horse-grid-size')) {
+    const stableGridColumns = stableLayout.columns;
+    const grid = $('#collection-grid');
+    const collection = grid.closest('.stable-collection');
+    bindHorseFilters(collection, () => updateStableSort(undefined, { animate: false }));
+    collection.addEventListener(
+      'toggle',
+      event => {
+        if (event.target.matches('[data-music-group]')) rememberFolders(grid);
+      },
+      true
+    );
+    collection.addEventListener('click', event => {
+      if (event.target.closest('[data-music-toggle-all], [data-music-group] > summary'))
+        queueMicrotask(() => rememberFolders(grid));
+    });
     $('#horse-grid-size').value = String(stableGridColumns);
     $('#horse-grid-size').setAttribute('aria-valuetext', `${stableGridColumns} horses per row`);
     $('#horse-grid-value').textContent = stableGridColumns;
@@ -353,6 +425,7 @@ function render() {
 }
 async function navigate({ initializeNavigation = false } = {}) {
   const version = ++routeVersion;
+  foraging?.pause();
   route = location.hash.slice(1) || 'wilds/aetherion';
   if (
     route.startsWith('wilds/') &&
@@ -406,7 +479,11 @@ async function navigate({ initializeNavigation = false } = {}) {
       await action('visit', { locationId: route.split('/')[1] });
     if (version !== routeVersion) return;
     render();
-    main.focus({ preventScroll: true });
+    main.querySelector('.inventory-tabs a[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const resume = main.querySelector(
+      '.foraging-dialog:has([data-foraging-restart]:not([hidden])) [data-foraging-start]'
+    );
+    (resume || main).focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   } catch (error) {
     notify(error.message, true);
@@ -449,7 +526,7 @@ function showDefinition(kind, draft) {
     return;
   }
   if (kind === 'palettes') {
-    paletteEditor.open(draft);
+    paletteEditor.open(draft, panelPreferences);
     trackForms(paletteEditor.dialog);
     if (!draft.id && draft.name)
       restoreBaseline(paletteEditor.dialog.querySelector('#definition-form'), 'new-palette-copy');
@@ -481,7 +558,8 @@ function showDefinition(kind, draft) {
   main.innerHTML = libraryEditorPage(kind, catalog, state, draft);
   trackForms(main);
   if (!draft.id && draft.name) restoreBaseline($('#definition-form'), 'unsaved-duplicate-draft');
-  $('#definition-form input[name="name"]')?.focus({ preventScroll: true });
+  if (kind === 'siteThemes') window.scrollTo(0, 0);
+  $('#definition-form input[name="name"]')?.focus({ preventScroll: kind !== 'siteThemes' });
 }
 function showSpecies(draft, tab = speciesTab) {
   const listScroll = main.querySelector('.species-manager .definition-list')?.scrollTop ?? 0;
@@ -527,7 +605,10 @@ function syncResponsiveMenu() {
   const sidebarWidth = innerWidth <= 1200 ? 240 : 264;
   const tight = !!scene && innerWidth > 900 && scene.getBoundingClientRect().left < sidebarWidth + 16;
   document.body.classList.toggle('foraging-nav-collapsed', tight);
-  const mobile = matchMedia('(max-width: 900px)').matches || tight;
+  // Keep music tables centered on the player with enough space for all columns.
+  const audioDrawer = route === 'dev/music' && innerWidth > 900 && innerWidth < 1300;
+  document.body.classList.toggle('music-nav-collapsed', audioDrawer);
+  const mobile = matchMedia('(max-width: 900px)').matches || tight || audioDrawer;
   if (!mobile) document.body.classList.remove('nav-open');
   const opened = document.body.classList.contains('nav-open');
   $('#sidebar').inert = mobile && !opened;
@@ -564,19 +645,15 @@ function askToDelete(type, payload, name, detail, verb = type === 'delete-profil
     return;
   }
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-  confirmation.innerHTML = `<div class="dialog-top"><h2 id="confirm-title">${verb} ${e(name)}?</h2></div><p class="delete-warning">${e(detail)} This is saved immediately. The previous save is kept in your backup folder.</p><div class="form-actions"><button class="button secondary" data-action="cancel-delete" autofocus>${verb === 'Release' ? 'No' : 'Keep It'}</button><button class="button primary" data-action="confirm-delete">${verb === 'Release' ? 'Yes' : `Confirm ${verb}`}</button></div>`;
+  confirmation.innerHTML = `<div class="dialog-top"><h2 id="confirm-title">${verb} ${e(name)}?</h2></div><p class="delete-warning">${e(detail)} This is saved immediately. The previous save is kept in your backup folder.</p><div class="form-actions"><button class="button secondary" data-action="cancel-delete" autofocus>${verb === 'Release' ? 'Keep horse' : 'Keep It'}</button><button class="button danger" data-action="confirm-delete">${verb === 'Release' ? 'Release horse' : `Confirm ${verb}`}</button></div>`;
   confirmation.showModal();
 }
 function updateStableSort(direction = $('[data-action="sort-direction"]')?.dataset.direction, { animate = true } = {}) {
   const grid = $('#collection-grid');
   const custom = $('#horse-sort').value === 'custom';
   if (custom) direction = 'asc';
-  const folderStates = new Map(
-    [...grid.querySelectorAll('[data-music-group]')].map(folder => [
-      folder.dataset.musicGroup,
-      folder.dataset.expanding ? folder.dataset.expanding === 'true' : folder.open
-    ])
-  );
+  rememberFolders(grid);
+  const { grouped, filters } = readHorseFilters(grid.closest('.stable-collection'));
   grid.classList.toggle('stable-instant-update', !animate);
   const toggle = $('[data-action="sort-direction"]');
   toggle.dataset.direction = direction;
@@ -592,12 +669,18 @@ function updateStableSort(direction = $('[data-action="sort-direction"]')?.datas
   setHTML(
     grid,
     raw(
-      collectionCards(route.split('/')[1], state, $('#horse-search').value, $('#horse-sort').value, catalog, direction)
+      collectionCards(
+        route.split('/')[1],
+        state,
+        $('#horse-search').value,
+        $('#horse-sort').value,
+        catalog,
+        direction,
+        { grouped, filters, open: stableLayout.open }
+      )
     )
   );
-  for (const folder of grid.querySelectorAll('[data-music-group]'))
-    if (folderStates.has(folder.dataset.musicGroup)) folder.open = folderStates.get(folder.dataset.musicGroup);
-  grid.classList.toggle('custom-horse-grid', $('#horse-sort').value === 'custom');
+  grid.classList.toggle('custom-horse-grid', grouped);
   bindHorseFolders(grid, { getState: () => state, action, redraw: options => updateStableSort(direction, options) });
 }
 
@@ -614,7 +697,9 @@ document.addEventListener('click', async event => {
   if (intent === 'species-tab') {
     const species = catalog.species.find(s => s.id === main.querySelector('.species-manager').dataset.speciesId);
     showSpecies(species, button.dataset.tab);
-    main.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+    const selectedTab = main.querySelector('.species-tabs [aria-selected="true"]');
+    selectedTab?.focus({ preventScroll: true });
+    selectedTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return;
   }
   if (intent === 'species-open-zone') {
@@ -751,6 +836,15 @@ document.addEventListener('click', async event => {
         catalog.mutations.find(m => m.id === id)?.name || 'Mutation',
         'Remove this mutation from future spawns. Existing horses keep their saved mutations.'
       );
+    if (kind === 'siteThemes')
+      return askToDelete(
+        'delete-definition',
+        { kind, id },
+        catalog.siteThemes.find(theme => theme.id === id).name,
+        state.settings.websiteTheme === id
+          ? 'Deleting this theme restores Gallorin Original.'
+          : 'Remove this theme from Appearance & Themes.'
+      );
     if (kind === 'eyes')
       return askToDelete(
         'delete-definition',
@@ -764,7 +858,7 @@ document.addEventListener('click', async event => {
       'delete-definition',
       { kind, id },
       catalog[kind].find(d => d.id === id)?.name || 'Entry',
-      'Remove this option from future use. Existing horse details stay unchanged. Matching zone pools are updated; zones with empty pools close. Deleted atmospheres use a remaining atmosphere, item themes are cleared, and a deleted active website theme returns to Original.'
+      'Remove this option from future use. Existing horse details stay unchanged. Matching zone pools are updated. Zones with empty pools close. Deleted atmospheres use a remaining atmosphere. Deleted item themes are cleared.'
     );
   }
   if (intent === 'import-horse') return horseTransfers.importHorse();
@@ -804,6 +898,11 @@ document.addEventListener('click', async event => {
       if (personalityCreation.open) personalityCreation.close();
       else render();
     });
+  if (intent === 'close-theme') {
+    render();
+    main.querySelector('.theme-card[aria-pressed="true"]')?.focus();
+    return;
+  }
   if (intent === 'new-definition') return showDefinition(button.dataset.kind, draftDefinition(button.dataset.kind));
   if (intent === 'edit-definition')
     return showDefinition(
@@ -862,7 +961,7 @@ document.addEventListener('click', async event => {
     const baseline = formBaseline($('#zone-form'));
     showZoneDraft({ ...randomZone(catalog, locationsFor(catalog, state)), ...(editingId ? { id: editingId } : {}) });
     restoreBaseline($('#zone-form'), baseline);
-    $('#zone-status').textContent = 'A new idea is ready. Adjust anything you like, then save your zone.';
+    setFormStatus($('#zone-status'), 'A new idea is ready. Adjust anything you like, then save your zone.');
     return;
   }
   if (intent === 'menu') {
@@ -887,8 +986,10 @@ document.addEventListener('click', async event => {
       for (const [key, value] of Object.entries(defaults.saleModifiers || defaultSaleModifiers))
         form.elements.namedItem(`saleModifier:${key}`).value = value;
     updateFormState(form);
-    form.querySelector('[role=status]').textContent =
-      'Defaults loaded into the form. Save settings to apply, or cancel to keep your current values.';
+    setFormStatus(
+      form.querySelector('.form-status'),
+      'Defaults loaded into the form. Save settings to apply, or cancel to keep your current values.'
+    );
     return;
   }
   busy = true;
@@ -908,17 +1009,11 @@ document.addEventListener('click', async event => {
       profile.close();
       render();
       notify('Removed and saved.');
-    } else if (intent === 'apply-theme' || intent === 'theme-mode') {
-      await action('website-theme', {
-        id: intent === 'theme-mode' ? state.settings.websiteTheme || 'default' : id,
-        mode: intent === 'theme-mode' ? button.dataset.mode : state.settings.websiteThemeMode || 'dark'
-      });
+    } else if (intent === 'apply-theme') {
+      await action('website-theme', { id });
       render();
-      (intent === 'theme-mode'
-        ? main.querySelector(`[data-action="theme-mode"][data-mode="${button.dataset.mode}"]`)
-        : main.querySelector(`[data-action="apply-theme"][data-id="${id}"]`)
-      )?.focus({ preventScroll: true });
-      notify('Your website theme is saved.');
+      main.querySelector('[data-action="apply-theme"][aria-pressed="true"]')?.focus({ preventScroll: true });
+      notify('Theme applied.');
     } else if (intent === 'search') {
       await action('search', { locationId: route.split('/')[1] });
       render();
@@ -1116,6 +1211,12 @@ document.addEventListener('submit', async event => {
           : d.name === payload.values.name.trim() &&
             (payload.kind !== 'mutations' || d.type === payload.values.type.trim())
       );
+      if (payload.kind === 'siteThemes') {
+        render();
+        main.querySelector(`.theme-card[data-id="${CSS.escape(saved.id)}"]`)?.focus();
+        notify(saved.id === state.settings.websiteTheme ? 'Theme updated.' : 'Theme saved. Select it to apply it.');
+        return;
+      }
       if (payload.kind === 'eyes') {
         eyeEditor.dialog.close();
         render();
@@ -1130,15 +1231,15 @@ document.addEventListener('submit', async event => {
         personalityCreation.close();
         render();
       } else showDefinition(payload.kind, saved);
-      if ($('#definition-status'))
-        $('#definition-status').textContent =
-          payload.kind === 'siteThemes'
-            ? 'Theme saved. Select it above to apply it to the website.'
-            : payload.kind === 'atmospheres'
-              ? 'Atmosphere saved. Choose it in a zone to use it.'
-              : ['items', 'themes'].includes(payload.kind)
-                ? 'Definition saved. Gameplay effects and rewards remain planned.'
-                : 'Saved to the local configuration files. Future spawns use this definition.';
+      setFormStatus(
+        $('#definition-status'),
+        payload.kind === 'atmospheres'
+          ? 'Atmosphere saved. Choose it in a zone to use it.'
+          : ['items', 'themes'].includes(payload.kind)
+            ? 'Definition saved. Gameplay effects and rewards remain planned.'
+            : 'Saved to the local configuration files. Future spawns use this definition.',
+        'success'
+      );
       notify('Your new possibilities are saved.');
     } else if (form.id === 'zone-form') {
       const draft = readZoneForm(form);
@@ -1164,8 +1265,7 @@ document.addEventListener('submit', async event => {
       notify('Saved successfully.');
     }
   } catch (error) {
-    if (form.id === 'zone-form' && $('#zone-status')) $('#zone-status').textContent = error.message;
-    if (form.id === 'definition-form' && $('#definition-status')) $('#definition-status').textContent = error.message;
+    setFormStatus(form.querySelector('.form-status'), error.message, 'error');
     notify(error.message, true);
   } finally {
     busy = false;
@@ -1177,7 +1277,7 @@ document.addEventListener('input', event => {
   if (event.target.id === 'horse-grid-size') {
     const count = Number(event.target.value);
     if ([3, 4, 5, 6].includes(count)) {
-      stableGridColumns = count;
+      saveStableLayout({ ...stableLayout, columns: count });
       $('#horse-grid-value').textContent = count;
       event.target.closest('.stable-grid-slider').style.setProperty('--grid-position', `${((count - 3) / 3) * 100}%`);
       event.target.setAttribute('aria-valuetext', `${count} horses per row`);
@@ -1206,7 +1306,7 @@ document.addEventListener('input', event => {
   if (event.target.id === 'definition-search') {
     const query = event.target.value.trim().toLowerCase();
     let matches = 0;
-    for (const item of main.querySelectorAll('.definition-list-item')) {
+    for (const item of main.querySelectorAll('.definition-list-item,.theme-option')) {
       item.hidden = !item.dataset.search.includes(query);
       if (!item.hidden) matches++;
     }
@@ -1302,8 +1402,7 @@ document.addEventListener('reset', event => {
     updateFormState(event.target);
     if (event.target.id === 'keeper-form') updateAvatarPreview();
   }, 0);
-  if (['settings-form', 'economy-form'].includes(event.target.id))
-    event.target.querySelector('[role=status]').textContent = '';
+  setFormStatus(event.target.querySelector('.form-status'), '');
   if (event.target.id === 'zone-form') {
     event.preventDefault();
     showZoneDraft(locationsFor(catalog, state).find(l => l.id === event.target.dataset.id) || newZoneDraft());
@@ -1315,6 +1414,10 @@ document.addEventListener('reset', event => {
   }
 });
 $('.scrim').addEventListener('click', closeMenu);
+document.addEventListener('click', event => {
+  const swatch = event.target.closest('[data-horse-swatch]');
+  if (swatch) openHorseColorPicker(swatch);
+});
 document.addEventListener('keydown', event => {
   keepTraitArrowOnLine(event);
   if (
@@ -1333,12 +1436,11 @@ document.addEventListener('keydown', event => {
     tabs[next]?.click();
     return;
   }
-  if (
-    event.key === 'Tab' &&
-    document.body.classList.contains('nav-open') &&
-    (matchMedia('(max-width: 900px)').matches || document.body.classList.contains('foraging-nav-collapsed'))
-  ) {
-    const focusable = [...$('#sidebar').querySelectorAll('a, summary')].filter(el => el.getClientRects().length);
+  if (document.querySelector('dialog[open]')) return;
+  if (event.key === 'Tab' && document.body.classList.contains('nav-open') && $('.workspace').inert) {
+    const focusable = [...$('#sidebar').querySelectorAll('a, button, summary')].filter(
+      el => el.getClientRects().length
+    );
     const first = focusable[0],
       last = focusable.at(-1);
     if (event.shiftKey && document.activeElement === first) {
@@ -1370,9 +1472,15 @@ matchMedia('(max-width: 900px)').addEventListener('change', syncResponsiveMenu);
 window.addEventListener('resize', syncResponsiveMenu);
 window.addEventListener('hashchange', navigate);
 try {
-  ({ state, catalog, defaults, appVersion } = await request('/api/state'));
+  ({ state, catalog, defaults, appVersion, stableLayout } = await request('/api/state'));
   await navigate({ initializeNavigation: true });
   syncResponsiveMenu();
+  if (state.horseColorNoticePending) {
+    notify('Horse colors matched to the closest presets. A backup was saved.');
+    void request('/api/action', { type: 'acknowledge-horse-colors' }).catch(() =>
+      notify('Could not dismiss the color update notice. It will appear again next time.', true)
+    );
+  }
 } catch (error) {
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
   main.innerHTML = `<section class="panel"><h1>The sanctuary couldn’t open</h1><p>${e(error.message)}</p><p>Check that the local server is running, then reload this page. Existing save files have been preserved.</p><button class="button primary" id="retry-load">Try again</button></section>`;

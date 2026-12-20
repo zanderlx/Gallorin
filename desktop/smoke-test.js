@@ -53,7 +53,7 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
   if (!menuTest) throw new Error('Menu audio controls failed');
   await main.webContents.executeJavaScript("document.querySelector('#play').click()");
   for (let attempt = 0; attempt < 100; attempt++) {
-    if (await main.webContents.executeJavaScript("Boolean(document.querySelector('.brand'))")) break;
+    if (await main.webContents.executeJavaScript("Boolean(document.querySelector('#game-menu'))")) break;
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   if (!(await audioWindow.webContents.executeJavaScript('window.musicTransport.snapshot().playing')))
@@ -178,7 +178,7 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
   main.webContents.sendInputEvent({ type: 'mouseMove', x: 2, y: 2 });
   await new Promise(resolve => setTimeout(resolve, 100));
   await main.webContents.executeJavaScript(
-    "(async()=>{\n const table=document.querySelector('[data-playlist=\"wilds/aetherion\"] table');\n if(table.querySelector('th[aria-sort=\"ascending\"],th[aria-sort=\"descending\"]'))throw Error('A column was sorted before a header click');\n if(table.querySelectorAll('.music-sort-indicator:not([hidden])').length!==0)throw Error('Sorting arrows were visible before a header click');\n const title=table.querySelector('[data-music-sort=\"title\"] button');title.click();\n const label=title.children[0].getBoundingClientRect(),arrow=title.children[1].getBoundingClientRect();\n if(arrow.left-label.right>10)throw Error('Sort arrow is not next to the label');\n title.click();title.click();\n if(table.querySelectorAll('.music-sort-indicator:not([hidden])').length!==0)throw Error('No-sort state did not hide arrows');\n const numbers=[...table.querySelectorAll('.music-row-number')].map(n=>Number(n.textContent));\n if(numbers.some((n,i)=>i&&n<numbers[i-1]))throw Error('No-sort did not restore row-number order');\n const delay=async()=>{const deadline=performance.now()+4000;while(document.querySelector('[data-music-group][data-disclosure-animating], [data-playlist][data-disclosure-animating]')){if(performance.now()>deadline)throw Error('Music disclosure animation did not settle');await new Promise(r=>setTimeout(r,30));}},global=document.querySelector('[data-music-toggle-all]');\n const folder=document.querySelector('[data-music-group=\"stable\"]'),playlists=[...folder.querySelectorAll('[data-playlist]')];\n playlists[0].open=false;\n global.click();await delay();\n if([...document.querySelectorAll('[data-music-group]')].some(d=>!d.open)||global.textContent!=='Hide All')throw Error('Global Show All failed');\n if(playlists[0].open)throw Error('Global Show All unexpectedly changed playlist state');\n const other=document.querySelector('[data-music-group=\"town\"]'),otherState=[...other.querySelectorAll('[data-playlist]')].map(d=>d.open).join();\n const local=folder.querySelector('[data-music-toggle-folder]');local.click();await delay();\n if(playlists.some(d=>!d.open)||local.textContent!=='Hide All')throw Error('Folder Show All failed');\n if([...other.querySelectorAll('[data-playlist]')].map(d=>d.open).join()!==otherState)throw Error('Scoped button changed another folder');\n local.click();await delay();if(playlists.some(d=>d.open)||!folder.open)throw Error('Folder Hide All changed the folder itself or missed playlists');\n global.click();await delay();\n if([...document.querySelectorAll('[data-music-group]')].some(d=>d.open)||global.textContent!=='Show All')throw Error('Global Hide All failed');\n global.click();await delay();return true;\n})()"
+    "(async()=>{\n const table=document.querySelector('[data-playlist=\"wilds/aetherion\"] table');\n if(table.querySelector('th[aria-sort=\"ascending\"],th[aria-sort=\"descending\"]'))throw Error('A column was sorted before a header click');\n if(table.querySelectorAll('.music-sort-indicator:not([hidden])').length!==0)throw Error('Sorting arrows were visible before a header click');\n const title=table.querySelector('[data-music-sort=\"title\"] button');title.click();\n const label=title.children[0].getBoundingClientRect(),arrow=title.children[1].getBoundingClientRect();\n if(arrow.left-label.right>10)throw Error('Sort arrow is not next to the label');\n title.click();title.click();\n if(table.querySelectorAll('.music-sort-indicator:not([hidden])').length!==0)throw Error('No-sort state did not hide arrows');\n const numbers=[...table.querySelectorAll('.music-row-number')].map(n=>Number(n.textContent));\n if(numbers.some((n,i)=>i&&n<numbers[i-1]))throw Error('No-sort did not restore row-number order');\n const delay=async()=>{const deadline=performance.now()+4000;while(document.querySelector('[data-music-group][data-disclosure-animating], [data-playlist][data-disclosure-animating]')){if(performance.now()>deadline)throw Error('Music disclosure animation did not settle');await new Promise(r=>setTimeout(r,30));}},global=document.querySelector('[data-music-toggle-all]');\n const folder=document.querySelector('[data-music-group=\"stable\"]'),playlists=[...folder.querySelectorAll('[data-playlist]')];\n playlists[0].open=false;\n global.click();await delay();\n if([...document.querySelectorAll('[data-music-group]')].some(d=>!d.open)||global.getAttribute('aria-label')!=='Collapse groups')throw Error('Global Show All failed');\n if(playlists[0].open)throw Error('Global Show All unexpectedly changed playlist state');\n const other=document.querySelector('[data-music-group=\"town\"]'),otherState=[...other.querySelectorAll('[data-playlist]')].map(d=>d.open).join();\n const local=folder.querySelector('[data-music-toggle-folder]');local.click();await delay();\n if(playlists.some(d=>!d.open)||local.getAttribute('aria-label')!=='Collapse playlists in Stables')throw Error('Folder Show All failed');\n if([...other.querySelectorAll('[data-playlist]')].map(d=>d.open).join()!==otherState)throw Error('Scoped button changed another folder');\n local.click();await delay();if(playlists.some(d=>d.open)||!folder.open)throw Error('Folder Hide All changed the folder itself or missed playlists');\n global.click();await delay();\n if([...document.querySelectorAll('[data-music-group]')].some(d=>d.open)||global.getAttribute('aria-label')!=='Expand groups')throw Error('Global Hide All failed');\n global.click();await delay();return true;\n})()"
   );
   await main.webContents.executeJavaScript(
     "(async()=>{\n const table=document.querySelector('[data-playlist=\"wilds/aetherion\"] table');\n const saved=JSON.stringify((await (await fetch('/api/music')).json()).assignments);\n const playing=JSON.stringify((await window.gallorinMusic.state()).playlist);\n table.querySelector('[data-music-sort=\"duration\"] button').click();\n if(table.querySelector('[aria-sort=\"ascending\"]')?.dataset.musicSort!=='duration')throw Error('Duration ascending indicator failed');\n const lengths=[...table.querySelectorAll('tbody tr .music-duration')].map(td=>{const p=td.textContent.split(':').map(Number);return p[0]*60+p[1];});\n if(lengths[0]>lengths[1])throw Error('Duration ascending order failed');\n if(table.querySelector('tbody [data-playlist-remove]').dataset.index!=='1')throw Error('Sorting changed deletion targets');\n table.querySelector('[data-music-sort=\"duration\"] button').click();\n if(table.querySelector('[aria-sort=\"descending\"]')?.dataset.musicSort!=='duration')throw Error('Duration descending indicator failed');\n table.querySelector('[data-music-sort=\"number\"] button').click();\n const library=document.querySelector('.music-library-table');library.querySelector('[data-music-sort=\"title\"] button').click();\n const names=[...library.querySelectorAll('tbody tr strong')].map(el=>el.textContent);\n if(names.some((name,i)=>i&&names[i-1].localeCompare(name,undefined,{numeric:true,sensitivity:'base'})>0))throw Error('All Songs title sort failed');\n if(saved!==JSON.stringify((await (await fetch('/api/music')).json()).assignments)||playing!==JSON.stringify((await window.gallorinMusic.state()).playlist))throw Error('Column sorting changed playlist playback or saved data');\n return true;\n})()"
@@ -224,7 +224,7 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
     })()`);
   await main.loadURL(origin);
   for (let attempt = 0; attempt < 100; attempt++) {
-    if (await main.webContents.executeJavaScript("Boolean(document.querySelector('.brand'))")) break;
+    if (await main.webContents.executeJavaScript("Boolean(document.querySelector('#game-menu'))")) break;
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   const stored = JSON.parse(await readFile(join(data, 'player/save.json'), 'utf8'));
@@ -234,7 +234,7 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
   );
   if (
     (await main.webContents.executeJavaScript(
-      "document.querySelector('.sidebar-foot').textContent.replace(/\\s/g,'')"
+      "document.querySelector('.sidebar-version').textContent.replace(/\\s/g,'')"
     )) !== footerCaption.replace(/\s/g, '')
   )
     throw new Error('Sidebar version label differs from package version');
@@ -260,15 +260,13 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
   await new Promise(resolve => setTimeout(resolve, 100));
   if (await main.webContents.executeJavaScript("document.querySelector('#changelog-dialog').open"))
     throw new Error('Escape did not close sidebar changelog');
-  // Let the gameplay reveal finish before checking the rendered branding.
-  await new Promise(resolve => setTimeout(resolve, 1800));
-  if (
-    !(await main.webContents.executeJavaScript(
-      "document.querySelector('.brand-logo')?.getAttribute('viewBox')==='0 0 200 200'"
-    ))
-  )
-    throw new Error('Sidebar logo failed');
-  main.webContents.send('desktop-pause');
+  main.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+  main.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+  await new Promise(resolve => setTimeout(resolve, 150));
+  if (await main.webContents.executeJavaScript("Boolean(document.querySelector('#desktop-pause[open]'))"))
+    throw new Error('Escape opened the game menu');
+  const openGameMenu = () => main.webContents.executeJavaScript("document.querySelector('#game-menu').click()");
+  await openGameMenu();
   for (let attempt = 0; attempt < 50; attempt++) {
     if (await main.webContents.executeJavaScript("Boolean(document.querySelector('#desktop-pause .pause-logo'))"))
       break;
@@ -284,8 +282,12 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
     join(process.env.AETHERION_TEST_DATA, 'pause-smoke.png'),
     (await main.webContents.capturePage()).toPNG()
   );
-  main.webContents.send('desktop-pause');
-  main.webContents.send('desktop-pause');
+  main.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+  main.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  if (await main.webContents.executeJavaScript("document.querySelector('#desktop-pause').open"))
+    throw new Error('Escape did not dismiss the game menu');
+  await openGameMenu();
   await new Promise(resolve => setTimeout(resolve, 100));
   await main.webContents.executeJavaScript(
     "(async()=>{\n [...document.querySelectorAll('#desktop-pause button')].find(b=>b.textContent==='Settings').click();\n for(let i=0;i<80&&!document.querySelector('#desktop-audio')?.open;i++)await new Promise(r=>setTimeout(r,25));\n const modal=document.querySelector('#desktop-audio');\n if(!modal?.open||modal.querySelector('h2').textContent!=='Audio Settings'||modal.querySelectorAll('input[type=range]').length!==3||modal.querySelector('input[type=checkbox]'))throw Error('Game audio dialog failed');\n const slider=modal.querySelector('[data-audio-pref=\"soundEffectsVolume\"]');slider.value=27;slider.dispatchEvent(new Event('input',{bubbles:true}));\n await new Promise(r=>setTimeout(r,150));\n if((await window.desktopMenu.audio()).soundEffectsVolume!==27||(await window.gallorinMusic.state()).soundEffectsVolume!==27)throw Error('Sound-effects volume did not persist/apply');\n if(modal.querySelector('datalist')||modal.querySelector('.audio-crossfade-endpoints'))throw Error('Crossfade ticks/endpoints were not removed');const values=[...modal.querySelectorAll('output')];if(values.some(o=>getComputedStyle(o).textAlign!=='left'||Math.abs(o.getBoundingClientRect().left-values[0].getBoundingClientRect().left)>1))throw Error('Audio readouts are not aligned left');const h=modal.querySelector('h2').getBoundingClientRect(),x=modal.querySelector('button').getBoundingClientRect();\n if(Math.abs((h.top+h.bottom-x.top-x.bottom)/2)>3)throw Error('Audio close button is misaligned');\n return true;\n})()"
@@ -296,11 +298,12 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
     (await main.webContents.capturePage()).toPNG()
   );
   await main.webContents.executeJavaScript("document.querySelector('#desktop-audio .audio-settings-close').click()");
-  main.webContents.send('desktop-pause');
+  await main.webContents.executeJavaScript("document.querySelector('#desktop-pause button').click()");
   const result = await main.webContents.executeJavaScript(
-    "(async()=>({title:document.title, brand:!!document.querySelector('.brand'), state:(await (await fetch('/api/state')).json()).appVersion, node:typeof window.require}))()"
+    "(async()=>({title:document.title, gameMenu:!!document.querySelector('#game-menu'), state:(await (await fetch('/api/state')).json()).appVersion, node:typeof window.require}))()"
   );
-  if (!result.brand || result.node !== 'undefined') throw new Error('Desktop renderer failed to initialize securely.');
+  if (!result.gameMenu || result.node !== 'undefined')
+    throw new Error('Desktop renderer failed to initialize securely.');
   await writeFile(join(process.env.AETHERION_TEST_DATA, 'desktop-smoke.json'), JSON.stringify(result));
   await writeFile(
     join(process.env.AETHERION_TEST_DATA, 'desktop-smoke.png'),
@@ -328,10 +331,10 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
   await waitForSong();
   if (
     !(await main.webContents.executeJavaScript(
-      "document.querySelector('.music-manager h1').textContent==='Background Music' && [...document.querySelectorAll('[data-playlist]')].every(d=>!d.open)"
+      "document.querySelector('.music-manager h1').textContent==='Music & Sound Effects' && [...document.querySelectorAll('[data-playlist]')].every(d=>!d.open)"
     ))
   )
-    throw Error('Background Music title or closed playlist defaults failed');
+    throw Error('Music & Sound Effects title or closed playlist defaults failed');
   await main.webContents.executeJavaScript("location.hash='stable/all'");
   await new Promise(resolve => setTimeout(resolve, 200));
   await main.webContents.executeJavaScript("document.querySelector('[data-now-playing-link]').click()");
@@ -374,7 +377,7 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
     body: JSON.stringify({ assignments: { ...menuLibrary.assignments, 'main-menu': menuSong.id }, fadeSeconds: 0 })
   });
   if (!assignMenu.ok) throw Error('Main menu music settings failed');
-  main.webContents.send('desktop-pause');
+  await openGameMenu();
   await new Promise(resolve => setTimeout(resolve, 150));
   await main.webContents.executeJavaScript(
     "[...document.querySelectorAll('#desktop-pause button')].find(button=>button.textContent==='Main Menu').click()"

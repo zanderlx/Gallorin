@@ -1,3 +1,5 @@
+import { horseSwatch } from './horse-color-picker.js';
+import { closestHorseColor } from './horse-colors.js';
 import { createRotationPreview } from './trait-gallery-rotation.js';
 import { html, raw, setHTML, icon } from './ui.js';
 import { originalHorseArtLayers } from './horse-art-original-layers.js';
@@ -29,7 +31,10 @@ const ghoulsteedColors = [
 ];
 function colorsFor(species) {
   return Object.fromEntries(
-    horseColorRegions.map((region, index) => [region, (supplied(species) ? ghoulsteedColors : defaultColors)[index]])
+    horseColorRegions.map((region, index) => [
+      region,
+      closestHorseColor((supplied(species) ? ghoulsteedColors : defaultColors)[index])
+    ])
   );
 }
 // Multiply the source shading by the selected tint. White retains the original SVG colors.
@@ -94,7 +99,7 @@ function initial() {
   return Object.fromEntries(categories.map(category => [category, []]));
 }
 export function traitGalleryPage() {
-  return html`<div class="page-heading stable-heading"><h1>Trait Gallery</h1></div><div class="collection-toolbar trait-gallery-toolbar"><label class="search-field">${raw(icon('search'))}<input type="search" data-gallery-search placeholder="Search species" aria-label="Search species"></label><button class="icon-button sort-direction" type="button" data-gallery-order data-direction="asc" aria-label="Ascending order. Switch to descending" title="Ascending order. Switch to descending">${raw(icon('arrow'))}</button></div><div class="horse-grid trait-gallery-grid" data-gallery-grid></div>`;
+  return html`<div class="page-heading stable-heading"><h1>Trait Gallery</h1></div><div class="collection-toolbar trait-gallery-toolbar"><label class="zone-field search-field">Search species<span class="search-input">${raw(icon('search'))}<input type="search" data-gallery-search placeholder="Search species" aria-label="Search species"></span></label><button class="icon-button sort-direction" type="button" data-gallery-order data-direction="asc" aria-label="Ascending order. Switch to descending" title="Ascending order. Switch to descending">${raw(icon('arrow'))}</button></div><div class="horse-grid trait-gallery-grid" data-gallery-grid></div>`;
 }
 export function bindTraitGallery(root, catalog) {
   const grid = root.querySelector('[data-gallery-grid]');
@@ -107,7 +112,7 @@ export function bindTraitGallery(root, catalog) {
       .sort((a, b) => a.name.localeCompare(b.name) * (descending ? -1 : 1));
     setHTML(
       grid,
-      html`${species.map(s => html`<button class="horse-card trait-gallery-card" type="button" data-gallery-species="${s.id}"><h2>${s.name}</h2>${preview(s, initial(s), colorsFor(s), 'gallery-' + s.id, true)}</button>`)}${species.length ? '' : html`<p>No matching species.</p>`}`
+      html`${species.map(s => html`<button class="horse-card trait-gallery-card" type="button" data-gallery-species="${s.id}"><h2>${s.name}</h2>${preview(s, initial(s), colorsFor(s), 'gallery-' + s.id, true)}</button>`)}${species.length ? '' : html`<p class="grid-empty" role="status">No matching species.</p>`}`
     );
   };
   search.oninput = draw;
@@ -130,7 +135,7 @@ export function bindTraitGallery(root, catalog) {
     dialog.setAttribute('aria-labelledby', 'trait-gallery-title');
     setHTML(
       dialog,
-      html`<div class="dialog-top"><h2 id="trait-gallery-title">${species.name}</h2><button class="icon-button" type="button" data-gallery-close aria-label="Close trait preview">×</button></div><div class="trait-gallery-layout"><div class="trait-gallery-controls">${categories.map(category => html`<div class="trait-gallery-trait"><span>${category}</span><span><button type="button" class="icon-button" data-gallery-cycle="${category}" data-step="-1" aria-label="Previous ${category}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5-8 7 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select data-gallery-trait="${category}" aria-label="${category}">${choices(species, category).map(name => html`<option value="${name}"${raw(hasArtwork(species, category, name) ? '' : ' disabled')}${raw((traits[category][0] || 'None') === name ? ' selected' : '')}>${name}</option>`)}</select><button type="button" class="icon-button" data-gallery-cycle="${category}" data-step="1" aria-label="Next ${category}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 8 7-8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div>`)}</div><div class="trait-gallery-preview"><div class="trait-gallery-zoom" role="group" aria-label="Artwork zoom"><button type="button" class="icon-button" data-zoom-step="-10" aria-label="Zoom out">-</button><input type="range" min="10" max="300" step="10" value="100" data-gallery-zoom aria-label="Artwork zoom percentage"><output data-zoom-value>100%</output><button type="button" class="icon-button" data-zoom-step="10" aria-label="Zoom in">+</button><button type="button" class="text-button" data-zoom-fit>Fit</button><button type="button" class="text-button" data-zoom-reset>Reset</button></div><div class="trait-gallery-rotation"><label><input type="checkbox" data-rotation-enabled> Temporary 3D test</label><span data-rotation-options hidden><span>Left-drag to rotate · Right-drag to move</span><button type="button" class="text-button" data-rotation-auto aria-pressed="false">Rotate</button><button type="button" class="text-button" data-rotation-reset>Side view</button></span><small data-rotation-status>Approximate SVG relief · mirrored far side</small></div><div data-gallery-art></div></div><div class="trait-gallery-colors">${horseColorRegions.map(region => html`<label><span>${region}</span><input type="color" value="${palette[region]}" data-gallery-color="${region}" aria-label="${region} color"><input type="text" value="${palette[region].toUpperCase()}" data-gallery-hex="${region}" aria-label="${region} hex" maxlength="7" spellcheck="false"></label>`)}</div></div>`
+      html`<div class="dialog-top"><h2 id="trait-gallery-title">${species.name}</h2><button class="icon-button" type="button" data-gallery-close aria-label="Close trait preview">×</button></div><div class="trait-gallery-layout"><div class="trait-gallery-controls">${categories.map(category => html`<div class="trait-gallery-trait"><span>${category}</span><span><button type="button" class="icon-button" data-gallery-cycle="${category}" data-step="-1" aria-label="Previous ${category}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5-8 7 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select data-gallery-trait="${category}" aria-label="${category}">${choices(species, category).map(name => html`<option value="${name}"${raw(hasArtwork(species, category, name) ? '' : ' disabled')}${raw((traits[category][0] || 'None') === name ? ' selected' : '')}>${name}</option>`)}</select><button type="button" class="icon-button" data-gallery-cycle="${category}" data-step="1" aria-label="Next ${category}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 8 7-8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div>`)}</div><div class="trait-gallery-preview"><div class="trait-gallery-zoom" role="group" aria-label="Artwork zoom"><button type="button" class="icon-button" data-zoom-step="-10" aria-label="Zoom out">-</button><input type="range" min="10" max="300" step="10" value="100" data-gallery-zoom aria-label="Artwork zoom percentage"><output data-zoom-value>100%</output><button type="button" class="icon-button" data-zoom-step="10" aria-label="Zoom in">+</button><button type="button" class="text-button" data-zoom-fit>Fit</button><button type="button" class="text-button" data-zoom-reset>Reset</button></div><div class="trait-gallery-rotation"><label><input type="checkbox" data-rotation-enabled> Temporary 3D test</label><span data-rotation-options hidden><span>Left-drag to rotate · Right-drag to move</span><button type="button" class="text-button" data-rotation-auto aria-pressed="false">Rotate</button><button type="button" class="text-button" data-rotation-reset>Side view</button></span><small data-rotation-status>Approximate SVG relief · mirrored far side</small></div><div data-gallery-art></div></div><div class="trait-gallery-colors">${horseColorRegions.map(region => html`<label><span>${region}</span>${horseSwatch(region, palette[region], html`data-gallery-color="${region}"`)}</label>`)}</div></div>`
     );
     let zoom = 100;
     let frame;
@@ -261,19 +266,9 @@ export function bindTraitGallery(root, catalog) {
     dialog.oninput = event => {
       const input = event.target;
       if (input.matches('[data-gallery-zoom]')) return setZoom(Number(input.value));
-      const region = input.dataset.galleryColor || input.dataset.galleryHex;
+      const region = input.dataset.galleryColor;
       if (!region) return;
-      if (input.dataset.galleryHex) input.value = input.value.toUpperCase();
-      const value = input.value.startsWith('#') ? input.value : '#' + input.value;
-      const valid = /^#[\da-f]{6}$/i.test(value);
-      input.setCustomValidity(valid ? '' : 'Enter a six-digit hex color.');
-      input.setAttribute('aria-invalid', String(!valid));
-      if (!valid) return;
-      palette[region] = value;
-      for (const peer of dialog.querySelectorAll('[data-gallery-color],[data-gallery-hex]')) {
-        if (peer !== input && (peer.dataset.galleryColor || peer.dataset.galleryHex) === region)
-          peer.value = peer.dataset.galleryHex ? value.toUpperCase() : value.toLowerCase();
-      }
+      palette[region] = input.value;
       update(true);
     };
     dialog.addEventListener(

@@ -369,7 +369,15 @@ async function checkHorseDragging(win, action, ids, directory) {
     select.value = 'name';
     select.dispatchEvent(new Event('change', { bubbles: true }));
     if (direction.hidden || direction.disabled) throw Error('Name sort needs an active direction control');
-    const names = () => [...document.querySelectorAll('.horse-card-open')].map(button => button.textContent);
+    const trail = [...document.querySelectorAll('[data-music-group]')].find(
+      folder => folder.querySelector('h2').textContent === 'Trail'
+    );
+    if (!trail || !document.querySelector('[data-music-group=favorites] .horse-card-open'))
+      throw Error('Name sort lost Trail or Favorites');
+    const names = () =>
+      [...document.querySelectorAll('[data-music-group="' + trail.dataset.musicGroup + '"] .horse-card-open')].map(
+        button => button.textContent
+      );
     if (names().join(',') !== 'Ash,Moss,Willow') throw Error('Name ascending order failed');
     direction.click();
     if (names().join(',') !== 'Willow,Moss,Ash') throw Error('Name descending order failed');

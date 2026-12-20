@@ -4,7 +4,7 @@ import { rarityNames, raritySettings, defaultRaritySettings } from './rarity-set
 
 export function raritiesManagerPage(catalog) {
   const { colors, glow } = raritySettings(catalog);
-  return `<div class="definitions-header"><h1 class="manager-heading">Rarity Manager</h1></div><form id="rarity-settings-form"><div class="rarity-settings-grid">${Object.entries(
+  return `<div class="definitions-header"><h1 class="manager-heading">Rarities</h1></div><form id="rarity-settings-form"><div class="rarity-settings-grid">${Object.entries(
     rarityNames
   )
     .map(

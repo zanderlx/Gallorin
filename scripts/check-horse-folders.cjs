@@ -55,7 +55,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
       if (await run(fn)) return;
       await new Promise(resolve => setTimeout(resolve, 30));
     }
-    throw Error('Timed out: ' + fn.toString());
+    throw Error('Timed out: ' + fn.toString() + ' ' + (await run(() => document.body.innerText.slice(-400))));
   };
   await win.loadURL(origin + '/#stable/all');
   await wait(() => !!document.querySelector('#horse-sort'));
@@ -73,6 +73,15 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     )
       throw Error('Only Favorites should start expanded');
   });
+  if (process.argv.includes('--layout-only')) {
+    await require('./check-stable-layout.cjs')({ win, run, wait, directory, origin });
+    win.destroy();
+    await backend.closeGameServer();
+    clearTimeout(deadline);
+    console.log('My Horses layout and filter checks passed. ' + directory);
+    app.exit(0);
+    return;
+  }
   if (process.argv.includes('--disclosures-only')) {
     for (const motion of ['no-preference', 'reduce']) {
       win.webContents.debugger.attach('1.3');

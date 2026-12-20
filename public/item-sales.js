@@ -1,4 +1,4 @@
-export const defaultItemSalePrices = { common: 1, rare: 5, epic: 15 };
+export const defaultItemSalePrices = { common: 5, rare: 15, epic: 25 };
 export function itemSalePrices(settings = {}) {
   if (
     settings.itemSalePrices != null &&
@@ -18,4 +18,15 @@ export function foodSalePrice(item, settings = {}) {
   const price = itemSalePrices(settings)[item.rarity || 'common'];
   if (price === undefined) throw new Error('This food rarity has no sale price.');
   return price;
+}
+
+const categoryBasePrices = { gear: 5, potions: 8, materials: 2, equipment: 15, pets: 25 };
+const rarityMultipliers = { common: 1, uncommon: 2, rare: 5, epic: 15, legendary: 40, cosmic: 100 };
+
+export function inventorySalePrice(item, settings = {}) {
+  const rarity = item.rarity || 'common';
+  if (item.type === 'food' && Object.hasOwn(defaultItemSalePrices, rarity)) return foodSalePrice(item, settings);
+  const base = item.type === 'food' ? 1 : categoryBasePrices[item.type];
+  if (!Number.isSafeInteger(base)) throw new Error('This inventory category has no sale price.');
+  return base * (Object.hasOwn(rarityMultipliers, rarity) ? rarityMultipliers[rarity] : 1);
 }

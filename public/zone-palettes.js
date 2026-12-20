@@ -1,3 +1,4 @@
+import { horseColorName } from './horse-colors.js';
 import { html, raw, icon, setHTML } from './ui.js';
 import { regions } from './definitions.js';
 import { isCosmicPalette } from './cosmic-types.js';
@@ -12,7 +13,7 @@ const cards = (entries, selected, showType) =>
       html`<label class="zone-palette-card"><span class="zone-palette-card-title"><input type="checkbox" data-zone-palette-choice="${p.id}" aria-label="Include ${p.name}" ${selected.includes(p.name) ? html`checked` : ''}><strong>${p.name}</strong></span><span class="palette-card-swatches" aria-label="${p.name} colors">${regions.map(
         region => {
           const color = /^#[0-9a-f]{6}$/i.test(p.colors?.[region]) ? p.colors[region].toUpperCase() : null;
-          return html`<span data-tooltip="${region} - ${color || 'Not set'}" title="${region} - ${color || 'Not set'}" style="background:${color || 'transparent'}"></span>`;
+          return html`<span data-tooltip="${region} - ${color ? horseColorName(color) : 'Not set'}" title="${region} - ${color ? horseColorName(color) : 'Not set'}" style="background:${color || 'transparent'}"></span>`;
         }
       )}</span>${showType ? html`<span class="zone-palette-meta">${p.group || 'Custom'}</span>` : ''}</label>`
   );

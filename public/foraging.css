@@ -24,6 +24,9 @@
   touch-action: none;
   user-select: none;
 }
+.foraging-tiles {
+  overflow: hidden;
+}
 .foraging-tiles,
 .foraging-path {
   position: absolute;
@@ -78,8 +81,21 @@
 }
 .foraging-timer-fill {
   height: 100%;
-  transform-origin: bottom;
-  background: #41cd71;
+  border-radius: 2px;
+  background-color: #41cd71;
+  background-image:
+    linear-gradient(90deg, #160e2477, transparent 25%, #fff4 47%, transparent 75%, #160e2488),
+    radial-gradient(circle at 33% 22%, #fff 0.5px, #fff6 1px, transparent 2.5px),
+    radial-gradient(circle at 68% 63%, #fffd 0.6px, transparent 1.8px),
+    repeating-radial-gradient(ellipse 155% 30px at -20% 0, transparent 30%, #fff3 47%, #24132b33 56%, transparent 76%);
+  background-size:
+    auto,
+    100% 37px,
+    100% 53px,
+    100% 61px;
+  box-shadow:
+    inset 0 1px 2px #fffa,
+    inset 0 -2px 3px #160e2455;
   transition: background-color 150ms linear;
 }
 .foraging-dashboard {
@@ -216,6 +232,30 @@
 .foraging-dialog[hidden] {
   display: none;
 }
+/* The rules can extend past the illustrated grid without resizing the tiles. */
+.foraging-board:has(.foraging-dialog:not([hidden])) {
+  overflow: visible;
+  touch-action: auto;
+}
+.foraging-scene:has(.foraging-board .foraging-dialog:not([hidden])) > h1 {
+  visibility: hidden;
+}
+.foraging-board .foraging-dialog:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(440px, 100vw - 40px);
+  max-height: calc(100dvh - var(--music-player-height, 0px) - 120px);
+  padding: 20px;
+  gap: 12px;
+  border-radius: var(--radius-dialog);
+  font-size: 15px;
+}
+.foraging-board [data-foraging-dialog-body] {
+  overflow: auto;
+}
+.foraging-board .foraging-dialog-actions {
+  margin-top: 0;
+}
 .foraging-dialog h2 {
   text-align: center;
   margin-top: 0;
@@ -230,6 +270,9 @@
 }
 .foraging-dialog li strong {
   color: var(--gold);
+}
+.foraging-dialog button[hidden] {
+  display: none;
 }
 .foraging-dialog button {
   display: block;
@@ -252,9 +295,21 @@
   visibility: hidden;
 }
 
-.harvest-emoji {
+.harvest-art {
   display: inline-block;
+  width: 1em;
+  height: 1em;
+  object-fit: contain;
   vertical-align: middle;
+}
+.foraging-tile .harvest-art {
+  width: 85%;
+  height: 85%;
+  pointer-events: none;
+}
+.inventory-item-icon .harvest-art {
+  width: 88%;
+  height: 88%;
 }
 .foraging-rewards {
   display: flex;
@@ -340,7 +395,8 @@
   min-height: 0;
   border: 0;
   border-radius: 3px;
-  background: transparent;
+  padding: clamp(2px, 0.45cqw, 5px);
+  background: #301b10;
 }
 .foraging-dashboard {
   position: absolute;
@@ -353,7 +409,7 @@
   position: relative;
   aspect-ratio: 1.25;
   padding: 0;
-  background: url('/assets/foraging-bucket.svg') center / contain no-repeat;
+  background: url('/assets/harvest/barrel.webp') center / contain no-repeat;
   border: 0;
   border-radius: 0;
   font-size: clamp(8px, 1.5cqw, 13px);
@@ -368,7 +424,7 @@
 }
 .foraging-dashboard strong {
   position: absolute;
-  top: 41%;
+  top: 53%;
   width: 100%;
   font-size: clamp(12px, 2.8cqw, 23px);
   color: #fff0cb;
@@ -393,32 +449,32 @@
     top: 67px;
   }
 }
-/* When the centered artwork reaches the sidebar, use the existing menu drawer. */
-.foraging-nav-collapsed #sidebar {
+/* Centered views use the existing menu drawer when space is tight. */
+:is(.foraging-nav-collapsed, .music-nav-collapsed) #sidebar {
   width: 280px;
   transform: translateX(-100%);
   transition: transform 0.25s ease;
   z-index: 30;
 }
-.foraging-nav-collapsed .workspace {
+:is(.foraging-nav-collapsed, .music-nav-collapsed) .workspace {
   margin-left: 0;
   --page-sidebar-space: 0px;
 }
-.foraging-nav-collapsed .mobile-menu {
+:is(.foraging-nav-collapsed, .music-nav-collapsed) .mobile-menu {
   display: inline-grid;
   margin-left: -10px;
 }
-.foraging-nav-collapsed.nav-open #sidebar {
+:is(.foraging-nav-collapsed, .music-nav-collapsed).nav-open #sidebar {
   transform: translateX(0);
 }
-.foraging-nav-collapsed.nav-open .scrim {
+:is(.foraging-nav-collapsed, .music-nav-collapsed).nav-open .scrim {
   display: block;
   position: fixed;
   inset: 0;
   background: #0009;
   z-index: 25;
 }
-.foraging-nav-collapsed.nav-open {
+:is(.foraging-nav-collapsed, .music-nav-collapsed).nav-open {
   overflow: hidden;
 }
 
@@ -559,6 +615,38 @@
   }
 }
 
+.foraging-dialog.is-away {
+  position: sticky;
+  top: 75px;
+  left: auto;
+  transform: none;
+  z-index: 9;
+  width: 100%;
+  max-height: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 24px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+  font-size: 14px;
+}
+.foraging-dialog.is-away h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.foraging-dialog.is-away .foraging-dialog-actions {
+  flex-shrink: 0;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .foraging-dialog.is-away {
+    top: 67px;
+  }
+}
 .foraging-dialog-actions {
   display: flex;
   justify-content: center;

@@ -401,3 +401,30 @@ test('settings pages retain playback even with legacy page or section assignment
   assert.ok(valid.includes('dev/settings'));
   assert.ok(valid.includes('user-interface'));
 });
+
+test('adding songs merges ordered batches atomically without affecting other assignments', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'gallorin-add-songs-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const store = new MusicLibrary(dir);
+  const tracks = Array.from({ length: 501 }, (_, i) => ({ id: 'song-' + i, name: 'Song ' + i, kind: 'music' }));
+  const ids = tracks.map(t => t.id);
+  const contexts = ['default', 'stable'];
+  await store.write({
+    tracks: [...tracks, { id: 'cue', kind: 'effect', name: 'Cue' }],
+    assignments: { stable: [ids[0]], 'effect/button-click': ['cue'] },
+    fadeSeconds: 2
+  });
+  await store.addSongs('default', [ids[2], ids[1], ids[2]], contexts);
+  await Promise.all([
+    store.addSongs('stable', ids.slice(0, 110), contexts),
+    store.addSongs('stable', ids.slice(110, 125), contexts)
+  ]);
+  const before = await store.read();
+  assert.deepEqual(before.assignments.default, ['menu', ids[2], ids[1]]);
+  assert.deepEqual(before.assignments.stable, ids.slice(0, 125));
+  assert.deepEqual(before.assignments['effect/button-click'], ['cue']);
+  for (const bad of [[], null, ['missing'], [ids[127], 'cue'], ids])
+    await assert.rejects(store.addSongs('stable', bad, contexts));
+  await assert.rejects(store.addSongs('unknown', [ids[0]], contexts));
+  assert.deepEqual(await store.read(), before);
+});

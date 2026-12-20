@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { replaceDurable } from './src/durable-file.js';
 import { GameStore } from './src/store.js';
 import { listenLocal } from './src/local-server.js';
 
@@ -15,6 +16,27 @@ const { version: appVersion } = JSON.parse(await readFile(resolve(root, 'package
 const catalog = JSON.parse(await readFile(resolve(root, 'data/definitions/catalog.json'), 'utf8'));
 const defaults = JSON.parse(await readFile(resolve(root, 'data/defaults/settings.json'), 'utf8'));
 const store = await new GameStore(process.env.HORSE_DATA_DIR || resolve(root, 'data'), catalog, defaults).init();
+const layoutPath = resolve(process.env.HORSE_DATA_DIR || resolve(root, 'data'), 'player', 'stable-layout.json');
+function stableLayout(input) {
+  const ids = new Set(['favorites', 'unfiled', ...(store.snapshot().horseFolders || []).map(folder => folder.id)]);
+  const panels = Object.fromEntries(
+    Object.entries(input?.panels ?? {}).filter(
+      ([key, value]) => /^(?:(?:wilds|horses|palettes)(?:Drawer)?|edit|create)$/.test(key) && typeof value === 'boolean'
+    )
+  );
+  return {
+    ...(Object.keys(panels).length ? { panels } : {}),
+    columns: [3, 4, 5, 6].includes(input?.columns) ? input.columns : 5,
+    open: Array.isArray(input?.open) ? [...new Set(input.open.filter(id => ids.has(id)))] : ['favorites']
+  };
+}
+let layout = stableLayout(null);
+try {
+  layout = stableLayout(JSON.parse(await readFile(layoutPath, 'utf8')));
+} catch (error) {
+  if (error.code !== 'ENOENT') console.warn('Could not read My Horses layout.', error.message);
+}
+let layoutWrite = Promise.resolve();
 const musicDefaults = JSON.parse(await readFile(resolve(root, 'data/defaults/music.json'), 'utf8'));
 const music = new MusicLibrary(
   process.env.HORSE_DATA_DIR || resolve(root, 'data'),
@@ -79,11 +101,13 @@ const server = createServer(async (req, res) => {
         }
         const bytes = Buffer.concat(chunks);
         const input = JSON.parse(bytes.toString());
-        if (url.pathname === '/api/music/settings') {
+        if (url.pathname === '/api/music/settings' || url.pathname === '/api/music/playlist-add') {
           const contexts = musicContexts([
             ...store.getCatalog().locations,
             ...(store.snapshot().customLocations || [])
           ]).map(item => item.id);
+          if (url.pathname === '/api/music/playlist-add')
+            return send(res, 200, await music.addSongs(input.playlist, input.ids, contexts));
           return send(res, 200, await music.settings(input, contexts));
         }
         if (url.pathname === '/api/music/event-volume')
@@ -109,7 +133,13 @@ const server = createServer(async (req, res) => {
       });
     if (req.method === 'GET' && url.pathname === '/api/state') {
       await store.refreshConfiguration();
-      return send(res, 200, { state: store.snapshot(), catalog: store.getCatalog(), defaults, appVersion });
+      return send(res, 200, {
+        state: store.snapshot(),
+        catalog: store.getCatalog(),
+        defaults,
+        appVersion,
+        stableLayout: layout
+      });
     }
     if (req.method === 'GET' && url.pathname === '/api/changelog')
       return send(res, 200, { changelog: await readFile(resolve(root, 'CHANGELOG.md'), 'utf8') });
@@ -118,7 +148,7 @@ const server = createServer(async (req, res) => {
       res.setHeader('Content-Disposition', 'attachment; filename="gallorin-backup.json"');
       return send(res, 200, { state: store.snapshot(), catalog: store.getCatalog(), defaults });
     }
-    if (req.method === 'POST' && url.pathname === '/api/action') {
+    if (req.method === 'POST' && ['/api/action', '/api/stable-layout'].includes(url.pathname)) {
       if (
         req.headers.origin !== `http://${req.headers.host}` ||
         !req.headers['content-type']?.startsWith('application/json')
@@ -131,6 +161,14 @@ const server = createServer(async (req, res) => {
           send(res, 413, { error: 'Request too large.' });
           return req.destroy();
         }
+      }
+      if (url.pathname === '/api/stable-layout') {
+        const next = stableLayout(JSON.parse(body));
+        const write = layoutWrite.then(() => replaceDurable(layoutPath, JSON.stringify(next)));
+        layoutWrite = write.catch(() => {});
+        await write;
+        layout = next;
+        return send(res, 200, next);
       }
       const { type, payload } = JSON.parse(body);
       if (type === 'preview-horse-updates') return send(res, 200, await store.previewHorseUpdates(payload));

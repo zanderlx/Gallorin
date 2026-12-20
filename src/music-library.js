@@ -1,8 +1,13 @@
 // @ts-check
 import { limits, formatLimit } from '../public/limits.js';
-import { soundEffectGroups, isSoundEffect } from '../public/music-effects.js';
+import { volumeEvents, soundEffectGroups, isSoundEffect } from '../public/music-effects.js';
 import { durationOfFile } from './music-duration.js';
-import { assignmentTracks, formatMusicName, normalizePlaylistSelections } from '../public/music-context.js';
+import {
+  playlistSongs,
+  assignmentTracks,
+  formatMusicName,
+  normalizePlaylistSelections
+} from '../public/music-context.js';
 import { mkdir, readFile, unlink, open, stat, copyFile, rename } from 'node:fs/promises';
 import { replaceDurable, writeDurable } from './durable-file.js';
 import { join } from 'node:path';
@@ -265,6 +270,21 @@ export class MusicLibrary {
       }
     });
   }
+  async addSongs(playlist, ids, contexts) {
+    return this.edit(async () => {
+      if (!contexts.includes(playlist) || playlist.startsWith('effect/') || !Array.isArray(ids) || !ids.length)
+        throw Error('Choose a playlist and at least one song.');
+      const library = await this.read();
+      const songs = new Set(library.tracks.filter(track => !isSoundEffect(track)).map(track => track.id));
+      songs.add('menu');
+      if (ids.some(id => !songs.has(id))) throw Error('Choose existing songs from the music library.');
+      const merged = [...new Set([...playlistSongs(library, playlist), ...ids])];
+      if (merged.length > limits.playlistSongs) throw Error(`Playlists hold up to ${limits.playlistSongs} songs.`);
+      library.assignments[playlist] = merged;
+      await this.write(library);
+      return this.read();
+    });
+  }
   async settings(input, contexts) {
     return this.edit(async () => {
       const library = await this.read();
@@ -285,7 +305,7 @@ export class MusicLibrary {
         if (
           ![...contexts, ...soundEffectGroups.flatMap(group => group.items.map(item => item.id))].includes(context) ||
           (!Array.isArray(value) && typeof value !== 'string') ||
-          ids.length > 500 ||
+          ids.length > limits.playlistSongs ||
           ids.some(id => typeof id !== 'string' || (id !== 'menu' && !library.tracks.some(t => t.id === id)))
         )
           throw Error('Choose an existing song and location.');
@@ -411,11 +431,17 @@ export class MusicLibrary {
   async eventVolume(event, value) {
     return this.edit(async () => {
       const library = await this.read();
+      const events = volumeEvents(event);
       if (
-        !soundEffectGroups.flatMap(group => group.items).some(item => item.id === event) ||
-        !assignmentTracks(library.assignments[event]).some(id =>
-          library.tracks.some(track => track.id === id && isSoundEffect(track))
-        )
+        !soundEffectGroups
+          .flatMap(group => group.items)
+          .some(
+            item =>
+              events.includes(item.id) &&
+              assignmentTracks(library.assignments[item.id]).some(id =>
+                library.tracks.some(track => track.id === id && isSoundEffect(track))
+              )
+          )
       )
         throw Error('Choose an assigned sound event.');
       if (!Number.isFinite(value) || value < 0 || value > 100)

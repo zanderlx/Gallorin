@@ -6,6 +6,7 @@ const { pathToFileURL } = require('node:url');
 const directory = mkdtempSync(join(tmpdir(), 'gallorin-rarity-controls-'));
 mkdirSync(join(directory, 'browser'));
 app.setPath('userData', join(directory, 'browser'));
+app.commandLine.appendSwitch('mute-audio');
 app.disableHardwareAcceleration();
 app
   .whenReady()
@@ -29,6 +30,7 @@ app
       height: 900,
       webPreferences: { sandbox: true, contextIsolation: true }
     });
+    win.webContents.setAudioMuted(true);
     await win.loadFile(join(directory, 'index.html'));
     await win.webContents.executeJavaScript('window.rarityNames=' + JSON.stringify(rarityNames));
     const result = await win.webContents.executeJavaScript(
@@ -55,10 +57,7 @@ async function verifyRarityControls(sync, read) {
       field = name => form.elements.namedItem(name);
     form.addEventListener('input', () => sync(form));
     form.addEventListener('reset', () => setTimeout(() => sync(form), 0));
-    if (
-      document.querySelector('h1').textContent !== 'Rarity Manager' ||
-      document.querySelector('.rarity-settings-note')
-    )
+    if (document.querySelector('h1').textContent !== 'Rarities' || document.querySelector('.rarity-settings-note'))
       throw Error('Manager heading or intro incorrect');
     for (const label of document.querySelectorAll('.color-control>span:first-child'))
       if (getComputedStyle(label).display !== 'none') throw Error('Color caption is still visible');

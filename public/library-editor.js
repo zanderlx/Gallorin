@@ -1,10 +1,10 @@
+import { horseSwatch } from './horse-color-picker.js';
 import { mutationTypes } from './mutations-manager.js';
 import { registryKinds } from './spawn-config.js';
 import { personalitiesManagerPage } from './personalities-manager.js';
 import { speciesManagerPage } from './species-manager.js';
-import { escapeHTML as e, heading, icon } from './ui.js';
+import { escapeHTML as e, heading, icon, html, raw } from './ui.js';
 import { definitionKinds, draftDefinition, regions, themeTokens } from './definitions.js';
-import { colorsForMode } from './theme-modes.js';
 
 export const editorRoutes = {
   species: 'species',
@@ -50,42 +50,80 @@ const editorGuidance = {
   ],
   themes: [
     'Organize item styles and optional event associations.',
-    'These themes label items and future rewards. Website colors are managed in Appearance & Themes.'
+    'These themes label items and future rewards. App colors are managed in Appearance & Themes.'
   ],
   atmospheres: [
     'Customize zone tints and encounter headings.',
     'Choose the saved atmosphere in a zone editor to apply its appearance and encounter heading.'
-  ],
-  siteThemes: ['', 'Save your color variants, then select the theme above to apply it throughout the website.']
+  ]
 };
 export function colorControl(key, value = '#D6B4DF', label = key) {
   const valid = /^#[\da-f]{6}$/i.test(value) ? value : '#D6B4DF';
   return `<div class="color-control"><span>${e(label)}</span><span class="color-inputs"><input type="color" data-color-picker="${e(key)}" value="${valid}" aria-label="${e(label)} color picker"><input name="color:${e(key)}" data-color-hex="${e(key)}" value="${e(value)}" pattern="#[0-9a-fA-F]{6}" maxlength="7" spellcheck="false" required aria-label="${e(label)} hex value"></span></div>`;
 }
 export function themePicker(catalog, state) {
-  const mode = state.settings.websiteThemeMode || 'dark';
-  return `<section class="theme-picker"><div class="theme-mode-switch" aria-label="Website color mode"><button class="button secondary" data-action="theme-mode" data-mode="dark" aria-pressed="${mode === 'dark'}">☾ Dark · default</button><button class="button secondary" data-action="theme-mode" data-mode="light" aria-pressed="${mode === 'light'}">☀ Light</button></div><div class="theme-grid">${catalog.siteThemes
-    .map(theme => {
-      const colors = colorsForMode(theme, theme.id === 'default' ? 'dark' : mode);
-      return `<button type="button" class="theme-card" data-action="apply-theme" data-id="${e(theme.id)}" aria-pressed="${(state.settings.websiteTheme || 'default') === theme.id}"><span class="theme-swatches">${['bg', 'sidebar', 'panel', 'burgundy', 'gold'].map(k => `<span style="background:${colors[k]}"></span>`).join('')}</span><strong>${e(theme.name)}</strong><small>${e(theme.description)}</small><span class="theme-current-label"${(state.settings.websiteTheme || 'default') === theme.id ? '' : ' aria-hidden="true"'}>✓ Current Theme</span></button>`;
-    })
-    .join('')}</div></section>`;
+  const active = state.settings.websiteTheme || 'default';
+  return String(html`<section class="theme-picker">
+    <div class="page-heading"><div><h1>Appearance &amp; Themes</h1><p>Select a theme to apply it throughout the app.</p></div>
+    <button type="button" class="button primary" data-action="new-definition" data-kind="siteThemes">${raw(icon('spark'))} Create theme</button></div>
+    <label class="zone-field">Search themes<input id="definition-search" type="search" placeholder="Search by name or color…"></label>
+    <div class="theme-grid">${catalog.siteThemes.map(
+      theme => html`<article class="theme-option" data-search="${(theme.name + ' ' + theme.description).toLowerCase()}">
+      <button type="button" class="theme-card" data-action="apply-theme" data-id="${theme.id}" aria-pressed="${active === theme.id}">
+      <span class="theme-swatches" aria-hidden="true">${['bg', 'sidebar', 'panel', 'burgundy', 'gold'].map(k => html`<span style="background:${theme.colors[k]}"></span>`)}</span>
+      <strong>${theme.name}</strong><small>${theme.description}</small>
+      <span class="theme-current-label">${active === theme.id ? '✓ Current Theme' : 'Apply theme'}</span></button>
+      <div class="theme-actions">
+       ${theme.id === 'default' ? '' : html`<button class="text-button" data-action="edit-definition" data-kind="siteThemes" data-id="${theme.id}" aria-label="Edit ${theme.name}">Edit</button>`}
+       <button class="text-button" data-action="duplicate-definition" data-kind="siteThemes" data-id="${theme.id}" aria-label="Duplicate ${theme.name}">Duplicate</button>
+      </div></article>`
+    )}</div>
+      <p id="definition-no-results" role="status" hidden>No matching themes.</p></section>`);
 }
+
+function appearancePage(catalog, state, draft) {
+  if (!draft || draft.id === 'default') return themePicker(catalog, state);
+  const labels = {
+    bg: 'Page background',
+    panel: 'Panels',
+    'panel-deep': 'Secondary surfaces',
+    sidebar: 'Sidebar',
+    border: 'Borders',
+    gold: 'Accent text',
+    'gold-soft': 'Secondary accent',
+    text: 'Main text',
+    muted: 'Secondary text',
+    burgundy: 'Primary buttons',
+    green: 'Success color'
+  };
+  return String(html`<div class="page-heading"><h1>${draft.id ? 'Edit theme' : 'Create theme'}</h1></div>
+  <form id="definition-form" class="panel theme-editor" data-kind="siteThemes" data-id="${draft.id || ''}">
+  <fieldset class="definition-fields">
+  ${raw(textField('Theme name', 'name', draft.name, true))}
+  <label class="zone-field">Description (optional)<textarea name="description" maxlength="4000" rows="2" placeholder="Describe the colors…">${draft.description}</textarea></label>
+  <div class="color-editor-grid">${themeTokens.map(key => raw(colorControl(key, draft.colors[key], labels[key])))}</div>
+  </fieldset>
+  <p id="definition-status" class="form-status" role="status"></p>
+  <div class="form-actions"><button type="submit" class="button primary">Save theme</button>
+  <button type="button" class="button secondary" data-action="close-theme">Cancel</button>
+  ${draft.id ? html`<button class="text-button" type="button" data-action="delete-definition" data-kind="siteThemes" data-id="${draft.id}">Delete theme</button>` : ''}</div></form>`);
+}
+
 export function libraryEditorPage(kind, catalog, state, draft) {
+  if (kind === 'siteThemes') return appearancePage(catalog, state, draft);
   if (kind === 'species') return speciesManagerPage(catalog, state, draft);
   if (kind === 'personalities') return personalitiesManagerPage(catalog, draft);
   const showEditor = kind !== 'personalities' || !!draft;
   draft ||= draftDefinition(kind);
   const current = draft.id ? catalog[kind].find(d => d.id === draft.id) : null;
-  const readOnly = kind === 'siteThemes' && draft.id === 'default';
   const kindName = definitionKinds[kind];
   const primary = registryKinds.includes(kind);
   const managers = {
-    species: 'Species Manager',
-    palettes: 'Palettes Manager',
-    eyes: 'Eye Color Manager',
-    mutations: 'Mutations Manager',
-    personalities: 'Personalities Manager'
+    species: 'Species',
+    palettes: 'Palettes',
+    eyes: 'Eye Colors',
+    mutations: 'Mutations',
+    personalities: 'Personalities'
   };
   let fields = '';
   if (kind === 'palettes')
@@ -97,7 +135,7 @@ export function libraryEditorPage(kind, catalog, state, draft) {
       .map(group => `<option value="${e(group)}" ${group === draft.group ? 'selected' : ''}>${e(group)}</option>`)
       .join('')}</select></label>
     <label class="zone-field palette-variance-field">Color Variance Override (%)<input type="number" name="variationPercent" min="0" max="100" step="1" required value="${draft.variationPercent ?? catalog.spawning?.paletteVariationPercent ?? 25}" data-default-variance="${catalog.spawning?.paletteVariationPercent ?? 25}" title="Use the default value to follow the main Color Variation setting"><small>0=disabled, max 100 · Default: ${catalog.spawning?.paletteVariationPercent ?? 25}</small></label>
-    <div class="color-editor-grid">${regions.map(r => colorControl(r, draft.colors?.[r] || '#D6B4DF')).join('')}</div>
+    <div class="color-editor-grid">${regions.map(r => html`<div class="color-control"><span>${r}</span><span class="color-inputs">${horseSwatch(r, draft.colors?.[r] || '#D6B4DF', html`name="color:${r}" data-palette-region="${r}"`)}</span></div>`).join('')}</div>
     ${checkbox('Global (available to all species)', 'global', draft.global ?? !draft.speciesIds?.length)}
     <fieldset class="zone-pool palette-species-links"><legend>Species Linked</legend>${catalog.species.map(sp => `<label class="zone-choice"><input type="checkbox" name="speciesIds" value="${e(sp.id)}" ${(draft.speciesIds || []).includes(sp.id) ? 'checked' : ''}><span>${e(sp.name)}</span></label>`).join('')}</fieldset>
     <input type="hidden" name="assetSkins" value="${e((draft.assetSkins || []).join('\n'))}">`;
@@ -158,20 +196,16 @@ export function libraryEditorPage(kind, catalog, state, draft) {
       textField('Encounter heading', 'encounterTitle', draft.encounterTitle, true) +
       colorControl('tint', draft.tint, 'Woodland tint') +
       '<p class="preview-note">A new atmosphere becomes available in the zone editor immediately.</p>';
-  if (kind === 'siteThemes')
-    fields = `<input name="scheme" type="hidden" value="dark">${['dark', 'light'].map(mode => `<fieldset class="zone-pool"><legend>${mode === 'dark' ? 'Dark variant · default' : 'Light variant'}</legend><div class="color-editor-grid">${themeTokens.map(key => colorControl(`${mode}:${key}`, colorsForMode(draft, mode)[key], { bg: 'Page background', panel: 'Panels', 'panel-deep': 'Secondary surfaces', sidebar: 'Sidebar', border: 'Borders', gold: 'Accent text', 'gold-soft': 'Secondary accent', text: 'Main text', muted: 'Secondary text', burgundy: 'Primary buttons', green: 'Success color' }[key])).join('')}</div></fieldset>`).join('')}<p class="preview-note">Save both variants, then choose a theme and mode above. The original theme keeps its original dark appearance.</p>`;
   return `${primary ? '' : heading('', kindName, editorGuidance[kind][0])}
     ${primary ? `<div class="definitions-main"><div class="definitions-header ${kind === 'personalities' ? 'personality-manager-header' : ''}"><h1 class="manager-heading">${managers[kind]}</h1>${kind === 'personalities' ? `<button class="button primary" data-action="new-definition" data-kind="personalities">${icon('spark')} Add New</button>` : ''}</div>` : ''}
-    ${kind === 'siteThemes' ? themePicker(catalog, state) : ''}
-    <div class="library-workbench"><section class="panel library-list-panel">${kind === 'personalities' ? `<label class="zone-field personality-search"><input type="search" id="definition-search" placeholder="Search..." aria-label="Search personalities"></label>` : `<div class="panel-heading"><h2>Your collection of options</h2></div><label class="zone-field">Find an entry<input type="search" id="definition-search" placeholder="Search by name…"></label><button class="button primary" data-action="new-definition" data-kind="${kind}">${icon('spark')} Add new</button>`}<div class="definition-list">${catalog[kind].map(d => `<button class="definition-list-item ${d.id === draft.id ? 'selected' : ''}" data-action="edit-definition" data-kind="${kind}" data-id="${e(d.id)}" data-search="${e(`${d.name} ${d.group || d.type || d.rarity || ''}`.toLowerCase())}"><strong>${e(d.name)}</strong><small>${e(d.group || d.type || d.event || d.rarity || (d.traitsComplete === false ? 'Trait data incomplete' : ''))}</small></button>`).join('')}</div><p id="definition-no-results" hidden>No matching entries.</p></section>
+    <div class="library-workbench"><section class="panel library-list-panel">${kind === 'personalities' ? `<label class="zone-field personality-search">Search personalities<input type="search" id="definition-search" placeholder="Search..." aria-label="Search personalities"></label>` : `<div class="panel-heading"><h2>Your collection of options</h2></div><label class="zone-field">Find an entry<input type="search" id="definition-search" placeholder="Search by name…"></label><button class="button primary" data-action="new-definition" data-kind="${kind}">${icon('spark')} Add new</button>`}<div class="definition-list">${catalog[kind].map(d => `<button class="definition-list-item ${d.id === draft.id ? 'selected' : ''}" data-action="edit-definition" data-kind="${kind}" data-id="${e(d.id)}" data-search="${e(`${d.name} ${d.group || d.type || d.rarity || ''}`.toLowerCase())}"><strong>${e(d.name)}</strong><small>${e(d.group || d.type || d.event || d.rarity || (d.traitsComplete === false ? 'Trait data incomplete' : ''))}</small></button>`).join('')}</div><p id="definition-no-results" hidden>No matching entries.</p></section>
     <form id="definition-form" class="panel" ${showEditor ? '' : 'hidden'} data-kind="${kind}" data-id="${e(draft.id || '')}"><div class="panel-heading"><div><h2>${current ? 'Edit ' + e(current.name) : 'Create a new entry'}</h2><p>${e(editorGuidance[kind][1])}</p></div>${kind === 'personalities' ? `<button type="button" class="icon-button personality-editor-close" data-action="close-personality-editor" aria-label="Close personality editor">${icon('close')}</button>` : ''}</div>
-    ${readOnly ? '<p class="callout">The original theme is always preserved. Duplicate it below to make your own version.</p>' : ''}
-    <fieldset class="definition-fields" ${readOnly ? 'disabled' : ''}>
+    <fieldset class="definition-fields">
     ${textField('Name', 'name', draft.name, true)}
     <label class="zone-field">${kind === 'palettes' ? 'Notes' : kind === 'species' ? 'Description (optional)' : kind === 'eyes' ? 'Description' : 'Description & notes'}<textarea name="description" maxlength="4000" rows="4" placeholder="Add appearance, behavior, lore, or other details…">${e(draft.description || '')}</textarea></label>
     ${['species', 'palettes', 'eyes', 'personalities'].includes(kind) ? `<input type="hidden" name="systemId" value="${e(draft.systemId || '')}">` : primary && kind !== 'mutations' ? textField('System ID', 'systemId', draft.systemId) : ''}${fields}</fieldset>
     <p id="definition-status" class="form-status" role="status"></p>
-    <div class="form-actions">${!readOnly ? '<button class="button primary" type="submit">Save entry</button><button class="button secondary" type="reset">Cancel changes</button>' : ''}${current && !readOnly ? `<button class="text-button" type="button" data-action="delete-definition" data-kind="${kind}" data-id="${e(current.id)}">Delete Entry</button>` : ''}${current && !['personalities', 'palettes'].includes(kind) ? `<button class="text-button" type="button" data-action="duplicate-definition" data-kind="${kind}" data-id="${e(current.id)}">Duplicate</button>` : ''}</div>
+    <div class="form-actions"><button class="button primary" type="submit">Save entry</button><button class="button secondary" type="reset">Cancel changes</button>${current ? `<button class="text-button" type="button" data-action="delete-definition" data-kind="${kind}" data-id="${e(current.id)}">Delete Entry</button>` : ''}${current && !['personalities', 'palettes'].includes(kind) ? `<button class="text-button" type="button" data-action="duplicate-definition" data-kind="${kind}" data-id="${e(current.id)}">Duplicate</button>` : ''}</div>
     </form></div>${primary ? '</div>' : ''}`;
 }
 export function readDefinitionForm(form) {
@@ -180,16 +214,8 @@ export function readDefinitionForm(form) {
   const values = Object.fromEntries(data);
   const colors = [...data].filter(([key]) => key.startsWith('color:'));
   if (kind === 'eyes') values.colors = colors.map(([, value]) => value);
-  if (kind === 'palettes') values.colors = Object.fromEntries(colors.map(([key, value]) => [key.slice(6), value]));
-  if (kind === 'siteThemes') {
-    for (const mode of ['dark', 'light'])
-      values[`${mode}Colors`] = Object.fromEntries(
-        colors
-          .filter(([key]) => key.startsWith(`color:${mode}:`))
-          .map(([key, value]) => [key.slice(`color:${mode}:`.length), value])
-      );
-    values.colors = values.darkColors;
-  }
+  if (kind === 'palettes' || kind === 'siteThemes')
+    values.colors = Object.fromEntries(colors.map(([key, value]) => [key.slice(6), value]));
   const lines = key =>
     String(values[key] || '')
       .split(/\r?\n/)
@@ -240,11 +266,7 @@ export function applyWebsiteTheme(catalog, state) {
   const selected =
     catalog.siteThemes.find(t => t.id === state.settings.websiteTheme) ||
     catalog.siteThemes.find(t => t.id === 'default');
-  const mode = selected.id === 'default' ? 'dark' : state.settings.websiteThemeMode || 'dark';
-  const colors = colorsForMode(selected, mode);
   document.documentElement.dataset.theme = selected.id;
-  document.documentElement.dataset.themeMode = mode;
-  document.documentElement.style.colorScheme = mode;
-  for (const key of themeTokens) document.documentElement.style.setProperty(`--${key}`, colors[key]);
+  for (const key of themeTokens) document.documentElement.style.setProperty(`--${key}`, selected.colors[key]);
   document.documentElement.style.setProperty('--button-text', '#FFFFFF');
 }

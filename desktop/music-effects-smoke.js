@@ -47,6 +47,7 @@ async function exerciseEffects() {
   const data = await (await fetch('/api/music/media/' + twinkle.id)).arrayBuffer(),
     transfer = new DataTransfer();
   transfer.items.add(new File([data], 'Smoke Effect.mp3', { type: 'audio/mpeg' }));
+  document.querySelector('[data-audio-jump=effect]').click();
   const input = document.querySelector('[data-music-import=effect]');
   input.files = transfer.files;
   input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -67,6 +68,7 @@ async function exerciseEffects() {
     .querySelector('[data-song-edit-name]')
     .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   await until(() => !document.querySelector('[data-song-edit-name]'));
+  document.querySelector('[data-audio-jump=events]').click();
   const events = document.querySelector('[data-library-kind=events]');
   const row = events.querySelector('tr[data-sound-event="effect/cosmic-spawn"]');
   if (!row || events.querySelector('[data-music-import]')) throw Error('Event table or import placement is incorrect');
@@ -89,6 +91,7 @@ async function exerciseEffects() {
     assigned.assignments['effect/cosmic-spawn'][0] !== effect.id
   )
     throw Error('Event edit did not replace its sound effect');
+  document.querySelector('[data-audio-jump=effect]').click();
   const stateBefore = await window.gallorinMusic.state();
   document.querySelector('[data-library-kind=effect] [data-preview-song="' + effect.id + '"]').click();
   await until(async () => (await window.gallorinMusic.state()).activeEffectIds.includes(effect.id));
