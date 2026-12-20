@@ -31,21 +31,34 @@ export function payForTaming(state, method) {
   for (const item of option.payment) takeItem(state, item.id, item.type, item.count);
 }
 
-export function buyItem(state, id) {
+export function checkout(state, items) {
+  if (!Array.isArray(items) || !items.length || items.length > storeItems.length)
+    throw new Error('Choose items for your basket.');
+  const seen = new Set();
+  for (const entry of items) {
+    if (!Number.isSafeInteger(entry?.count) || entry.count < 1 || seen.has(entry.id))
+      throw new Error('Choose valid basket quantities.');
+    seen.add(entry.id);
+    buyItem(state, entry.id, entry.count);
+  }
+}
+
+export function buyItem(state, id, count = 1) {
   const item = storeItems.find(entry => entry.id === id);
   if (!item) throw new Error('Choose an item from the General Store.');
-  if (state.gold < item.price) throw new Error('You don’t have enough gold.');
-  addItem(state, { ...item, name: id === 'lasso' ? 'Lassos' : item.name, count: 1 });
-  state.gold -= item.price;
+  const total = item.price * count;
+  if (!Number.isSafeInteger(total) || state.gold < total) throw new Error('You don’t have enough gold.');
+  addItem(state, { ...item, name: id === 'lasso' ? 'Lassos' : item.name, count });
+  state.gold -= total;
   state.transactions.push({
     id: randomUUID(),
     type: 'Item purchased',
     itemType: item.type,
     itemId: id,
     itemName: item.name,
-    count: 1,
+    count,
     unitPrice: item.price,
-    amount: -item.price,
+    amount: -total,
     at: new Date().toISOString()
   });
 }

@@ -21,7 +21,7 @@ import { syncZoneSelectionButtons, setZoneSelection, zoneAllSelected } from './z
 import { activitySettings } from './foraging-engine.js';
 import { activitiesSettingsPage } from './activities-settings.js';
 import { bindInventory } from './inventory.js';
-import { generalStorePage } from './general-store.js';
+import { generalStorePage, bindStore } from './general-store.js';
 import { gardenPage, bindGarden } from './garden.js';
 import { bindEconomy } from './economy-settings.js';
 import { foragingPage, bindForaging } from './foraging.js';
@@ -367,6 +367,7 @@ function render() {
     main.innerHTML = pageContent(route);
   }
   if (route.startsWith('inventory/')) pageCleanup = bindInventory(main, route, state, { action, render, notify });
+  if (route === 'town/store') bindStore(main, state, { action, render, notify });
   if (route === 'town/garden') pageCleanup = bindGarden(main, state, render);
   if (route === 'dev/economy') pageCleanup = bindEconomy(main, state, { action, render, notify });
   if (route === 'stable/all' || route === 'dev/colors' || main.querySelector('.encounters'))
@@ -1031,11 +1032,6 @@ document.addEventListener('click', async event => {
         : [...main.querySelectorAll('[data-plot]')].find(plot => plot.dataset.plot === id);
       (target || main).focus({ preventScroll: true });
       notify(planted ? 'Apple tree planted.' : 'Apples added to Inventory.');
-    } else if (intent === 'buy-item') {
-      await action(intent, { id });
-      render();
-      main.querySelector(`[data-action="buy-item"][data-id="${id}"]`)?.focus({ preventScroll: true });
-      notify('Purchase added to Inventory.');
     } else if (intent === 'apply-theme') {
       await action('website-theme', { id });
       render();

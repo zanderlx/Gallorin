@@ -132,6 +132,34 @@ test('Garden grows offline, persists each tree and credits each harvest only onc
   assert.equal(appleTrees(loaded.state).length, 2);
 });
 
+test('Checkout rejects invalid lines atomically and calculates prices on the server', async t => {
+  const { store, reopen } = await fixture(t);
+  await store.action('current-gold', { gold: 200 });
+  const first = { id: 'lasso', count: 2, price: 0 };
+  const before = store.snapshot();
+  for (const line of [
+    first,
+    { id: 'unknown', count: 1 },
+    { id: 'hose', count: 1 },
+    { id: 'soap', count: -1 },
+    { id: 'soap', count: 1.1 },
+    null
+  ]) {
+    await assert.rejects(store.action('checkout', { items: [first, line] }));
+    assert.deepEqual(store.snapshot(), before);
+  }
+  await store.action('checkout', { items: [first, { id: 'soap', count: 4 }] });
+  const saved = await reopen();
+  assert.equal(saved.state.gold, 0);
+  assert.deepEqual(
+    saved.state.inventory.map(i => i.count),
+    [7, 4]
+  );
+  assert.deepEqual(
+    saved.state.transactions.slice(-2).map(t => t.amount),
+    [-180, -20]
+  );
+});
 test('General Store sells one item at its listed price and persists purchases', async t => {
   const { store, reopen } = await fixture(t);
   await store.action('delete-item', { id: 'lasso', itemType: 'gear', count: 5 });
@@ -146,7 +174,7 @@ test('General Store sells one item at its listed price and persists purchases', 
     hose: 30,
     soap: 5
   };
-  assert.equal((generalStorePage(store.state).match(/disabled/g) || []).length, 9);
+  assert.equal((generalStorePage(store.state).match(/data-product=/g) || []).length, 9);
   await store.action('current-gold', { gold: 485 });
   for (const [id, price] of Object.entries(prices)) {
     const before = store.state.gold;

@@ -482,10 +482,6 @@ nav summary .icon,
 .inventory-price {
   color: var(--gold);
 }
-.store-buy {
-  grid-column: 1 / -1;
-  align-self: end;
-}
 .inventory-item-actions {
   grid-column: 1/-1;
   align-self: end;

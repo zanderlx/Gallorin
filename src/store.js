@@ -1,5 +1,5 @@
 import { plantAppleTree, harvestAppleTree } from './garden.js';
-import { addItem, buyItem, payForTaming } from './inventory.js';
+import { addItem, buyItem, checkout, payForTaming } from './inventory.js';
 import { migrateHorseColors } from '../public/horse-colors.js';
 import { forageRewards, HARVESTS } from '../public/harvest-rewards.js';
 import { copyHorseOverrideField, horseOverrideValue } from '../public/horse-override-markers.js';
@@ -556,6 +556,8 @@ export class GameStore {
         plantAppleTree(next, payload.plot);
       } else if (type === 'harvest-apple-tree' || type === 'harvest-all') {
         harvestAppleTree(next, payload.id, type === 'harvest-all');
+      } else if (type === 'checkout') {
+        checkout(next, payload.items);
       } else if (type === 'buy-item') {
         buyItem(next, payload.id);
       } else if (type === 'item-sale-settings') {

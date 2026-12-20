@@ -61,16 +61,25 @@ const deadline = setTimeout(() => app.exit(1), 90000);
     return result.state;
   };
   await go('town/store');
-  assert.equal(await run(() => document.querySelectorAll('.store-buy:disabled').length), 9);
+  await click('[data-product="lasso"]');
+  assert.ok(await run(() => document.querySelector('.shop-dialog [type="submit"]').disabled));
+  await click('[data-dismiss]');
+  await click('[data-counter="sell"]');
+  assert.ok(await run(() => !!document.querySelector('.shop-empty')));
   await post('save-profile', { name: 'Keeper', about: 'i<3horses', avatarSeed: 11 });
   await post('current-gold', { gold: 300 });
   await win.loadURL(origin + '/?test=town#town/store');
-  await waitFor(() => !!document.querySelector('.store-buy:enabled'));
-  await run(() => document.querySelector('.store-buy').focus());
-  await click('.store-buy');
-  await waitFor(() => document.querySelector('.inventory-item-count')?.textContent === '6 owned');
-  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '210');
-  await click('[data-id="apple-tree-seed"]');
+  await waitFor(() => !!document.querySelector('[data-product]'));
+  for (const id of ['lasso', 'apple-tree-seed', 'brush']) {
+    await click('[data-product="' + id + '"]');
+    await click('.shop-dialog [type="submit"]');
+  }
+  await click('[data-basket]');
+  await click('[data-remove="brush"]');
+  await shot('basket');
+  await click('.shop-dialog [type="submit"]');
+  await waitFor(() => document.querySelector('.gold-balance strong').textContent === '160');
+  assert.ok(await run(() => document.querySelector('[data-product="lasso"]').textContent.includes('6 owned')));
   await go('town/garden');
   await click('[data-plot=""]');
   await click('[data-action="plant-apple-tree"]');
@@ -90,25 +99,27 @@ const deadline = setTimeout(() => app.exit(1), 90000);
       const key = theme + width;
       await go('town/store');
       assert.equal(await run(() => document.documentElement.dataset.theme), theme);
-      assert.equal(await run(() => document.querySelectorAll('.store-buy').length), 9);
+      assert.equal(await run(() => document.querySelectorAll('[data-product]').length), 9);
       assert.ok(
         await run(
           () =>
             document.documentElement.scrollWidth === innerWidth &&
-            [...document.querySelectorAll('.inventory-card')].every(c => c.scrollWidth <= c.clientWidth)
+            [...document.querySelectorAll('[data-product]')].every(b => b.scrollWidth <= b.clientWidth + 1)
         )
       );
       await shot(key);
-      await run(() => document.querySelector('[data-id="soap"].store-buy').scrollIntoView({ block: 'center' }));
+      await run(() => document.querySelector('[data-product="berry-bush-seed"]').scrollIntoView({ block: 'center' }));
       await pause(200);
       assert.ok(
         await run(
           () =>
-            document.querySelector('[data-id="soap"].store-buy').getBoundingClientRect().bottom <=
+            document.querySelector('[data-product="berry-bush-seed"]').getBoundingClientRect().bottom <=
             document.querySelector('.music-player').getBoundingClientRect().top
         )
       );
-      await shot(key + 'end');
+      await click('[data-product="berry-bush-seed"]');
+      await shot(key + 'detail');
+      await click('[data-dismiss]');
       await go('dev/settings');
       await waitFor(() => !!document.querySelector('[name="appleTamingEnabled"]'));
       await run(() => document.querySelector('[name="appleTamingEnabled"]').scrollIntoView({ block: 'center' }));
@@ -191,6 +202,17 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   await go('wilds/aetherion');
   await click('.horse-card-open');
   await waitFor(() => !!document.querySelector('[data-method="free"]'));
+  await click('[data-action="close-profile"]');
+  await post('forage', { food: 'apple', count: 40 });
+  await win.loadURL(origin + '/?test=sales#town/store');
+  await waitFor(() => !!document.querySelector('[data-counter="sell"]'));
+  await click('[data-counter="sell"]');
+  await click('[data-product="apple"]');
+  await click('[data-max]');
+  await click('.shop-dialog [type="submit"]');
+  await waitFor(
+    () => !document.querySelector('[data-product="apple"]') && !document.querySelector('.shop-dialog').open
+  );
   clearTimeout(deadline);
   app.exit(0);
 })().catch(err => {
