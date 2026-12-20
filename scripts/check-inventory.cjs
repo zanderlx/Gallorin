@@ -21,7 +21,9 @@ const deadline = setTimeout(() => app.exit(1), 45000);
   const defaults = JSON.parse(await readFile(resolve(__dirname, '../data/defaults/settings.json'), 'utf8'));
   const store = await new GameStore(process.env.HORSE_DATA_DIR, catalog, defaults).init();
   let roll = 0;
-  await store.persist(withInventorySamples(store.snapshot(), () => (roll += 0.15)));
+  const sample = withInventorySamples(store.snapshot(), () => (roll += 0.15));
+  if (process.argv.includes('--rosewater')) sample.settings.websiteTheme = 'pastel-rose';
+  await store.persist(sample);
   await app.whenReady();
   const backend = await load('server.js');
   const origin = await backend.serverReady;
@@ -42,6 +44,46 @@ const deadline = setTimeout(() => app.exit(1), 45000);
   };
   await win.loadURL(origin + '/#inventory/all');
   await wait(() => document.querySelectorAll('.inventory-card').length === 6);
+  const capture = async name => {
+    await new Promise(resolve => setTimeout(resolve, 350));
+    assert.ok(
+      await run(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          [...document.querySelectorAll('.inventory-card')].every(card => card.scrollWidth <= card.clientWidth)
+      )
+    );
+    await writeFile(join(directory, name + '.png'), (await win.webContents.capturePage()).toPNG());
+  };
+  if (process.argv.includes('--rosewater'))
+    assert.equal(await run(() => document.documentElement.dataset.theme), 'pastel-rose');
+  for (const [width, height] of [
+    [1440, 960],
+    [1024, 768],
+    [800, 640]
+  ]) {
+    win.setSize(width, height);
+    await capture('inventory-' + width);
+  }
+  await run(() => document.querySelector('.inventory-card:last-child [data-inventory-operation]').focus());
+  await capture('last-action');
+  await run(() => {
+    document.querySelector('.inventory-card h2').textContent = 'Golden Mountain Wildflowers'.repeat(3);
+    document.querySelector('#inventory-search').focus();
+  });
+  await capture('long-name');
+  await run(() => document.querySelector('.inventory-card:last-child [data-inventory-operation]').focus());
+  await new Promise(resolve => setTimeout(resolve, 350));
+  assert.ok(await run(() => document.activeElement.getBoundingClientRect().bottom <= innerHeight - 100));
+  await run(() => {
+    const search = document.querySelector('#inventory-search');
+    search.focus();
+    search.value = 'nothing here';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('[data-clear-filters]').click();
+  });
+  assert.ok(await run(() => document.activeElement.id === 'inventory-search'));
+  win.setSize(1280, 900);
   const names = () => [...document.querySelectorAll('.inventory-card h2')].map(el => el.textContent);
   assert.deepEqual(await run(names), ['Apples', 'Berries', 'Carrots', 'Flowers', 'Lassos', 'Peaches']);
   await run(() => {
@@ -71,11 +113,20 @@ const deadline = setTimeout(() => app.exit(1), 45000);
   assert.deepEqual(await run(counts), [5]);
   await run(() => document.querySelector('[data-inventory-operation="sell"]').click());
   await wait(() => document.querySelector('#inventory-operation').open);
+  await capture('sell');
   assert.match(await run(() => document.querySelector('[data-operation-total]').textContent), /5 gold total/);
   await run(() => document.querySelector('#inventory-operation [type=submit]').click());
   await wait(() => document.querySelector('.inventory-item-count')?.textContent === '×4');
   await run(() => document.querySelector('[data-inventory-operation="delete"]').click());
   await wait(() => document.querySelector('#inventory-operation').open);
+  assert.ok(await run(() => document.activeElement.hasAttribute('data-operation-cancel')));
+  await run(() => {
+    const quantity = document.querySelector('[name=quantity]');
+    quantity.value = '5';
+    quantity.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  assert.ok(await run(() => document.querySelector('#inventory-operation [type=submit]').disabled));
+  await capture('invalid');
   await run(() => document.querySelector('[data-max-quantity]').click());
   await run(() => document.querySelector('#inventory-operation [type=submit]').click());
   await wait(() => !!document.querySelector('.inventory-empty'));
@@ -113,6 +164,7 @@ const deadline = setTimeout(() => app.exit(1), 45000);
   await run(() => document.querySelector('.inventory-tabs a[href="#inventory/pets"]').click());
   await wait(() => !!document.querySelector('.inventory-empty'));
   assert.equal(await run(() => document.querySelector('.inventory-empty').textContent), 'Inventory is empty');
+  await capture('empty');
   win.destroy();
   await backend.closeGameServer();
   clearTimeout(deadline);

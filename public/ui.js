@@ -41,6 +41,11 @@ export const html = (strings, ...values) =>
   new SafeHTML(strings.reduce((out, text, i) => out + text + (i < values.length ? htmlPart(values[i]) : ''), ''));
 export const number = value => Number(value).toLocaleString();
 export const icons = {
+  gear: '<path d="M6 4c-2 4-3 7-3 10a9 8 0 0 0 18 0c0-3-1-6-3-10l-4 1c2 4 3 7 3 9a5 4 0 0 1-10 0c0-2 1-5 3-9Z"/><path d="M5 13h.1M19 13h.1M8 18.5h.1M16 18.5h.1"/>',
+  potions: '<path d="M8 3h8M9 3v6a7 7 0 1 0 6 0V3M5 15q3-2 7 0t7 0M9 6h6"/>',
+  materials: '<path d="m3 10 5-6h8l5 6-9 11ZM3 10h18M12 4l-4 6 4 11 4-11Z"/>',
+  equipment: '<path d="M12 2 3 6v5q0 6 9 11 9-5 9-11V6ZM12 6v11M8 10h8"/>',
+  pets: '<ellipse cx="4" cy="10" rx="2" ry="2.5"/><ellipse cx="9" cy="6" rx="2" ry="3"/><ellipse cx="15" cy="6" rx="2" ry="3"/><ellipse cx="20" cy="10" rx="2" ry="2.5"/><path d="M6 17q6-11 12 0c2 6-4 3-6 3s-8 3-6-3Z"/>',
   keeper: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   palette:
     '<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 1-2.8h2A4 4 0 0 0 21 11a9 9 0 0 0-9-8Z"/><circle cx="7" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/><circle cx="17" cy="11" r="1"/>',
