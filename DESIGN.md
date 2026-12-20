@@ -44,7 +44,7 @@ Reserve larger headings for the Wilds hero. It uses 49px by default, 57px from 1
 ## Layout and depth
 
 - Use `--panel-padding` (25px), `--card-gap` (20px) and `--action-gap` (9px). Use the desktop shell dimensions below. Center Wilds, My Horses, Palettes, Town and activities on the window and music player. Center the other management and inventory pages in the available workspace.
-- **Context panels** — Place the panel toggle between Settings and Profile or beside the palette dialog close button. Keep the main content centered independently. Dock in unused space or open a drawer on narrow pages. Start page panels hidden and palette editor previews visible. Align previews with the editor top or keep the illustration below the header when space is limited.
+- **Context panels** — Place the panel toggle between Settings and Profile or beside the palette dialog close button. Keep the main content centered independently. Center docked page panels between the content and the right window edge. Align their tops with Favorites, the first palette card or the encounters section when space allows. Use a drawer on narrow pages. Start page panels hidden and palette editor previews visible. Align previews with the editor top or keep the illustration below the header when space is limited.
 
 | Window width | Sidebar | Top bar | Side insets |
 | --- | --- | --- | --- |
