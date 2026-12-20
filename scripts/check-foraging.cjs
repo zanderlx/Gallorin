@@ -57,7 +57,17 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     const rect = document.querySelector('.foraging-board').getBoundingClientRect();
     return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
   });
-  await run(() => document.querySelector('[data-foraging-start]').click());
+  await run(() => {
+    const random = Math.random;
+    // Four shuffle calls, then the grid fills down each column. Give row one a ten-food trail.
+    let draw = -4;
+    Math.random = () => (draw++ % 10 === 0 ? 0.99 : random());
+    try {
+      document.querySelector('[data-foraging-start]').click();
+    } finally {
+      Math.random = random;
+    }
+  });
   await wait(() => document.querySelectorAll('.foraging-tile').length === 100);
   const startedBoard = await run(() => {
     const rect = document.querySelector('.foraging-board').getBoundingClientRect();
@@ -85,9 +95,51 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   );
 
   assert.equal(
-    await run(() => document.querySelector('[data-group="Town"]').nextElementSibling.dataset.group),
+    await run(() => document.querySelector('[data-group="Wilds"]').nextElementSibling.dataset.group),
     'Activities'
   );
+  async function escape() {
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+    await new Promise(resolve => setTimeout(resolve, 60));
+  }
+  await escape();
+  assert.equal(await run(() => document.activeElement.textContent), 'Resume');
+  const frozen = await run(() => document.querySelector('.foraging-timer-fill').style.clipPath);
+  await writeFile(join(directory, 'paused.png'), (await win.webContents.capturePage()).toPNG());
+  await new Promise(resolve => setTimeout(resolve, 200));
+  assert.equal(await run(() => document.querySelector('.foraging-timer-fill').style.clipPath), frozen);
+  await escape();
+  assert.equal(await run(() => document.querySelector('.foraging-dialog').hidden), true);
+  for (const theme of ['pastel-rose', 'default']) {
+    await win.webContents.executeJavaScript(`(async () => {
+      const { defaultThemes } = await import('/definitions.js');
+      const { applyWebsiteTheme } = await import('/library-editor.js');
+      applyWebsiteTheme({ siteThemes: defaultThemes }, { settings: { websiteTheme: '${theme}' } });
+    })()`);
+    for (const [width, height] of [
+      [800, 640],
+      [1024, 768],
+      [1440, 960]
+    ]) {
+      win.setContentSize(width, height);
+      await new Promise(resolve => setTimeout(resolve, 350));
+      assert.ok(
+        await run(() => {
+          const outer = document.querySelector('.foraging-timer').getBoundingClientRect();
+          const fill = document.querySelector('.foraging-timer-fill').getBoundingClientRect();
+          return (
+            fill.left > outer.left &&
+            fill.right < outer.right &&
+            fill.top > outer.top &&
+            fill.bottom < outer.bottom &&
+            fill.width > 0
+          );
+        })
+      );
+      await writeFile(join(directory, `${theme}-${width}.png`), (await win.webContents.capturePage()).toPNG());
+    }
+  }
   for (const [width, height] of [
     [1600, 1200],
     [1100, 800],
@@ -120,52 +172,33 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   }
   win.setSize(1280, 1000);
   await new Promise(resolve => setTimeout(resolve, 100));
-  // Find an actual orthogonal three-cell path, then drag it with native input.
-  const trail = await run(() => {
-    const tiles = [...document.querySelectorAll('.foraging-tile')];
-    const adjacent = (a, b) => Math.abs(Math.floor(a / 10) - Math.floor(b / 10)) + Math.abs((a % 10) - (b % 10)) === 1;
-    for (let a = 0; a < 100; a++)
-      for (let b = 0; b < 100; b++)
-        for (let c = 0; c < 100; c++) {
-          if (
-            a !== c &&
-            adjacent(a, b) &&
-            adjacent(b, c) &&
-            tiles[a].dataset.food === tiles[b].dataset.food &&
-            tiles[a].dataset.food === tiles[c].dataset.food
-          ) {
-            return {
-              food: tiles[a].dataset.food,
-              points: [a, b, c].map(index => {
-                const rect = tiles[index].getBoundingClientRect();
-                return { x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2) };
-              })
-            };
-          }
-        }
-    throw Error('Dead board');
-  });
+  const row = await run(() =>
+    [...document.querySelectorAll('.foraging-tile')].slice(0, 10).map(tile => {
+      const rect = tile.getBoundingClientRect();
+      return { x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2) };
+    })
+  );
   const input = async (type, point) => {
     win.webContents.sendInputEvent({ type, ...point, button: 'left', clickCount: 1 });
     await new Promise(resolve => setTimeout(resolve, 40));
   };
-  await input('mouseDown', trail.points[0]);
-  await input('mouseMove', trail.points[1]);
+  await input('mouseDown', row[0]);
+  await input('mouseMove', row[1]);
   assert.equal(await run(() => document.querySelectorAll('.is-selected').length), 2);
-  await input('mouseMove', trail.points[0]);
+  await input('mouseMove', row[0]);
   assert.equal(await run(() => document.querySelectorAll('.is-selected').length), 1);
-  await input('mouseUp', trail.points[0]);
+  await input('mouseUp', row[0]);
   assert.equal(
     await run(() =>
       [...document.querySelectorAll('[data-foraging-count]')].reduce((sum, el) => sum + Number(el.textContent), 0)
     ),
     0
   );
-  await input('mouseDown', trail.points[0]);
-  await input('mouseMove', trail.points[1]);
-  await input('mouseMove', trail.points[2]);
-  await input('mouseUp', trail.points[2]);
-  await wait(() => [...document.querySelectorAll('[data-foraging-count]')].some(el => el.textContent === '3'));
+  await input('mouseDown', row[0]);
+  await input('mouseMove', row[1]);
+  for (const point of row.slice(2)) await input('mouseMove', point);
+  await input('mouseUp', row[9]);
+  await wait(() => [...document.querySelectorAll('[data-foraging-count]')].some(el => el.textContent === '10'));
   await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
   assert.equal(await run(() => document.querySelector('.foraging-bonus')), null);
   await writeFile(join(directory, 'foraging-wide.png'), (await win.webContents.capturePage()).toPNG());
@@ -191,7 +224,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
         0
       )
     ),
-    3
+    1
   );
   assert.equal(
     await run(() => document.querySelector('[data-foraging-dialog-body]').textContent.includes('Your harvest')),
@@ -221,6 +254,14 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   assert.equal(restart.selected, 0);
   assert.equal(restart.animated, 100);
   assert.equal(restart.visible, false);
+  await escape();
+  assert.ok(
+    await run(() => {
+      const animations = document.querySelector('.foraging-tiles').getAnimations({ subtree: true });
+      return animations.length === 100 && animations.every(animation => animation.playState === 'paused');
+    })
+  );
+  await escape();
   await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
   win.setSize(420, 900);
   await new Promise(resolve => setTimeout(resolve, 250));
@@ -237,7 +278,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
         0
       )
     ),
-    3
+    1
   );
   // Exercise failure recovery and keyboard input using an isolated deterministic board.
   await run(async () => {
@@ -275,6 +316,9 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     await input('mouseMove', fixedTrail[2]);
     await input('mouseUp', fixedTrail[2]);
   }
+  await escape();
+  assert.equal(await run(() => document.querySelector('[data-foraging-finish]').disabled), true);
+  await run(() => document.querySelector('[data-foraging-start]').click());
   await pointerCapture();
   await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
   assert.equal(await run(() => window.foragingTest.saved), 0);

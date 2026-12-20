@@ -24,6 +24,9 @@
   touch-action: none;
   user-select: none;
 }
+.foraging-tiles {
+  overflow: hidden;
+}
 .foraging-tiles,
 .foraging-path {
   position: absolute;
@@ -78,8 +81,21 @@
 }
 .foraging-timer-fill {
   height: 100%;
-  transform-origin: bottom;
-  background: #41cd71;
+  border-radius: 2px;
+  background-color: #41cd71;
+  background-image:
+    linear-gradient(90deg, #160e2477, transparent 25%, #fff4 47%, transparent 75%, #160e2488),
+    radial-gradient(circle at 33% 22%, #fff 0.5px, #fff6 1px, transparent 2.5px),
+    radial-gradient(circle at 68% 63%, #fffd 0.6px, transparent 1.8px),
+    repeating-radial-gradient(ellipse 155% 30px at -20% 0, transparent 30%, #fff3 47%, #24132b33 56%, transparent 76%);
+  background-size:
+    auto,
+    100% 37px,
+    100% 53px,
+    100% 61px;
+  box-shadow:
+    inset 0 1px 2px #fffa,
+    inset 0 -2px 3px #160e2455;
   transition: background-color 150ms linear;
 }
 .foraging-dashboard {
@@ -376,7 +392,8 @@
   min-height: 0;
   border: 0;
   border-radius: 3px;
-  background: transparent;
+  padding: clamp(2px, 0.45cqw, 5px);
+  background: #301b10;
 }
 .foraging-dashboard {
   position: absolute;

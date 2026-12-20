@@ -1,3 +1,4 @@
+import { HARVEST_PER_ITEM } from './harvest-rewards.js';
 import { harvestIcon } from './harvest-icons.js';
 import { html, setHTML } from './ui.js';
 import {
@@ -50,6 +51,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
   let frame,
     last = performance.now(),
     disposed = false;
+  let paused = false;
   let animations = [];
   let roundId;
   let counts = Object.fromEntries(FOODS.map(food => [food.id, 0]));
@@ -73,12 +75,13 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
     paintPath();
   }
   function paintTimer() {
-    fill.style.transform = `scaleY(${remaining / settings.totalSeconds})`;
+    fill.style.clipPath = `inset(${100 * (1 - remaining / settings.totalSeconds)}% 0 0)`;
     fill.style.backgroundColor = timerColor(remaining, settings.totalSeconds);
     timer.setAttribute('aria-valuenow', String(Math.ceil(remaining)));
     root.querySelector('.foraging-seconds').textContent = `${Math.ceil(remaining)}s`;
   }
   function advance(now) {
+    if (paused) return;
     if (phase === 'playing' && !settings.noTimer) remaining = Math.max(0, remaining - Math.max(0, now - last) / 1000);
     last = Math.max(last, now);
     paintTimer();
@@ -147,7 +150,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
     }
     phase = 'playing';
     last = performance.now();
-    status.textContent = 'Find a matching trail. Every item you gather is yours to keep.';
+    status.textContent = 'Find a matching trail. Press Esc to pause.';
     paintPath();
   }
   async function capture() {
@@ -184,7 +187,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
     'pointerdown',
     event => {
       advance(performance.now());
-      if (phase !== 'playing' || pointer !== null || event.button !== 0 || !event.isPrimary) return;
+      if (paused || phase !== 'playing' || pointer !== null || event.button !== 0 || !event.isPrimary) return;
       event.preventDefault();
       pointer = event.pointerId;
       boardElement.setPointerCapture(pointer);
@@ -213,6 +216,39 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
   boardElement.addEventListener('pointercancel', clearPath, options);
   boardElement.addEventListener('lostpointercapture', clearPath, options);
   window.addEventListener('blur', clearPath, options);
+  function togglePause() {
+    const now = performance.now();
+    advance(now);
+    if (!['playing', 'intro', 'falling'].includes(phase)) return;
+    paused = !paused;
+    finishButton.disabled = paused;
+    dialog.hidden = !paused;
+    if (paused) {
+      clearPath();
+      animations.forEach(animation => animation.pause());
+      dialog.querySelector('h2').textContent = 'Foraging paused';
+      dialogBody.replaceChildren();
+      startButton.textContent = 'Resume';
+      startButton.focus({ preventScroll: true });
+    } else {
+      last = now;
+      animations.forEach(animation => animation.play());
+    }
+  }
+  document.addEventListener(
+    'keydown',
+    event => {
+      if (
+        event.key !== 'Escape' ||
+        event.repeat ||
+        event.defaultPrevented ||
+        document.querySelector('dialog[open], body.nav-open')
+      )
+        return;
+      togglePause();
+    },
+    options
+  );
   function start() {
     exitButton.hidden = true;
     boardElement.append(dialog);
@@ -238,7 +274,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
     void drop();
   }
   async function finish() {
-    if (!['playing', 'retry'].includes(phase)) return;
+    if (paused || !['playing', 'retry'].includes(phase)) return;
     phase = 'saving';
     clearPath();
     root.querySelector('.foraging').append(dialog);
@@ -258,7 +294,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
       dialog.style.setProperty('--completion-mobile-rows', String(Math.max(1, Math.ceil(rewards.length / 3))));
       setHTML(
         dialogBody,
-        html`<ul class="foraging-rewards" style="--reward-rows:${Math.max(1, Math.ceil(rewards.length / 5))};--reward-mobile-rows:${Math.max(1, Math.ceil(rewards.length / 3))}">${rewards.map(item => html`<li data-rarity="${item.rarity}"><span class="foraging-reward-icon">${harvestIcon(item.id)}</span><span class="foraging-reward-name">${item.name}</span><strong>×${item.count}</strong><small>${item.rarity}</small></li>`)}</ul>${rewards.length ? '' : html`<p>No ingredients collected this round.</p>`}`
+        html`<ul class="foraging-rewards" style="--reward-rows:${Math.max(1, Math.ceil(rewards.length / 5))};--reward-mobile-rows:${Math.max(1, Math.ceil(rewards.length / 3))}">${rewards.map(item => html`<li data-rarity="${item.rarity}"><span class="foraging-reward-icon">${harvestIcon(item.id)}</span><span class="foraging-reward-name">${item.name}</span><strong>×${item.count}</strong><small>${item.rarity}</small></li>`)}</ul>${rewards.length ? '' : html`<p>${Object.values(counts).some(Boolean) ? `Collect ${HARVEST_PER_ITEM} of the same food to earn an item.` : 'No ingredients collected this round.'}</p>`}`
       );
       startButton.textContent = 'Play Again';
       exitButton.hidden = false;
@@ -291,7 +327,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
     paintTimer();
     setHTML(
       dialogBody,
-      html`<ol><li>Hold and drag through 3+ matching foods. No diagonals.</li><li>Release to collect; backtrack to undo a link.</li><li>${settings.noTimer ? 'Choose Finish Foraging when done.' : `${settings.totalSeconds}s per round. Each food adds ${settings.secondsPerItem}s (max ${settings.totalSeconds}s).`}</li></ol>`
+      html`<ol><li>Drag through 3+ matching foods horizontally or vertically. Backtrack to undo.</li><li>Release to collect. Every ${HARVEST_PER_ITEM} of one food earns 1 item.</li><li>${settings.noTimer ? 'Choose Finish Foraging when done.' : `${settings.totalSeconds}s per round. Each food adds ${settings.secondsPerItem}s (max ${settings.totalSeconds}s).`} Esc pauses play.</li></ol>`
     );
     startButton.textContent = 'Start Foraging';
     exitButton.hidden = true;
@@ -308,7 +344,15 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
     options
   );
   showRules();
-  startButton.addEventListener('click', () => (phase === 'retry' ? void finish() : start()), options);
+  startButton.addEventListener(
+    'click',
+    () => {
+      if (paused) togglePause();
+      else if (phase === 'retry') void finish();
+      else start();
+    },
+    options
+  );
   finishButton.addEventListener('click', finish, options);
   dialog.hidden = false;
   timer.setAttribute('aria-valuemax', String(settings.totalSeconds));
