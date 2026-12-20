@@ -34,14 +34,16 @@ const deadline = setTimeout(() => app.exit(1), 90000);
     assert.fail('Timed out waiting for ' + predicate);
   };
   await win.loadURL(origin + '/#dev/appearance');
+  win.webContents.debugger.attach();
+  await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
   await waitFor(() => !!document.querySelector('.theme-grid'));
   for (const theme of ['default', 'pastel-rose']) {
     if (theme === 'pastel-rose') {
       await run(() => document.querySelector('[data-action="apply-theme"][data-id="pastel-rose"]').click());
       await waitFor(() => document.documentElement.dataset.theme === 'pastel-rose');
     }
-    for (const width of [1920, 1440, 1100, 900, 800, 420]) {
-      win.setSize(width, width === 800 ? 640 : width === 1440 ? 960 : 1000);
+    for (const width of [1920, 1440, 1100, 1024, 900, 800, 420]) {
+      win.setContentSize(width, width === 800 ? 640 : width === 1024 ? 768 : width === 1440 ? 960 : 1000);
       for (const route of [
         'inventory/all',
         'stable/all',
@@ -53,7 +55,8 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         'dev/appearance'
       ]) {
         await run(() => document.querySelector('.foraging-dialog')?.close());
-        await win.webContents.executeJavaScript('location.hash = ' + JSON.stringify(route));
+        if (route === 'dev/profile') await run(() => document.querySelector('.keeper-avatar').click());
+        else await win.webContents.executeJavaScript('location.hash = ' + JSON.stringify(route));
         await new Promise(resolve => setTimeout(resolve, 180));
         const metrics = await run(() => {
           const rect = document.querySelector('#main').getBoundingClientRect();
@@ -80,10 +83,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         }
         if (route === 'dev/profile') {
           assert.equal(await run(() => document.querySelector('.keeper-avatar').getAttribute('aria-current')), 'page');
-          assert.equal(
-            await run(() => document.querySelector('nav a[href="#dev/profile"]').getAttribute('aria-current')),
-            'page'
-          );
+          assert.equal(await run(() => document.querySelectorAll('a[href="#dev/profile"]').length), 1);
         }
         if (route === 'stable/all' || route === 'inventory/all') {
           assert.equal(
@@ -96,6 +96,21 @@ const deadline = setTimeout(() => app.exit(1), 90000);
             join(directory, `${theme}-${width}-${route.replace('/', '-')}.png`),
             (await win.webContents.capturePage()).toPNG()
           );
+        if (route === 'inventory/all' && [800, 1024, 1440].includes(width)) {
+          if (width === 800) await run(() => document.querySelector('.mobile-menu').click());
+          await waitFor(() => document.querySelector('#sidebar').getBoundingClientRect().left >= 0);
+          await run(() => document.querySelector('#sidebar nav summary').focus());
+          win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab' });
+          win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab' });
+          await waitFor(() => document.activeElement.matches('.nav-section-link:focus-visible'));
+          // Allow the offscreen window to paint the focus ring before capture.
+          await new Promise(resolve => setTimeout(resolve, 100));
+          await writeFile(
+            join(directory, `${theme}-${width}-navigation.png`),
+            (await win.webContents.capturePage({ x: 0, y: 0, width: 280, height: 640 })).toPNG()
+          );
+          if (width === 800) await run(() => document.querySelector('.scrim').click());
+        }
         if (route === 'wilds/aetherion' && width >= 800) {
           await run(() => document.querySelector('[data-action="inspect"]').click());
           await waitFor(() => !!document.querySelector('#profile[open] [data-full-horse]'));
@@ -130,7 +145,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   win.destroy();
   await backend.closeGameServer();
   clearTimeout(deadline);
-  console.log('Gameplay and management alignment passed at six window widths with Original and Rosewater.');
+  console.log('Gameplay and management alignment passed at seven window widths with Original and Rosewater.');
   app.exit(0);
 })().catch(error => {
   console.error(error);

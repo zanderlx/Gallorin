@@ -717,9 +717,11 @@ h4,
   overflow: hidden;
   padding: 0;
 }
+#topbar .keeper-avatar:hover {
+  border-color: var(--gold);
+}
 .keeper-avatar[aria-current='page'] {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--gold);
 }
 .keeper-avatar svg {
   width: 100%;

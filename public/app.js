@@ -46,7 +46,7 @@ import {
 import { createHorseTransfers } from './horse-transfer-ui.js';
 import { startHorseRename } from './horse-inline-name.js';
 import { createHorseDialogs } from './horse-dialogs.js';
-import { icon, sidebar, navigationSection, escapeHTML as e, number, setHTML, appendHTML, raw } from './ui.js';
+import { icon, sidebar, navigationSection, escapeHTML as e, number, setHTML, appendHTML, raw, html } from './ui.js';
 import {
   wildPage,
   stablePage,
@@ -261,9 +261,18 @@ function renderChrome() {
   const definitionKind =
     route === 'dev/rarities' ? 'rarities' : route === 'dev/traits' ? 'species' : editorRoutes[route.split('/')[1]];
   const definitionPath = section.title === 'Compendium' && definitionKind ? `data/config/${definitionKind}.json` : '';
-  // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-  $('#topbar').innerHTML =
-    `<div class="breadcrumb"><button class="icon-button mobile-menu" data-action="menu" aria-label="Open navigation" aria-expanded="${document.body.classList.contains('nav-open')}">${icon('menu')}</button>${icon(section.icon)}<span>${e(sectionName)}</span><span class="crumb-separator">/</span><strong${definitionPath ? ` title="${e(definitionPath)}"` : ''}>${e(routeTitle(route, locationsFor(catalog, state)))}</strong></div><div class="header-right"><div class="gold-balance" role="group" aria-label="Current gold balance">${icon('coin')}<strong>${number(state.gold)}</strong><span>GOLD</span></div><a href="#dev/profile" class="keeper-avatar"${route === 'dev/profile' ? ' aria-current="page"' : ''} aria-label="Open my profile">${avatarSVG(state.keeper?.avatarSeed ?? 11)}</a></div>`;
+  setHTML(
+    $('#topbar'),
+    html`<div class="breadcrumb">
+      <button class="icon-button mobile-menu" data-action="menu" aria-label="Open navigation" aria-expanded="${String(document.body.classList.contains('nav-open'))}">${raw(icon('menu'))}</button>
+      ${raw(icon(section.icon))}<span>${sectionName}</span><span class="crumb-separator">/</span>
+      <strong${definitionPath ? html` title="${definitionPath}"` : ''}>${routeTitle(route, locationsFor(catalog, state))}</strong>
+    </div>
+    <div class="header-right">
+      <div class="gold-balance" role="group" aria-label="Current gold balance">${raw(icon('coin'))}<strong>${number(state.gold)}</strong><span>GOLD</span></div>
+      <a href="#dev/profile" class="keeper-avatar" title="My Profile" aria-label="Open my profile" ${route === 'dev/profile' ? raw('aria-current="page"') : ''}>${raw(avatarSVG(state.keeper?.avatarSeed ?? 11))}</a>
+    </div>`
+  );
 }
 function pageContent(pageRoute, pageState = state) {
   const state = pageState;
