@@ -42,5 +42,8 @@
   "repository": {
     "url": "https://github.com/zanderlx/Gallorin.git",
     "type": "git"
+  },
+  "overrides": {
+    "semver@7": "7.8.6"
   }
 }
