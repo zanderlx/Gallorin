@@ -36,7 +36,7 @@ import { locationsFor, validateZone } from '../public/zones.js';
 import { catalogFor, validateDefinition, definitionKinds, normalizeSiteTheme } from '../public/definitions.js';
 import { validateKeeper } from '../public/keeper.js';
 import { moveHorseInFolders } from './horse-folders.js';
-import { foodSalePrice, itemSalePrices } from '../public/item-sales.js';
+import { inventorySalePrice, itemSalePrices } from '../public/item-sales.js';
 
 const snapshotIntervalMs = 60 * 60 * 1000;
 const backupsPerKind = 20;
@@ -541,29 +541,36 @@ export class GameStore {
         }
       } else if (type === 'item-sale-settings') {
         next.settings.itemSalePrices = itemSalePrices({ itemSalePrices: payload.prices });
-      } else if (type === 'sell-food') {
-        const index = next.inventory.findIndex(item => item.id === payload.id && item.type === 'food');
+      } else if (['sell-food', 'sell-item', 'delete-item'].includes(type)) {
+        const itemType = type === 'sell-food' ? 'food' : payload.itemType;
+        const index = (next.inventory || []).findIndex(item => item.id === payload.id && item.type === itemType);
         const item = next.inventory[index];
         if (!item || !Number.isSafeInteger(payload.count) || payload.count < 1 || payload.count > item.count)
           throw new Error('Choose a quantity available in your inventory.');
-        const unitPrice = foodSalePrice(item, next.settings);
+        const selling = type !== 'delete-item';
+        const unitPrice = selling ? inventorySalePrice(item, next.settings) : 0;
+        if (selling && payload.unitPrice !== undefined && payload.unitPrice !== unitPrice)
+          throw new Error('The sale price changed. Reopen the sale to see the current price.');
         const amount = unitPrice * payload.count;
         if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(next.gold + amount))
           throw new Error('This sale would exceed the supported gold balance.');
         item.count -= payload.count;
         if (!item.count) next.inventory.splice(index, 1);
-        next.gold += amount;
-        next.transactions.push({
-          id: randomUUID(),
-          type: 'Food sold',
-          itemId: item.id,
-          itemName: item.name,
-          rarity: item.rarity || 'common',
-          count: payload.count,
-          unitPrice,
-          amount,
-          at: new Date().toISOString()
-        });
+        if (selling) {
+          next.gold += amount;
+          next.transactions.push({
+            id: randomUUID(),
+            type: item.type === 'food' ? 'Food sold' : 'Item sold',
+            itemType: item.type,
+            itemId: item.id,
+            itemName: item.name,
+            rarity: item.rarity || 'common',
+            count: payload.count,
+            unitPrice,
+            amount,
+            at: new Date().toISOString()
+          });
+        }
       } else if (type === 'horse-updates-enabled') {
         if (typeof payload.enabled !== 'boolean') throw new Error('Choose whether horse updates are enabled.');
         next.settings.horseUpdatesEnabled = payload.enabled;

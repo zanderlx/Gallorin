@@ -13,10 +13,10 @@ export function saleHistory(state) {
   });
   rows.push(
     ...(state.transactions || [])
-      .filter(t => t.type === 'Food sold')
+      .filter(t => t.type === 'Food sold' || t.type === 'Item sold')
       .map(t => ({
         name: `${t.itemName} ×${t.count}`,
-        species: 'Food',
+        species: t.itemType ? t.itemType[0].toUpperCase() + t.itemType.slice(1) : 'Food',
         amount: t.amount,
         at: t.at
       }))

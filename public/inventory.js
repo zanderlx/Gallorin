@@ -1,4 +1,5 @@
 import { harvestIcon } from './harvest-icons.js';
+import { inventorySalePrice } from './item-sales.js';
 import { HARVESTS } from './harvest-rewards.js';
 import { html, raw, icon, number, setHTML, collectionInvitation } from './ui.js';
 import { inventorySections } from './inventory-sections.js';
@@ -77,7 +78,7 @@ export function inventoryItems(
     });
 }
 const card = (item, category) =>
-  html`<article class="inventory-card panel"><div class="inventory-item-icon" aria-hidden="true">${harvestIcon(item.id) || (item.id === 'lasso' ? '➰' : raw(icon('bag')))}</div><div class="inventory-item-details"><h2 title="${item.name}">${item.name}</h2>${category === 'all' || item.rarity ? html`<span class="inventory-item-meta">${category === 'all' ? html`<span class="inventory-item-type">${inventorySections.find(([path]) => path === 'inventory/' + item.type)?.[1] || item.type}</span>` : ''}${category === 'all' && item.rarity ? ' · ' : ''}${item.rarity ? html`<span class="inventory-item-rarity">${title(item.rarity)}</span>` : ''}</span>` : ''}</div><span class="inventory-item-count" aria-label="Count: ${item.count}">×${number(item.count)}</span></article>`;
+  html`<article class="inventory-card panel"><div class="inventory-item-icon" aria-hidden="true">${harvestIcon(item.id) || raw(icon('bag'))}</div><div class="inventory-item-details"><div class="inventory-item-heading"><h2 title="${item.name}">${item.name}</h2><span class="inventory-item-count" aria-label="Count: ${item.count}">×${number(item.count)}</span></div>${category === 'all' || item.rarity ? html`<span class="inventory-item-meta">${category === 'all' ? html`<span class="inventory-item-type">${inventorySections.find(([path]) => path === 'inventory/' + item.type)?.[1] || item.type}</span>` : ''}${category === 'all' && item.rarity ? ' · ' : ''}${item.rarity ? html`<span class="inventory-item-rarity">${title(item.rarity)}</span>` : ''}</span>` : ''}</div><div class="inventory-item-actions"><button type="button" class="inventory-item-action" data-inventory-operation="delete" data-item-id="${item.id}" data-item-type="${item.type}" aria-label="Delete ${item.name}" title="Delete ${item.name}">${raw(icon('trash'))}</button><button type="button" class="inventory-item-action inventory-item-sell" data-inventory-operation="sell" data-item-id="${item.id}" data-item-type="${item.type}" aria-label="Sell ${item.name}" title="Sell ${item.name}">$</button></div></article>`;
 export function inventoryCards(items, category, sort = 'name', direction = 'asc', query = '', family = '') {
   const entries = inventoryItems(items, category, sort, direction, query, family);
   if (!entries.length && category === 'all' && !query && !family) return collectionInvitation(false);
@@ -95,10 +96,10 @@ export function inventoryPage(route, state) {
     (familyLabels[a] || a).localeCompare(familyLabels[b] || b)
   );
   return String(
-    html`<nav class="inventory-tabs" aria-label="Inventory sections">${inventorySections.map(([path, label]) => html`<a href="#${path}" ${path === route ? raw('aria-current="page"') : ''}>${label}</a>`)}</nav><div class="page-heading inventory-heading"><h1>${inventorySections.find(([path]) => path === route)?.[1] || 'Inventory'}</h1></div><div class="eye-grid-controls inventory-controls"><label class="zone-field">Search inventory<input id="inventory-search" type="search" placeholder="Search..." aria-label="Search inventory" value="${view.query}"></label><label class="zone-field">Type<select id="inventory-type"><option value="">All Types</option>${families.map(key => html`<option value="${key}" ${view.family === key ? raw('selected') : ''}>${familyLabels[key] || title(key)}</option>`)}</select></label><div class="definition-sort-controls"><label class="zone-field">Sort By<select id="inventory-sort">${['name', 'count', 'rarity', 'type'].map(key => html`<option value="${key}" ${view.sort === key ? raw('selected') : ''}>${title(key)}</option>`)}</select></label><button type="button" class="icon-button sort-direction" data-inventory-direction="${view.direction}" data-direction="${view.direction}" aria-label="${view.direction === 'asc' ? 'Ascending order. Switch to descending' : 'Descending order. Switch to ascending'}" title="${view.direction === 'asc' ? 'Ascending order. Switch to descending' : 'Descending order. Switch to ascending'}">${raw(icon('arrow'))}</button></div></div><div id="inventory-grid">${inventoryCards(state.inventory, category, view.sort, view.direction, view.query, families.includes(view.family) ? view.family : '')}</div>`
+    html`<div class="page-heading inventory-heading"><h1>Inventory</h1></div><nav class="inventory-tabs" aria-label="Inventory sections">${inventorySections.map(([path, label]) => html`<a href="#${path}" ${path === route ? raw('aria-current="page"') : ''}>${label}</a>`)}</nav><div class="eye-grid-controls inventory-controls"><label class="zone-field">Search inventory<input id="inventory-search" type="search" placeholder="Search inventory" aria-label="Search inventory" value="${view.query}"></label><label class="zone-field">Type<select id="inventory-type"><option value="">All Types</option>${families.map(key => html`<option value="${key}" ${view.family === key ? raw('selected') : ''}>${familyLabels[key] || title(key)}</option>`)}</select></label><div class="definition-sort-controls"><label class="zone-field">Sort By<select id="inventory-sort">${['name', 'count', 'rarity', 'type'].map(key => html`<option value="${key}" ${view.sort === key ? raw('selected') : ''}>${title(key)}</option>`)}</select></label><button type="button" class="icon-button sort-direction" data-inventory-direction="${view.direction}" data-direction="${view.direction}" aria-label="${view.direction === 'asc' ? 'Ascending order. Switch to descending' : 'Descending order. Switch to ascending'}" title="${view.direction === 'asc' ? 'Ascending order. Switch to descending' : 'Descending order. Switch to ascending'}">${raw(icon('arrow'))}</button></div></div><div id="inventory-grid">${inventoryCards(state.inventory, category, view.sort, view.direction, view.query, families.includes(view.family) ? view.family : '')}</div><dialog id="inventory-operation" class="panel inventory-operation" aria-labelledby="inventory-operation-title"></dialog>`
   );
 }
-export function bindInventory(root, route, state) {
+export function bindInventory(root, route, state, { action, render, notify }) {
   const view = inventoryView(route.split('/')[1]);
   const select = root.querySelector('#inventory-sort'),
     button = root.querySelector('[data-inventory-direction]'),
@@ -134,5 +135,85 @@ export function bindInventory(root, route, state) {
     view.direction = view.direction === 'asc' ? 'desc' : 'asc';
     update();
   });
-  return () => {};
+  const controller = new AbortController();
+  const dialog = root.querySelector('#inventory-operation');
+  const grid = root.querySelector('#inventory-grid');
+  let busy = false;
+  grid.addEventListener(
+    'click',
+    event => {
+      const trigger = event.target.closest('[data-inventory-operation]');
+      if (!trigger || busy) return;
+      const item = state.inventory.find(
+        entry => entry.id === trigger.dataset.itemId && entry.type === trigger.dataset.itemType
+      );
+      if (!item) return;
+      const selling = trigger.dataset.inventoryOperation === 'sell';
+      let unitPrice;
+      try {
+        if (selling) unitPrice = inventorySalePrice(item, state.settings);
+      } catch (error) {
+        notify(error.message, true);
+        return;
+      }
+      setHTML(dialog, inventoryOperationForm(item, selling));
+      const form = dialog.querySelector('form');
+      if (!selling) guardInventoryDeletion(form);
+      const quantity = form.elements.namedItem('quantity');
+      const total = form.querySelector('[data-operation-total]');
+      const updateTotal = () => {
+        total.textContent = selling
+          ? quantity.validity.valid
+            ? number(quantity.valueAsNumber * unitPrice) + ' gold total · ' + number(unitPrice) + ' each'
+            : 'Enter a valid quantity.'
+          : 'Deleted items cannot be recovered.';
+      };
+      quantity.addEventListener('input', updateTotal);
+      form.querySelector('[data-max-quantity]').onclick = () => {
+        quantity.valueAsNumber = item.count;
+        updateTotal();
+      };
+      form.querySelector('[data-operation-cancel]').onclick = () => dialog.close();
+      form.onsubmit = async event => {
+        event.preventDefault();
+        if (busy || !form.reportValidity()) return;
+        const count = quantity.valueAsNumber;
+        busy = true;
+        const controls = [...form.querySelectorAll('input, button')];
+        controls.forEach(control => {
+          control.disabled = true;
+        });
+        try {
+          await action(selling ? 'sell-item' : 'delete-item', { id: item.id, itemType: item.type, count, unitPrice });
+          if (dialog.isConnected) {
+            dialog.close();
+            render();
+          }
+          notify(
+            selling
+              ? 'Sold for ' + number(count * unitPrice) + ' gold.'
+              : 'Deleted ' + number(count) + ' × ' + item.name + '.'
+          );
+        } catch (error) {
+          notify(error.message, true);
+        } finally {
+          busy = false;
+          controls.forEach(control => {
+            control.disabled = false;
+          });
+        }
+      };
+      updateTotal();
+      dialog.showModal();
+    },
+    { signal: controller.signal }
+  );
+  dialog.addEventListener(
+    'cancel',
+    event => {
+      if (busy) event.preventDefault();
+    },
+    { signal: controller.signal }
+  );
+  return () => controller.abort();
 }

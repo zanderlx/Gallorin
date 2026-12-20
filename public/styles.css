@@ -372,7 +372,7 @@ nav summary .icon,
 }
 .inventory-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
   gap: 10px;
 }
 .page-heading.inventory-heading {
@@ -454,6 +454,7 @@ nav summary .icon,
   min-width: 0;
 }
 .inventory-card.panel .inventory-item-details h2 {
+  min-width: 0;
   margin: 0;
   font-size: 17px;
   font-family: var(--sans);
@@ -494,6 +495,56 @@ nav summary .icon,
   line-height: 20px;
   font-weight: 600;
   white-space: nowrap;
+}
+.inventory-item-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--sans);
+}
+.inventory-item-actions {
+  display: grid;
+  align-self: stretch;
+  align-content: space-between;
+  gap: 4px;
+}
+.inventory-item-action {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  background: var(--panel-deep);
+  color: var(--muted);
+  border: 1px solid var(--gold-soft);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.inventory-item-action:hover {
+  color: var(--text);
+  border-color: var(--gold);
+}
+.inventory-item-action .icon {
+  width: 15px;
+  height: 15px;
+}
+.inventory-item-sell {
+  color: var(--gold);
+  font-size: 17px;
+}
+dialog.inventory-operation.panel {
+  margin: auto;
+  width: min(380px, calc(100% - 32px));
+  color: var(--text);
+}
+.inventory-operation::backdrop {
+  background: #0009;
+}
+.inventory-operation form {
+  display: grid;
+  gap: 12px;
+}
+.inventory-operation p {
+  margin: 0;
 }
 .inventory-empty {
   grid-column: 1 / -1;

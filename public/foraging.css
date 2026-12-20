@@ -276,9 +276,21 @@
   visibility: hidden;
 }
 
-.harvest-emoji {
+.harvest-art {
   display: inline-block;
+  width: 1em;
+  height: 1em;
+  object-fit: contain;
   vertical-align: middle;
+}
+.foraging-tile .harvest-art {
+  width: 85%;
+  height: 85%;
+  pointer-events: none;
+}
+.inventory-item-icon .harvest-art {
+  width: 88%;
+  height: 88%;
 }
 .foraging-rewards {
   display: flex;
@@ -377,7 +389,7 @@
   position: relative;
   aspect-ratio: 1.25;
   padding: 0;
-  background: url('/assets/foraging-bucket.svg') center / contain no-repeat;
+  background: url('/assets/harvest/barrel.webp') center / contain no-repeat;
   border: 0;
   border-radius: 0;
   font-size: clamp(8px, 1.5cqw, 13px);
@@ -392,7 +404,7 @@
 }
 .foraging-dashboard strong {
   position: absolute;
-  top: 41%;
+  top: 53%;
   width: 100%;
   font-size: clamp(12px, 2.8cqw, 23px);
   color: #fff0cb;

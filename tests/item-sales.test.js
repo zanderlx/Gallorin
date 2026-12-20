@@ -91,3 +91,22 @@ test('economy starts collapsed, separates gold and paginates food and horse hist
   assert.equal((history.match(/<tr>/g) || []).length, 4);
   assert.match(history, /Page 3 of 3/);
 });
+
+test('gear sales and deletion persist without affecting another category', async t => {
+  const { store, directory } = await fixture(t);
+  const gold = store.state.gold;
+  const lasso = { id: 'lasso', itemType: 'gear' };
+  await assert.rejects(store.action('sell-item', { ...lasso, count: 1, unitPrice: 1 }), /price changed/);
+  await assert.rejects(store.action('delete-item', { ...lasso, itemType: 'food', count: 1 }));
+  await store.action('sell-item', { ...lasso, count: 2, unitPrice: 5 });
+  await store.action('delete-item', { ...lasso, count: 3 });
+  const { state } = await new GameStore(directory, catalog, defaults).init();
+  assert.equal(state.gold, gold + 10);
+  assert.equal(
+    state.inventory.some(item => item.id === lasso.id),
+    false
+  );
+  assert.equal(state.inventory.find(item => item.id === 'apple').count, 10);
+  assert.equal(state.transactions.filter(t => t.type === 'Item sold').length, 1);
+  assert.match(String(economyHistory(state)), /Lassos ×2.*Gear/);
+});

@@ -96,7 +96,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
       tiles,
       html`${board.map((id, index) => {
         const food = FOODS.find(food => food.id === id);
-        return html`<div class="foraging-tile" data-cell="${index}" data-food="${id}" style="left:${(index % SIZE) * (100 / SIZE)}%;top:${Math.floor(index / SIZE) * (100 / SIZE)}%" aria-label="${food.name}, row ${Math.floor(index / SIZE) + 1}, column ${(index % SIZE) + 1}"><span>${food.emoji}</span></div>`;
+        return html`<div class="foraging-tile" data-cell="${index}" data-food="${id}" style="left:${(index % SIZE) * (100 / SIZE)}%;top:${Math.floor(index / SIZE) * (100 / SIZE)}%" aria-label="${food.name}, row ${Math.floor(index / SIZE) + 1}, column ${(index % SIZE) + 1}"><span>${harvestIcon(food.id)}</span></div>`;
       })}`
     );
   }
@@ -227,7 +227,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
     foods = chooseFoods(settings.foodCount);
     setHTML(
       root.querySelector('.foraging-dashboard'),
-      html`${foods.map(food => html`<div role="group" aria-label="${food.name} collected"><span aria-hidden="true">${food.emoji}</span><strong data-foraging-count="${food.id}">0</strong></div>`)}`
+      html`${foods.map(food => html`<div role="group" aria-label="${food.name} collected"><span aria-hidden="true">${harvestIcon(food.id)}</span><strong data-foraging-count="${food.id}">0</strong></div>`)}`
     );
     root.querySelector('.foraging-dashboard').classList.remove('is-pending');
     root.querySelector('.foraging-dashboard').removeAttribute('aria-hidden');

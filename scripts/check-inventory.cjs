@@ -69,6 +69,17 @@ const deadline = setTimeout(() => app.exit(1), 45000);
   );
   assert.deepEqual(await run(names), ['Lassos']);
   assert.deepEqual(await run(counts), [5]);
+  await run(() => document.querySelector('[data-inventory-operation="sell"]').click());
+  await wait(() => document.querySelector('#inventory-operation').open);
+  assert.match(await run(() => document.querySelector('[data-operation-total]').textContent), /5 gold total/);
+  await run(() => document.querySelector('#inventory-operation [type=submit]').click());
+  await wait(() => document.querySelector('.inventory-item-count')?.textContent === '×4');
+  await run(() => document.querySelector('[data-inventory-operation="delete"]').click());
+  await wait(() => document.querySelector('#inventory-operation').open);
+  await run(() => document.querySelector('[data-max-quantity]').click());
+  await run(() => document.querySelector('#inventory-operation [type=submit]').click());
+  await wait(() => !!document.querySelector('.inventory-empty'));
+
   await run(() => document.querySelector('.inventory-tabs a[href="#inventory/food"]').click());
   await wait(() => document.querySelectorAll('.inventory-card').length === 5);
   assert.ok(!(await run(names)).includes('Lassos'));

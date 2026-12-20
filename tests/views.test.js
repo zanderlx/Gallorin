@@ -223,9 +223,9 @@ test('navigation groups preserve requested orders and profile content safely ren
   assert.doesNotMatch(inventoryHTML, /data-group="Inventory"/);
   assert.match(inventoryHTML, /class="nav-section-link" href="#inventory\/all" aria-current="location"/);
   assert.equal([...inventoryHTML.matchAll(/href="#inventory\//g)].length, 1);
-  for (const [route, label] of inventory.items) {
+  for (const [route] of inventory.items) {
     const page = plannedPage(route, state);
-    assert.match(page, new RegExp(`<h1[^>]*>${label}</h1>`));
+    assert.match(page, /<h1[^>]*>Inventory<\/h1>/);
     assert.deepEqual(
       [...page.matchAll(/href="#inventory\/([^"]+)"/g)].map(match => match[1]),
       ['all', 'gear', 'food', 'potions', 'materials', 'equipment', 'pets']
