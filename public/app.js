@@ -18,22 +18,17 @@ import { createPaletteTransfers } from './palette-transfer.js';
 import { palettesManagerPage, createPaletteEditor, updatePaletteGrid } from './palettes-manager.js';
 import { updateZonePalettes, syncZonePaletteChoice } from './zone-palettes.js';
 import { syncZoneSelectionButtons, setZoneSelection, zoneAllSelected } from './zone-selection.js';
-import { activitySettings } from './foraging-engine.js';
-import { townSettingsPage } from './town-settings-page.js';
-import { townDefaults } from './town-settings.js';
-import { activitiesSettingsPage } from './activities-settings.js';
+import { developerPage, bindDeveloper } from './developer-settings.js';
 import { bindInventory } from './inventory.js';
 import { generalStorePage, bindStore } from './general-store.js';
 import { gardenPage, bindGarden } from './garden.js';
-import { bindEconomy } from './economy-settings.js';
 import { foragingPage, bindForaging } from './foraging.js';
 import { handleInvalidHex, validHex, hexInputValue, protectHexSelection } from './hex-inputs.js';
-import { validateSettingsNumbers, attachSettingsNumbers } from './game-settings.js';
 import { raritiesManagerPage, readRaritySettings, syncRarityControls } from './rarities-manager.js';
 import { defaultRaritySettings, rarityNames, raritySettings } from './rarity-settings.js';
 import { horseCardRank } from './horse-rank.js';
 import { saleQuoteBreakdown } from './sale-quote.js';
-import { horseSalePrice, defaultSaleModifiers } from './sale-pricing.js';
+import { horseSalePrice } from './sale-pricing.js';
 import { personalityForm, togglePersonalities } from './personalities-manager.js';
 import { closePersonalityEditor } from './personality-editor.js';
 import { eyesManagerPage, createEyeEditor, updateEyeGrid, labelEyeColors } from './eyes-manager.js';
@@ -54,16 +49,7 @@ import { createHorseTransfers } from './horse-transfer-ui.js';
 import { startHorseRename } from './horse-inline-name.js';
 import { createHorseDialogs } from './horse-dialogs.js';
 import { icon, sidebar, navigationSection, escapeHTML as e, number, setHTML, appendHTML, raw, html } from './ui.js';
-import {
-  wildPage,
-  stablePage,
-  collectionCards,
-  settingsPage,
-  economySettingsPage,
-  savesPage,
-  plannedPage,
-  routeTitle
-} from './pages.js';
+import { wildPage, stablePage, collectionCards, savesPage, plannedPage, routeTitle } from './pages.js';
 import { profileContent } from './profile.js';
 import { bindProfileTabs, selectProfileTab } from './profile-layout.js';
 import { bindHorseArtViewer } from './horse-art-viewer.js';
@@ -324,10 +310,7 @@ function pageContent(pageRoute, pageState = state) {
   else if (route === 'activities/foraging') return foragingPage();
   else if (route === 'stable/breeding') return plannedPage(route, state);
   else if (section === 'stable') return stablePage(page, state, catalog, stableLayout.open);
-  else if (route === 'dev/town') return townSettingsPage(state);
-  else if (route === 'dev/activities') return activitiesSettingsPage(state);
-  else if (route === 'dev/settings') return settingsPage(state, catalog);
-  else if (route === 'dev/economy') return economySettingsPage(state);
+  else if (navigationSection(route).title === 'Developer Settings') return developerPage(state, defaults);
   else if (route === 'dev/saves') return savesPage(state);
   else if (route === 'dev/trait-gallery') return traitGalleryPage();
   else if (route === 'dev/music') return musicPlayer.page();
@@ -372,7 +355,23 @@ function render() {
   if (route.startsWith('inventory/')) pageCleanup = bindInventory(main, route, state, { action, render, notify });
   if (route === 'town/store') bindStore(main, state, { action, render, notify });
   if (route === 'town/garden') pageCleanup = bindGarden(main, state, render);
-  if (route === 'dev/economy') pageCleanup = bindEconomy(main, state, { action, render, notify });
+
+  if (main.querySelector('.dev-workspace')) {
+    const workspace = bindDeveloper(main, state, defaults, {
+      route,
+      action,
+      notify,
+      onSaved: () => {
+        setProvidedHorseArtwork(state.settings.providedHorseArtwork);
+        renderChrome();
+      }
+    });
+    guardDeveloper = workspace.guard;
+    pageCleanup = () => {
+      workspace.dispose();
+      guardDeveloper = null;
+    };
+  }
   if (route === 'stable/all' || route === 'dev/colors' || main.querySelector('.encounters'))
     pageCleanup = bindPagePanel(main, route, state, catalog, panelPreferences);
   if (route === 'activities/foraging' && !foraging)
@@ -429,10 +428,22 @@ function render() {
     });
   }
   document.title = `Gallorin v${appVersion} · ${routeTitle(route, locationsFor(catalog, state))}`;
-  attachSettingsNumbers(main);
   trackForms(main);
 }
-async function navigate({ initializeNavigation = false } = {}) {
+
+let guardDeveloper;
+async function navigate({ initializeNavigation = false, discard = false } = {}) {
+  const destination = location.hash;
+  if (
+    !discard &&
+    guardDeveloper?.(() => {
+      history.replaceState(null, '', destination || '#wilds/aetherion');
+      void navigate({ discard: true });
+    })
+  ) {
+    history.replaceState(null, '', '#' + route);
+    return;
+  }
   const version = ++routeVersion;
   foraging?.pause();
   route = location.hash.slice(1) || 'wilds/aetherion';
@@ -447,6 +458,7 @@ async function navigate({ initializeNavigation = false } = {}) {
   const movedRoutes = {
     'dev/horse-updates': 'stable/all',
     'dev/traits': 'dev/species',
+    'dev/zone-settings': 'dev/settings',
     'dev/editor': 'dev/settings',
     'dev/generator': 'dev/settings',
     'dev/spawn': 'dev/settings',
@@ -988,31 +1000,6 @@ document.addEventListener('click', async event => {
     if (opened) $('#sidebar a').focus();
     return;
   }
-  if (intent === 'defaults') {
-    const form = button.closest('form');
-    for (const [name, value] of Object.entries(
-      form.id === 'activities-settings-form'
-        ? activitySettings()
-        : form.id === 'town-settings-form'
-          ? townDefaults
-          : defaults
-    )) {
-      const input = form.elements.namedItem(name);
-      if (!input) continue;
-      if (input.type === 'checkbox') input.checked = value;
-      else input.value = value;
-    }
-    if (form.id === 'settings-form') form.elements.horseUpdatesEnabled.checked = false;
-    if (form.id === 'economy-form')
-      for (const [key, value] of Object.entries(defaults.saleModifiers || defaultSaleModifiers))
-        form.elements.namedItem(`saleModifier:${key}`).value = value;
-    updateFormState(form);
-    setFormStatus(
-      form.querySelector('.form-status'),
-      'Defaults loaded into the form. Save settings to apply, or cancel to keep your current values.'
-    );
-    return;
-  }
   busy = true;
   // The busy guard blocks duplicate searches without flashing the cooldown styling.
   button.disabled = intent !== 'search';
@@ -1145,12 +1132,7 @@ document.addEventListener('submit', async event => {
       'horse-description-form',
       'horse-notes-form',
       'keeper-form',
-      'town-settings-form',
-      'activities-settings-form',
       'spawn-settings-form',
-      'gold-form',
-      'economy-form',
-      'settings-form',
       'zone-form',
       'definition-form',
       'traits-form',
@@ -1174,8 +1156,6 @@ document.addEventListener('submit', async event => {
   const submit = form.querySelector('[type="submit"]');
   if (submit) submit.disabled = true;
   try {
-    if (['economy-form', 'settings-form', 'town-settings-form', 'activities-settings-form'].includes(form.id))
-      validateSettingsNumbers(form);
     const values = Object.fromEntries(new FormData(form));
     if (form.id === 'rarity-settings-form') {
       await action('rarity-settings', readRaritySettings(form));
@@ -1198,27 +1178,6 @@ document.addEventListener('submit', async event => {
         'traits'
       );
       notify('Traits saved.');
-    } else if (form.id === 'town-settings-form') {
-      await action(
-        'town-settings',
-        Object.fromEntries(
-          Object.entries(values)
-            .filter(([, v]) => v !== '')
-            .map(([key, v]) => [key, Number(v)])
-        )
-      );
-      render();
-      notify('Garden and General Store settings saved.');
-    } else if (form.id === 'activities-settings-form') {
-      await action('activities-settings', {
-        gridSize: Number(form.elements.gridSize.value),
-        secondsPerItem: Number(form.elements.secondsPerItem.value),
-        totalSeconds: Number(form.elements.totalSeconds.value),
-        noTimer: form.elements.noTimer.checked,
-        foodCount: Number(form.elements.foodCount.value)
-      });
-      render();
-      notify('Activities settings saved.');
     } else if (form.id === 'spawn-settings-form') {
       await action('spawn-settings', { ALLOW_DUPLICATE_MUTATIONS: form.elements.ALLOW_DUPLICATE_MUTATIONS.checked });
       render();
@@ -1235,19 +1194,6 @@ document.addEventListener('submit', async event => {
       await action('save-profile', { name: values.name, about: values.about, avatarSeed: Number(values.avatarSeed) });
       render();
       notify('Profile saved.');
-    } else if (form.id === 'economy-form') {
-      await action('economy-settings', {
-        sellingPrice: Number(values.sellingPrice),
-        saleModifiers: Object.fromEntries(
-          Object.keys(defaultSaleModifiers).map(key => [key, Number(values[`saleModifier:${key}`])])
-        )
-      });
-      render();
-      notify('Saved successfully.');
-    } else if (form.id === 'gold-form') {
-      await action('current-gold', { gold: Number(values.gold) });
-      render();
-      notify('Current gold balance saved.');
     } else if (form.id === 'definition-form') {
       const payload = readDefinitionForm(form);
       if (payload.kind === 'species') {
@@ -1301,22 +1247,6 @@ document.addEventListener('submit', async event => {
       zoneEditor.close();
       render();
       notify('Zone saved.');
-    } else if (form.id === 'settings-form') {
-      await action('settings', {
-        lassoTamingEnabled: form.elements.lassoTamingEnabled.checked,
-        appleTamingEnabled: form.elements.appleTamingEnabled.checked,
-        searchCooldownEnabled: form.elements.searchCooldownEnabled.checked,
-        searchCooldownSeconds: Number(values.searchCooldownSeconds),
-        horsesPerSearch: Number(values.horsesPerSearch ?? state.settings.horsesPerSearch),
-        sellingPrice: Number(values.sellingPrice ?? state.settings.sellingPrice),
-        startingGold: Number(values.startingGold ?? state.settings.startingGold),
-        stableCapacity: Number(values.stableCapacity ?? state.settings.stableCapacity),
-        ignoreStableLimit: form.elements.ignoreStableLimit?.checked ?? state.settings.ignoreStableLimit,
-        horseUpdatesEnabled: form.elements.horseUpdatesEnabled.checked,
-        providedHorseArtwork: form.elements.providedHorseArtwork.checked
-      });
-      render();
-      notify('Saved successfully.');
     }
   } catch (error) {
     setFormStatus(form.querySelector('.form-status'), error.message, 'error');

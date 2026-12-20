@@ -8,7 +8,7 @@ import { generalStorePage } from '../public/general-store.js';
 import { gardenPage } from '../public/garden.js';
 import { gardenPlants, ownedPlots, nextPlot, seeds, cropReward } from '../public/orchard.js';
 import { storeItems } from '../public/store-items.js';
-import { townSettingsPage } from '../public/town-settings-page.js';
+import { developerPage } from '../public/developer-settings.js';
 
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url)));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url)));
@@ -41,7 +41,7 @@ test('Town pricing, harvest overrides and running timers survive reload and rese
   await store.action('harvest-all');
   const loaded = await reopen();
   assert.deepEqual(loaded.state.settings.town, settings);
-  assert.match(townSettingsPage(loaded.state), /name="yield-carrot"[^>]*value="5"/);
+  assert.match(developerPage(loaded.state), /name="yield-carrot"[^>]*value="5"/);
   for (const [index, { crop }] of seeds.entries()) {
     t.mock.timers.tick(5999);
     const id = cropReward(crop).id;

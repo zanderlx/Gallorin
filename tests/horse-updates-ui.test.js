@@ -1,7 +1,7 @@
 import { groups } from '../public/ui.js';
 import { profileContent } from '../public/profile.js';
 import { horseOverrideBadge } from '../public/horse-override-markers.js';
-import { gameSettingsPage } from '../public/game-settings.js';
+import { developerPage as gameSettingsPage } from '../public/developer-settings.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

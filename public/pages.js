@@ -1,6 +1,5 @@
 import { horseColorName } from './horse-colors.js';
-import { gameSettingsPage } from './game-settings.js';
-export { economySettingsPage } from './game-settings.js';
+export { developerPage as settingsPage } from './developer-settings.js';
 import { horseCardRank } from './horse-rank.js';
 import { horseFilters } from './horse-filters.js';
 import { customHorseFolders } from './horse-folders.js';
@@ -104,7 +103,6 @@ export function collectionCards(
     ? horses.map(h => card(h, state, kind === 'sold' ? 'sold' : 'stable', catalog)).join('')
     : `<div class="grid-empty">${emptyState(query ? 'No hoofprints here' : kind === 'sold' ? 'No goodbyes just yet' : kind === 'favorites' ? 'Keep your favorites close' : 'Catch a horse in the wilds to welcome your first companion.', query ? 'Try a different name, species, or personality.' : kind === 'sold' ? 'Sold horses will remain here with their complete profiles.' : kind === 'favorites' ? 'Use the heart on a collected horse to find it here.' : '', 'wilds/aetherion', 'Visit the wilds')}</div>`;
 }
-export const settingsPage = gameSettingsPage;
 export function libraryPage(kind, catalog) {
   const options = {
     species: ['Species & traits', 'Species-specific appearance lists are managed in the Traits section.'],
@@ -192,18 +190,14 @@ export function savesPage(state) {
 export function plannedPage(route, state) {
   if (route.startsWith('inventory/')) return inventoryPage(route, state);
   const title = routeTitle(route);
-  const status =
-    route === 'dev/zone-settings'
-      ? 'Pending. Zone overrides are not available yet.'
-      : title === 'Gallorin'
-        ? 'Choose a destination from the sidebar.'
-        : 'This feature is not available yet.';
+  const status = title === 'Gallorin' ? 'Choose a destination from the sidebar.' : 'This feature is not available yet.';
   return String(html`<div class="empty-state">
     <h1>${title === 'Gallorin' ? 'Page unavailable' : title}</h1><p>${status}</p>
     <a class="button secondary" href="#wilds/aetherion">Back to the Wilds ${raw(icon('arrow'))}</a>
   </div>`);
 }
 export const routeTitle = (route, locations = []) =>
+  (['dev/activities', 'dev/town', 'dev/economy'].includes(route) && 'Workspace') ||
   (route === 'dev/profile' && 'My Profile') ||
   locations.find(l => route === `wilds/${l.id}`)?.name ||
   groups.flatMap(g => g.items).find(([path]) => path === route)?.[1] ||

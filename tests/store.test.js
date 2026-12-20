@@ -9,6 +9,8 @@ import { newZoneDraft } from '../public/zones.js';
 import { locationsFor } from '../public/zones.js';
 import { createHorseDocument, readHorseDocument } from '../public/horse-transfer.js';
 import { horseSalePrice } from '../public/sale-pricing.js';
+import { developerFields, findSettings, readDeveloperValue } from '../public/developer-registry.js';
+import { foodSalePrice } from '../public/item-sales.js';
 
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url), 'utf8'));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url), 'utf8'));
@@ -21,6 +23,68 @@ async function fixture(t) {
   });
   return { directory, store: await new GameStore(directory, catalog, defaults, { rng: () => 0.5 }).init() };
 }
+test('developer registry searches aliases, keeps IDs unique and supplies missing save defaults', () => {
+  const fields = developerFields(defaults);
+  assert.equal(new Set(fields.map(f => f.id)).size, fields.length);
+  assert.ok(findSettings(fields, 'Money HORSE price').some(f => f.id === 'sellingPrice'));
+  assert.ok(findSettings(fields, 'respawn seconds').some(f => f.key === 'searchCooldownSeconds'));
+  assert.deepEqual(findSettings(fields, 'nothing-here'), []);
+  for (const f of fields.filter(f => f.scope !== 'balance')) {
+    assert.notEqual(f.baseline, undefined, f.id);
+    assert.equal(readDeveloperValue({ settings: {} }, f), f.baseline, f.id);
+  }
+});
+test('developer edits persist atomically, exclude unknown keys and restore inherited prices without touching gold', async t => {
+  const { directory, store } = await fixture(t);
+  const before = store.snapshot();
+  for (const invalid of [
+    { developerSettingsVisible: true },
+    { 'town.freePlots': 0 },
+    { 'activities.secondsPerItem': 0.3 },
+    { 'saleModifiers.traitBonus': 1.5 },
+    { horseUpdatesEnabled: 1 },
+    { 'balance.gold': -1 },
+    { 'itemSalePrices.common': '' },
+    { 'town.sale-apple': null },
+    { '__proto__.polluted': true }
+  ]) {
+    await assert.rejects(store.action('developer-settings', { sellingPrice: 888, ...invalid }));
+    assert.deepEqual(store.snapshot(), before);
+  }
+  const changes = {
+    'balance.gold': 123,
+    'itemSalePrices.common': 19,
+    'town.sale-apple': 0,
+    'activities.secondsPerItem': 1.25,
+    'saleModifiers.lunarMultiplier': 2.5,
+    'town.price-lasso': 10,
+    appleTamingEnabled: false,
+    searchCooldownEnabled: false,
+    stableCapacity: 75
+  };
+  await store.action('developer-settings', changes);
+  const reopened = await new GameStore(directory, catalog, defaults).init();
+  const fields = developerFields(defaults);
+  for (const [id, value] of Object.entries(changes))
+    assert.equal(
+      readDeveloperValue(
+        reopened.state,
+        fields.find(f => f.id === id)
+      ),
+      value,
+      id
+    );
+  const apple = { type: 'food', id: 'apple' };
+  assert.equal(foodSalePrice(apple, reopened.state.settings), 0);
+  await reopened.action('developer-settings', { 'town.sale-apple': '' });
+  assert.equal(foodSalePrice(apple, reopened.state.settings), 19);
+  const resets = fields.filter(f => f.baseline !== null && readDeveloperValue(reopened.state, f) !== f.baseline);
+  await reopened.action('developer-settings', Object.fromEntries(resets.map(f => [f.id, f.baseline])));
+  const restored = await new GameStore(directory, catalog, defaults).init();
+  for (const f of resets) assert.equal(readDeveloperValue(restored.state, f), f.baseline, f.id);
+  assert.equal(restored.state.gold, 123);
+  assert.equal(restored.state.transactions.filter(t => t.type === 'Developer balance adjustment').length, 1);
+});
 test('foraging persists exact food rewards and rejects invalid harvests without changing saves', async t => {
   const { directory, store } = await fixture(t);
   const before = store.snapshot();

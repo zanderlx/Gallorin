@@ -1,4 +1,5 @@
 import { validateTownSettings } from '../public/town-settings.js';
+import { validateDeveloperChanges } from '../public/developer-registry.js';
 import { rememberPlots, plantSeed, harvestGarden, buyPlot, clearPlot } from './garden.js';
 import { addItem, buyItem, checkout, payForTaming } from './inventory.js';
 import { migrateHorseColors } from '../public/horse-colors.js';
@@ -518,6 +519,28 @@ export class GameStore {
         const rewards = Object.entries(payload.counts).flatMap(([food, count]) => forageRewards(food, count));
         for (const reward of rewards) addItem(next, reward);
         next.foragingReceipts = [...(next.foragingReceipts || []).slice(-63), { id: payload.roundId, rewards }];
+      } else if (type === 'developer-settings') {
+        const changes = validateDeveloperChanges(payload, this.defaults);
+        if (changes.some(field => field.scope === 'town')) rememberPlots(next);
+        for (const { scope, key, value } of changes) {
+          if (scope === 'balance') {
+            const amount = value - next.gold;
+            next.gold = value;
+            if (amount)
+              next.transactions.push({
+                id: randomUUID(),
+                type: 'Developer balance adjustment',
+                amount,
+                at: new Date().toISOString()
+              });
+            continue;
+          }
+          const target = scope ? (next.settings[scope] ??= {}) : next.settings;
+          if (value === '') delete target[key];
+          else target[key] = value;
+          if (scope === 'itemSalePrices') next.settings.customItemSalePrices = true;
+          if (key === 'searchCooldownEnabled' && !value) next.searchAvailableAt = 0;
+        }
       } else if (type === 'town-settings') {
         const settings = validateTownSettings(payload);
         rememberPlots(next);

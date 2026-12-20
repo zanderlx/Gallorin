@@ -35,7 +35,7 @@ export function updateFormState(form) {
 }
 export function trackForms(root) {
   for (const form of root.querySelectorAll(
-    '#town-settings-form,#activities-settings-form,#rarity-settings-form,#traits-form,#species-palettes-form,#settings-form,#spawn-settings-form,#economy-form,#gold-form,#keeper-form,#horse-description-form,#horse-notes-form,#definition-form,#zone-form'
+    '#rarity-settings-form,#traits-form,#species-palettes-form,#spawn-settings-form,#keeper-form,#horse-description-form,#horse-notes-form,#definition-form,#zone-form'
   )) {
     if (!baselines.has(form)) baselines.set(form, formSignature(form));
     updateFormState(form);

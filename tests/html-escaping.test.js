@@ -14,7 +14,7 @@ import { definitionKinds } from '../public/definitions.js';
 import { keeperPage } from '../public/keeper.js';
 import { saleHistoryTable } from '../public/economy.js';
 import { eyesManagerPage } from '../public/eyes-manager.js';
-import { gameSettingsPage } from '../public/game-settings.js';
+import { developerPage as gameSettingsPage } from '../public/developer-settings.js';
 import { horseOverrideControls } from '../public/horse-updates.js';
 import { musicManagerPage } from '../public/music-manager.js';
 import { mutationsManagerPage } from '../public/mutations-manager.js';

@@ -129,6 +129,10 @@ Prefer one prominent action per decision. Keep the primary decision labeled and 
 
 ### Developer Settings
 
+Keep one sidebar entry for the workspace. Register fields in [developer-registry.js](public/developer-registry.js) with a feature, optional tab, label, searchable terms, default and validation constraints. Reuse existing feature definitions for generated lists. Use the category selector at compact widths and keep search and pending Save and Cancel actions outside the scrolling fields.
+
+Search across categories by default. Show the path and current value for each match and focus the field on selection. Modified compares the draft with defaults. Restore individual values in the draft and confirm category or global restores before staging them. Never include player balances or history in a settings reset.
+
 Include controls for every aspect of a feature you recommend making customizable. Group them by feature in Developer Settings. Reuse an existing section or add a clearly named section when needed. Keep the controls available there without crowding gameplay screens.
 
 Use labels that describe the effect, such as “Minutes between harvests”. Show units, valid ranges and defaults where relevant. Make editable lists easy to extend. Explain when changes take effect, show validation beside the field and make the scope of any reset clear.

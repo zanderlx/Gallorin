@@ -150,11 +150,10 @@ export const groups = [
 ];
 const workbench = groups.find(g => g.title === 'Developer Settings');
 workbench.items = [
-  ['dev/activities', 'Activities Settings'],
-  ['dev/settings', 'Encounter & Stable Settings'],
-  ['dev/economy', 'Economy Settings'],
-  ['dev/town', 'Garden & General Store'],
-  ['dev/zone-settings', 'Zone Settings']
+  ['dev/settings', 'Workspace'],
+  ['dev/activities', 'Activities'],
+  ['dev/economy', 'Economy'],
+  ['dev/town', 'Garden']
 ];
 groups.push(
   {
@@ -221,11 +220,15 @@ export function sidebar(route, state, openGroups, catalog, appVersion = '') {
   </div>`;
   return `${header}<nav>${navigation
     .map(group =>
-      group.title === 'Inventory'
+      group.title === 'Developer Settings'
         ? String(
-            html`<a class="nav-section-link" href="#inventory/all" ${route.startsWith('inventory/') ? raw('aria-current="location"') : ''}>${raw(icon(group.icon))}<span>Inventory</span></a>`
+            html`<a class="nav-section-link" href="#dev/settings" ${navigationSection(route) === workbench ? raw('aria-current="page"') : ''}>${raw(icon(group.icon))}<span>Developer Settings</span></a>`
           )
-        : `<details data-group="${group.title}" ${openGroups.has(group.title) ? 'open' : ''}>
+        : group.title === 'Inventory'
+          ? String(
+              html`<a class="nav-section-link" href="#inventory/all" ${route.startsWith('inventory/') ? raw('aria-current="location"') : ''}>${raw(icon(group.icon))}<span>Inventory</span></a>`
+            )
+          : `<details data-group="${group.title}" ${openGroups.has(group.title) ? 'open' : ''}>
       <summary>${group.title === 'Wilds' ? `<a class="nav-group-home" href="#wilds/aetherion" data-action="wilds-home">${icon(group.icon)}<span>Wilds</span></a>` : `${icon(group.icon)}<span>${group.label || group.title}</span>`}<span class="chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>
       <div class="nav-items">${group.items.map(([path, label]) => `<a href="#${path}" ${route === path ? 'aria-current="page"' : ''}><span>${escapeHTML(label)}</span></a>`).join('')}</div>
     </details>`
