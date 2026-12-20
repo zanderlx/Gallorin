@@ -144,9 +144,28 @@ export function libraryPage(kind, catalog) {
   return `${heading('REFERENCE LIBRARY', title, description)}<div class="inline-note">${icon('book')} Read-only reference library · Visual editing is scheduled for Phase 4.</div>${content}`;
 }
 export function savesPage(state) {
-  return `${heading('', 'Save management', 'Your horses, gold, encounters, and settings live in readable files on this computer.')}
-  <section class="panel"><div class="panel-heading">${icon('book')}<div><h2>A horsekeeper’s chronicle</h2><p>Saved automatically after every successful action.</p></div></div><dl class="save-details"><div><dt>Last saved</dt><dd>${e(new Date(state.savedAt).toLocaleString())}</dd></div><div><dt>Companions / sold</dt><dd>${state.horses.length} / ${state.sold.length}</dd></div><div><dt>Gold balance</dt><dd>${number(state.gold)}</dd></div><div><dt>Player save</dt><dd><code>data/player/save.json</code></dd></div><div><dt>Backups</dt><dd><code>data/backups/</code></dd></div></dl><div class="form-actions">${globalThis.window?.desktopMenu?.openLocalSave ? '<button class="button secondary" data-action="open-local-save">Open Local Save</button>' : ''}<a class="button primary" href="/api/export" download>${icon('download')} Export all data</a><button class="button secondary" data-action="backup">${icon('book')} Create backup</button></div></section>
-`;
+  return String(html`<div class="page-heading"><h1>Save Management</h1></div>
+  <section class="panel save-overview">
+    <div class="panel-heading">${raw(icon('book'))}<div><h2>Current save</h2>
+    <p>Gallorin saves automatically after each successful action.</p></div></div>
+    <dl class="save-details">
+      <div><dt>Last saved</dt><dd>${new Date(state.savedAt).toLocaleString()}</dd></div>
+      <div><dt>Companions</dt><dd>${number(state.horses.length)}</dd></div>
+      <div><dt>Sold</dt><dd>${number(state.sold.length)}</dd></div>
+      <div><dt>Gold</dt><dd>${number(state.gold)}</dd></div>
+    </dl>
+    <div class="save-path"><span>Player save · <code>data/player/save.json</code></span>
+    ${globalThis.window?.desktopMenu?.openLocalSave ? html`<button class="button secondary compact-action" data-action="open-local-save">Open save folder</button>` : ''}</div>
+  </section>
+  <div class="save-actions">
+    <section class="panel"><h2>Local backup</h2>
+    <p>Keep a dated copy of your player save in <code>data/backups/</code> on this computer.</p>
+    <button class="button primary" data-action="backup">${raw(icon('book'))} Create backup</button></section>
+    <section class="panel"><h2>Export to JSON</h2>
+    <p>Download your player save, catalog and game defaults together in one file.</p>
+    <a class="button secondary" href="/api/export" download>${raw(icon('download'))} Export JSON</a></section>
+  </div>
+  <p class="save-note">Backups and exports exclude audio files. Keep a separate copy of your imported MP3s.</p>`);
 }
 export function plannedPage(route, state) {
   if (route.startsWith('inventory/')) return inventoryPage(route, state);

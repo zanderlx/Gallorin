@@ -515,7 +515,8 @@ function showDefinition(kind, draft) {
   main.innerHTML = libraryEditorPage(kind, catalog, state, draft);
   trackForms(main);
   if (!draft.id && draft.name) restoreBaseline($('#definition-form'), 'unsaved-duplicate-draft');
-  $('#definition-form input[name="name"]')?.focus({ preventScroll: true });
+  if (kind === 'siteThemes') window.scrollTo(0, 0);
+  $('#definition-form input[name="name"]')?.focus({ preventScroll: kind !== 'siteThemes' });
 }
 function showSpecies(draft, tab = speciesTab) {
   const listScroll = main.querySelector('.species-manager .definition-list')?.scrollTop ?? 0;
@@ -787,6 +788,15 @@ document.addEventListener('click', async event => {
         catalog.mutations.find(m => m.id === id)?.name || 'Mutation',
         'Remove this mutation from future spawns. Existing horses keep their saved mutations.'
       );
+    if (kind === 'siteThemes')
+      return askToDelete(
+        'delete-definition',
+        { kind, id },
+        catalog.siteThemes.find(theme => theme.id === id).name,
+        state.settings.websiteTheme === id
+          ? 'Deleting this theme restores Gallorin Original.'
+          : 'Remove this theme from Appearance & Themes.'
+      );
     if (kind === 'eyes')
       return askToDelete(
         'delete-definition',
@@ -800,7 +810,7 @@ document.addEventListener('click', async event => {
       'delete-definition',
       { kind, id },
       catalog[kind].find(d => d.id === id)?.name || 'Entry',
-      'Remove this option from future use. Existing horse details stay unchanged. Matching zone pools are updated. Zones with empty pools close. Deleted atmospheres use a remaining atmosphere. Deleted item themes are cleared. Deleting the active app theme restores Gallorin Original.'
+      'Remove this option from future use. Existing horse details stay unchanged. Matching zone pools are updated. Zones with empty pools close. Deleted atmospheres use a remaining atmosphere. Deleted item themes are cleared.'
     );
   }
   if (intent === 'import-horse') return horseTransfers.importHorse();
@@ -840,6 +850,11 @@ document.addEventListener('click', async event => {
       if (personalityCreation.open) personalityCreation.close();
       else render();
     });
+  if (intent === 'close-theme') {
+    render();
+    main.querySelector('.theme-card[aria-pressed="true"]')?.focus();
+    return;
+  }
   if (intent === 'new-definition') return showDefinition(button.dataset.kind, draftDefinition(button.dataset.kind));
   if (intent === 'edit-definition')
     return showDefinition(
@@ -1148,6 +1163,12 @@ document.addEventListener('submit', async event => {
           : d.name === payload.values.name.trim() &&
             (payload.kind !== 'mutations' || d.type === payload.values.type.trim())
       );
+      if (payload.kind === 'siteThemes') {
+        render();
+        main.querySelector(`.theme-card[data-id="${CSS.escape(saved.id)}"]`)?.focus();
+        notify(saved.id === state.settings.websiteTheme ? 'Theme updated.' : 'Theme saved. Select it to apply it.');
+        return;
+      }
       if (payload.kind === 'eyes') {
         eyeEditor.dialog.close();
         render();
@@ -1164,13 +1185,11 @@ document.addEventListener('submit', async event => {
       } else showDefinition(payload.kind, saved);
       setFormStatus(
         $('#definition-status'),
-        payload.kind === 'siteThemes'
-          ? 'Theme saved. Select it above to apply it.'
-          : payload.kind === 'atmospheres'
-            ? 'Atmosphere saved. Choose it in a zone to use it.'
-            : ['items', 'themes'].includes(payload.kind)
-              ? 'Definition saved. Gameplay effects and rewards remain planned.'
-              : 'Saved to the local configuration files. Future spawns use this definition.',
+        payload.kind === 'atmospheres'
+          ? 'Atmosphere saved. Choose it in a zone to use it.'
+          : ['items', 'themes'].includes(payload.kind)
+            ? 'Definition saved. Gameplay effects and rewards remain planned.'
+            : 'Saved to the local configuration files. Future spawns use this definition.',
         'success'
       );
       notify('Your new possibilities are saved.');
@@ -1239,7 +1258,7 @@ document.addEventListener('input', event => {
   if (event.target.id === 'definition-search') {
     const query = event.target.value.trim().toLowerCase();
     let matches = 0;
-    for (const item of main.querySelectorAll('.definition-list-item')) {
+    for (const item of main.querySelectorAll('.definition-list-item,.theme-option')) {
       item.hidden = !item.dataset.search.includes(query);
       if (!item.hidden) matches++;
     }

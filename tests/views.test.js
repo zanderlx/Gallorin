@@ -254,7 +254,19 @@ test('editor guidance is page-specific and the logo inherits theme colors', () =
   assert.doesNotMatch(appearance, /Existing horses keep|Horse coat colors/);
   assert.match(appearance, /apply it throughout the app/);
   assert.doesNotMatch(appearance, /theme-mode|color:(light|dark):|name="scheme"/);
-  assert.equal((appearance.match(/data-color-hex=/g) || []).length, 11);
+  assert.doesNotMatch(
+    appearance,
+    /data-color-hex=|data-action="edit-definition" data-kind="siteThemes" data-id="default"/
+  );
+  assert.match(appearance, /data-action="duplicate-definition" data-kind="siteThemes" data-id="default"/);
+  const editor = libraryEditorPage(
+    'siteThemes',
+    catalog,
+    state,
+    catalog.siteThemes.find(theme => theme.id !== 'default')
+  );
+  assert.equal((editor.match(/data-color-hex=/g) || []).length, 11);
+  assert.doesNotMatch(editor, /theme-mode|color:(light|dark):|name="scheme"/);
   const atmosphere = libraryEditorPage('atmospheres', catalog, state);
   assert.match(atmosphere, /zone editor to apply/);
   const nav = sidebar('dev/appearance', state, new Set(), catalog);
@@ -308,7 +320,9 @@ test('encounter and economy pages keep their forms and controls separate', () =>
   assert.doesNotMatch(economy, /id="settings-form"|horsesPerSearch|stableCapacity/);
   const saves = savesPage(state);
   assert.match(saves, /Create backup/);
-  assert.match(saves, /Export all data/);
+  assert.match(saves, /Export JSON/);
+  assert.match(saves, /href="\/api\/export" download/);
+  assert.match(saves, /exclude audio files/);
 });
 
 test('dev settings omit retired pages and economy exposes the actual gold balance', () => {
@@ -528,7 +542,8 @@ test('all existing definitions and blank editor forms render without missing val
   for (const kind of Object.keys(definitionKinds)) {
     for (const draft of [undefined, ...catalog[kind]]) {
       const html = libraryEditorPage(kind, catalog, state, draft);
-      if (kind === 'personalities' && !draft) assert.doesNotMatch(html, /id="definition-form"/);
+      if ((kind === 'personalities' && !draft) || (kind === 'siteThemes' && (!draft || draft.id === 'default')))
+        assert.doesNotMatch(html, /id="definition-form"/);
       else assert.match(html, /id="definition-form"/);
       assert.doesNotMatch(html, /undefined|NaN/, `${kind}: ${draft?.name || 'new'}`);
     }

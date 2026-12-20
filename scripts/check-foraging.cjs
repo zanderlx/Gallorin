@@ -717,6 +717,9 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     await run(() => document.querySelector('[data-playlist="activities/foraging"]').textContent.includes('Foraging 1'))
   );
   await checkLayouts(async (theme, width) => {
+    await run(() => {
+      document.querySelector('[data-combo-sounds]').open = true;
+    });
     await run(() =>
       document
         .querySelector('[data-sound-event="effect/foraging-combo-8"]')

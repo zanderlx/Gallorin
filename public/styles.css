@@ -1565,22 +1565,57 @@ footer > span:last-child {
   margin-top: 20px;
 }
 .save-details {
-  margin: 25px 0;
+  display: grid;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: var(--action-gap);
+  padding: 18px 0;
+  margin: 16px 0;
+  border-block: 1px solid var(--border);
 }
-.save-details > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 13px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 14px;
-}
-.save-details dt {
+.save-details dt,
+.save-path,
+.save-note {
   color: var(--muted);
+  font-size: var(--label-size);
 }
 .save-details dd {
+  margin: 4px 0 0;
+  font-size: 18px;
+  color: var(--gold);
+}
+.save-note {
+  margin-top: 16px;
+}
+.save-path {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--action-gap);
+}
+.save-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+  gap: var(--card-gap);
+  margin-top: var(--card-gap);
+}
+.save-actions .panel {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.save-actions h2 {
   margin: 0;
-  text-align: right;
+}
+.save-actions p {
+  flex: 1;
+  margin: 8px 0 20px;
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  .save-details {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 code {
   font-size: 13px;
@@ -2321,13 +2356,6 @@ td {
   }
   .library-grid {
     grid-template-columns: 1fr;
-  }
-  .save-details > div {
-    display: block;
-  }
-  .save-details dd {
-    text-align: left;
-    margin-top: 5px;
   }
   .form-actions {
     gap: 8px;
