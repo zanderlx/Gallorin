@@ -1,3 +1,4 @@
+const { visualThemes } = require('./visual-themes.cjs');
 // Muted Electron integration checks. All saves, browser storage and diagnostics are isolated.
 const { app, BrowserWindow } = require('electron');
 const { mkdtemp, writeFile } = require('node:fs/promises');
@@ -124,13 +125,16 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   assert.equal(await run(() => document.querySelector('.foraging-timer-fill').style.clipPath), frozen);
   await escape();
   assert.equal(await run(() => document.querySelector('.foraging-dialog').hidden), true);
+  // Restore Original last so later gameplay checks use the normal palette.
+  const themes = await visualThemes();
   async function checkLayouts(check, extraSizes = []) {
-    for (const theme of ['pastel-rose', 'default']) {
+    for (const theme of [...themes].reverse()) {
       await win.webContents.executeJavaScript(`(async () => {
       const { defaultThemes } = await import('/definitions.js');
       const { applyWebsiteTheme } = await import('/library-editor.js');
       applyWebsiteTheme({ siteThemes: defaultThemes }, { settings: { websiteTheme: '${theme}' } });
     })()`);
+      assert.equal(await run(() => document.documentElement.dataset.theme), theme);
       for (const [width, height] of [[800, 640], ...extraSizes, [1024, 768], [1440, 960]]) {
         win.setContentSize(width, height);
         await new Promise(resolve => setTimeout(resolve, 350));
@@ -507,31 +511,33 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   await run(() => window.foragingTest.game.dispose());
   win.setSize(1280, 1000);
   await run(async () => {
-    const { activitiesSettingsPage } = await import('/activities-settings.js');
-    const { attachSettingsNumbers } = await import('/game-settings.js');
-    const { trackForms } = await import('/form-state.js');
+    const { developerPage, bindDeveloper } = await import('/developer-settings.js');
     const { setHTML, raw } = await import('/ui.js');
     const root = document.querySelector('#main');
-    setHTML(root, raw(activitiesSettingsPage({ settings: { activities: { gridSize: 8 } } })));
-    attachSettingsNumbers(root);
-    trackForms(root);
+    const state = { settings: { activities: { gridSize: 8 } }, sold: [], gold: 0 };
+    setHTML(root, raw(developerPage(state)));
+    window.disposeDev = bindDeveloper(root, state, {}, { route: 'dev/activities' }).dispose;
   });
-  assert.equal(await run(() => document.querySelectorAll('#activities-settings-form .settings-number').length), 4);
+  assert.equal(await run(() => document.querySelectorAll('[data-section=Activities] .settings-number').length), 4);
   await run(() => document.querySelector('[aria-label="Increase Time per Match"]').click());
   assert.equal(await run(() => document.querySelector('[name=secondsPerItem]').value), '0.5');
   await run(() => document.querySelector('[aria-label="Increase Grid Size"]').click());
   assert.equal(await run(() => document.querySelector('[name=gridSize]').value), '9');
-  assert.equal(await run(() => document.querySelector('#activities-settings-form button[type=submit]').hidden), false);
-  await run(() => document.querySelector('#activities-settings-form button[type=reset]').click());
+  assert.equal(
+    await run(() => document.querySelector('#developer-form footer button[type=submit]').closest('footer').hidden),
+    false
+  );
+  await run(() => document.querySelector('#developer-form footer button[type=reset]').click());
   await new Promise(resolve => setTimeout(resolve, 40));
   assert.equal(await run(() => document.querySelector('[name=gridSize]').value), '8');
-  await run(() => document.querySelector('#activities-settings-form [data-action=defaults]').click());
+  await run(() => document.querySelector('[data-restore="activities.gridSize"]').click());
   assert.equal(await run(() => document.querySelector('[name=gridSize]').value), '10');
   await writeFile(join(directory, 'activities-settings-wide.png'), (await win.webContents.capturePage()).toPNG());
   win.setSize(420, 900);
   await new Promise(resolve => setTimeout(resolve, 150));
   assert.ok(await run(() => document.documentElement.scrollWidth <= innerWidth));
   await writeFile(join(directory, 'activities-settings-narrow.png'), (await win.webContents.capturePage()).toPNG());
+  await run(() => window.disposeDev());
   // Clear a whole board, force a dead refill, and inspect the automatic top drop.
   await run(async () => {
     const { foragingPage, bindForaging } = await import('/foraging.js');

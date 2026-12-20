@@ -34,6 +34,8 @@ const sectionDefinitions = [
       ['town/cave', 'Ancient Cave'],
       ['town/digsite', 'Digsite'],
       ['town/gacha', 'Gacha Machine'],
+      ['town/garden', 'Garden'],
+      ['town/store', 'General Store'],
       ['town/plush', 'Plush Machine'],
       ['town/spirit', 'Spirit Tame']
     ]
@@ -70,6 +72,7 @@ const sectionDefinitions = [
     [
       ['dev/settings', 'Encounter & Stable Settings'],
       ['dev/economy', 'Economy Settings'],
+      ['dev/town', 'Garden & General Store'],
       ['dev/zone-settings', 'Zone Settings'],
       ['dev/horse-updates', 'Horse Overrides']
     ]

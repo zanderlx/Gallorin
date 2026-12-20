@@ -7,7 +7,7 @@ import { removeUnusedTraits } from '../public/unused-traits.js';
 import { pickUniform, pickWeighted, randomFloat, meetsThresholds } from './spawning.js';
 import { cosmicPalette } from './cosmic-palettes.js';
 import { varyPalette } from '../public/palette-variation.js';
-import { regularEyes } from '../public/cosmic-types.js';
+import { regularEyes, cosmicNames } from '../public/cosmic-types.js';
 import { isCosmicPalette } from '../public/cosmic-types.js';
 import { horseUpdateFields, horseTraitLimits } from '../public/horse-update-fields.js';
 import { rollHorseTrait, traitChoices, traitCountRange } from './horse-trait-generation.js';
@@ -17,7 +17,6 @@ import { updateHorseField, validateHorseName } from '../public/horse-fields.js';
 import { localCalendarDate } from '../public/dates.js';
 import { horseOverrideValue, captureHorseOverride, restoreHorseOverride } from '../public/horse-override-markers.js';
 
-const cosmicNames = ['Solar', 'Lunar', 'Heavenly', 'Void', 'Astral'];
 const nameOf = m => (typeof m === 'string' ? m : m?.name);
 const cosmicName = value => cosmicNames.find(name => name.toLowerCase() === String(value || '').toLowerCase());
 export const horseFingerprint = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');

@@ -5,9 +5,25 @@ import { horseSalePrice } from './sale-pricing.js';
 import { horseCardRank } from './horse-rank.js';
 import { raritySettings } from './rarity-settings.js';
 import { horseTraits } from './horse-traits.js';
-import { escapeHTML as e, icon, number } from './ui.js';
+import { escapeHTML as e, html, raw, icon, number } from './ui.js';
+import { harvestIcon } from './harvest-icons.js';
+import { tamingOptions } from './taming.js';
 import { displayBirthday, horseAcquisitionDate } from './dates.js';
 import { horseOwner } from './horse-owner.js';
+
+function wildActions(state) {
+  const options = tamingOptions(state);
+  if (!options.length)
+    return html`<button class="button primary" data-action="catch" data-method="free">${raw(icon('stable'))} Tame</button>`;
+  return html`${options.map(
+    option => html`<div class="taming-choice">
+    <button class="button primary" data-action="catch" data-method="${option.id}" ${option.available ? '' : raw('disabled')}>
+      ${harvestIcon(option.id === 'lasso' ? 'lasso' : 'apple')} Tame with ${option.label}
+    </button>
+    <span>${number(option.owned)} owned${option.available ? '' : option.id === 'lasso' ? html` · <a href="#town/store">General Store</a>` : html` · <a href="#town/garden">Garden</a>`}</span>
+  </div>`
+  )}`;
+}
 
 export function profileContent(horse, state, { importPreview = false, catalog, overrideContent } = {}) {
   const rank = horseCardRank(horse, catalog);
@@ -60,7 +76,7 @@ export function profileContent(horse, state, { importPreview = false, catalog, o
       return `<li class="mutation-slot ${mutation ? '' : 'is-empty'}">${mutation ? `<div class="mutation-slot-text"><strong>${e(typeof mutation === 'string' ? mutation : mutation.name)}</strong>${typeof mutation === 'object' && mutation.description ? `<span class="mutation-description">: ${e(mutation.description)}</span>` : ''}</div>` : `<span class="mutation-slot-lock" role="img" aria-label="Locked mutation slot">${icon('lock')}</span>`}</li>`;
     }
   ).join('')}</ol>`}`;
-  const actions = `<div class="profile-actions ${importPreview ? 'import-preview-actions' : ''}">${importPreview ? '<button type="button" class="button secondary" data-action="cancel-import">Cancel Import</button><button type="button" class="button primary" data-action="confirm-import">Import</button>' : sold ? `<span class="gold-text">Sold for ${number(horse.soldFor)} gold · ${e(new Date(horse.soldAt).toLocaleDateString())}</span>` : `${collected ? '' : `<button class="button primary" data-action="catch" data-id="${horse.id}">${icon('stable')} Tame</button>`}${collected ? `<button class="button secondary horse-export" data-action="export-horse" data-id="${horse.id}" title="Export Horse" aria-label="Export Horse">${icon('upload')}</button><button class="button secondary" data-action="sell" data-id="${horse.id}">${icon('coin')} Sell for ${number(horseSalePrice(horse, state.settings).total)} gold</button>` : ''}`}${sold ? `<button class="text-button" data-action="delete-horse" data-id="${horse.id}">Delete Horse</button>` : ''}</div>`;
+  const actions = `<div class="profile-actions ${importPreview ? 'import-preview-actions' : ''}">${importPreview ? '<button type="button" class="button secondary" data-action="cancel-import">Cancel Import</button><button type="button" class="button primary" data-action="confirm-import">Import</button>' : sold ? `<span class="gold-text">Sold for ${number(horse.soldFor)} gold · ${e(new Date(horse.soldAt).toLocaleDateString())}</span>` : `${collected ? '' : wildActions(state)}${collected ? `<button class="button secondary horse-export" data-action="export-horse" data-id="${horse.id}" title="Export Horse" aria-label="Export Horse">${icon('upload')}</button><button class="button secondary" data-action="sell" data-id="${horse.id}">${icon('coin')} Sell for ${number(horseSalePrice(horse, state.settings).total)} gold</button>` : ''}`}${sold ? `<button class="text-button" data-action="delete-horse" data-id="${horse.id}">Delete Horse</button>` : ''}</div>`;
   return profileLayout(horse, {
     header,
     info,

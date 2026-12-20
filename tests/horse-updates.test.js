@@ -347,10 +347,10 @@ test('species changes regenerate incompatible traits and handle missing definiti
   assert.equal(result.horse.speciesId, target.id);
 });
 
-test('all five Cosmic identities and legacy missing mutations are protected', async t => {
+test('all Cosmic identities and legacy missing mutations are protected', async t => {
   const { store, horse } = await fixture(t);
   const c = store.getCatalog();
-  for (const name of ['Solar', 'Lunar', 'Heavenly', 'Void', 'Astral']) {
+  for (const name of ['Solar', 'Lunar', 'Heavenly', 'Void', 'Astral', 'Blood Moon', 'Aurora', 'Prismatic']) {
     const original = { ...horse, specialSpawn: name, mutations: [] };
     const result = regenerateHorse(original, { mutations: { mode: 'reroll' } }, c, store.snapshot(), {
       rng: () => 0.99

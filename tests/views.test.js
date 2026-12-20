@@ -44,15 +44,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createEncounters } from '../src/encounters.js';
-import {
-  wildPage,
-  stablePage,
-  collectionCards,
-  settingsPage,
-  economySettingsPage,
-  savesPage,
-  plannedPage
-} from '../public/pages.js';
+import { wildPage, stablePage, collectionCards, settingsPage, savesPage, plannedPage } from '../public/pages.js';
 import { profileContent } from '../public/profile.js';
 import { groups, sidebar, navigationSection } from '../public/ui.js';
 import { locationsFor, newZoneDraft, randomZone, validateZone } from '../public/zones.js';
@@ -188,10 +180,8 @@ test('every navigation destination renders content without undefined values', ()
           ? plannedPage(route, state)
           : section === 'stable'
             ? stablePage(page, state)
-            : ['dev/settings', 'dev/economy'].includes(route)
-              ? route === 'dev/economy'
-                ? economySettingsPage(state)
-                : settingsPage(state)
+            : ['dev/settings', 'dev/activities', 'dev/economy', 'dev/town'].includes(route)
+              ? settingsPage(state)
               : route === 'dev/saves'
                 ? savesPage(state)
                 : route === 'dev/profile'
@@ -273,51 +263,37 @@ test('editor guidance is page-specific and the logo inherits theme colors', () =
   assert.match(nav, /href="#wilds\/aetherion" class="icon-button sidebar-home"/);
   assert.doesNotMatch(nav, /brand-logo|brand-title|CHRONICLE|sidebar-foot/);
 });
-test('developer settings expose separate encounter, economy, and zone destinations', () => {
+test('developer routes share one gated workspace link', () => {
   const developer = groups.find(group => group.title === 'Developer Settings');
-  assert.deepEqual(
-    new Map(developer.items),
-    new Map([
-      ['dev/activities', 'Activities Settings'],
-      ['dev/settings', 'Encounter & Stable Settings'],
-      ['dev/economy', 'Economy Settings'],
-      ['dev/zone-settings', 'Zone Settings']
-    ])
-  );
+  assert.deepEqual(developer.items.map(([path]) => path).sort(), [
+    'dev/activities',
+    'dev/economy',
+    'dev/settings',
+    'dev/town'
+  ]);
   assert.equal(groups.flatMap(group => group.items).filter(([path]) => path === 'dev/locations').length, 1);
   const visible = { ...state, settings: { ...settings, developerSettingsVisible: true } };
-  for (const [route, label] of developer.items) {
+  for (const [route] of developer.items) {
     const nav = sidebar(route, visible, new Set(['Developer Settings']), catalog);
-    assert.ok(nav.includes(`href="#${route}" aria-current="page"`));
-    assert.ok(nav.includes(label.replace('&', '&amp;')));
+    assert.match(nav, /href="#dev\/settings" aria-current="page"/);
+    assert.doesNotMatch(nav, /data-group="Developer Settings"/);
   }
   const compendium = groups.find(group => group.title === 'Compendium');
   assert.ok(compendium.items.some(([route, label]) => route === 'dev/locations' && label === 'Zones'));
-  const pending = plannedPage('dev/zone-settings', state);
-  assert.match(pending, />Zone Settings<\/h1>/);
-  assert.match(pending, /Pending/);
-  assert.match(pending, /Zone overrides/);
-  assert.doesNotMatch(pending, /new-zone|edit-zone|<form/);
+  assert.doesNotMatch(settingsPage(state), /Zone Settings|Pending|data-category="Zones"/);
   const hidden = sidebar('wilds/aetherion', state, new Set(), catalog);
   for (const [route] of developer.items) assert.ok(!hidden.includes(`href="#${route}"`));
   assert.ok(hidden.includes('href="#dev/locations"'));
 });
 
-test('encounter and economy pages keep their forms and controls separate', () => {
-  const game = settingsPage(state);
-  for (const field of ['horsesPerSearch', 'stableCapacity', 'ignoreStableLimit'])
-    assert.ok(game.includes(`name="${field}"`));
-  assert.match(game, />Encounter &amp; Stable Settings<\/h1>/);
-  assert.doesNotMatch(game, /economy-form|Sale History|name="gold"|name="sellingPrice"/);
-  const economy = economySettingsPage(state);
-  assert.match(economy, />Economy Settings<\/h1>/);
-  assert.match(economy, /id="economy-form"/);
-  for (const field of ['gold', 'sellingPrice']) assert.ok(economy.includes(`name="${field}"`));
-  assert.match(economy, /Sale History<\/h2>/);
-  assert.match(economy, /No sales yet/);
-  assert.match(economy, /Horse Sale Settings/);
-  assert.match(economy, /Item Sale Settings/);
-  assert.doesNotMatch(economy, /id="settings-form"|horsesPerSearch|stableCapacity/);
+test('workspace separates feature controls into panels and keeps saves separate', () => {
+  const page = settingsPage(state);
+  for (const category of ['Encounters', 'Stables', 'Taming', 'Activities', 'Economy', 'Garden', 'General Store'])
+    assert.ok(page.includes('data-category="' + category + '"'));
+  for (const name of ['horsesPerSearch', 'stableCapacity', 'ignoreStableLimit', 'gold', 'sellingPrice'])
+    assert.ok(page.includes('name="' + name + '"'));
+  assert.match(page, /No sales yet/);
+  assert.doesNotMatch(page, /playlist|data-music/);
   const saves = savesPage(state);
   assert.match(saves, /Create backup/);
   assert.match(saves, /Export JSON/);
@@ -327,7 +303,6 @@ test('encounter and economy pages keep their forms and controls separate', () =>
 
 test('dev settings omit retired pages and economy exposes the actual gold balance', () => {
   assert.doesNotMatch(settingsPage(state), /toggle-copy-mode/);
-  assert.doesNotMatch(economySettingsPage(state), /toggle-copy-mode/);
   assert.doesNotMatch(
     sidebar(
       'dev/settings',
@@ -337,7 +312,7 @@ test('dev settings omit retired pages and economy exposes the actual gold balanc
     ),
     /Edit Mode|Remaining Features|dev\/(?:edit-mode|roadmap)/
   );
-  assert.match(economySettingsPage({ ...state, gold: 12345 }), /name="gold"[^>]+value="12345"/);
+  assert.match(settingsPage({ ...state, gold: 12345 }), /name="gold"[^>]+value="12345"/);
 });
 test('wild view has three inspectable illustrations without preview captions', () => {
   const html = wildPage(catalog.locations[0], state);
@@ -354,7 +329,17 @@ test('simplified horse previews place gender before name and keep taming in the 
     assert.match(preview, new RegExp(`gender-${gender.toLowerCase()}`));
     assert.ok(preview.indexOf('class="gender ') < preview.indexOf('<h3>'));
     assert.doesNotMatch(preview, /horse-meta|palette-line|card-actions|art-caption|eyebrow/);
-    assert.match(profileContent(horse, state), /data-action="catch"[^>]*>.* Tame<\/button>/);
+    const profile = profileContent(horse, state);
+    assert.match(profile, /data-method="lasso"[^>]*disabled/);
+    assert.match(profile, /data-method="apples"[^>]*disabled/);
+    assert.match(profile, /Tame with 1 lasso/);
+    assert.match(profile, /Tame with 3 apples/);
+    const free = profileContent(horse, {
+      ...state,
+      settings: { ...state.settings, lassoTamingEnabled: false, appleTamingEnabled: false }
+    });
+    assert.match(free, /data-method="free"[^>]*>.* Tame<\/button>/);
+    assert.doesNotMatch(free, /Tame with/);
   }
 });
 test('horse profile escapes names and preserves source traits and all nine color regions', () => {
@@ -457,7 +442,7 @@ test('sale history merges old archives with transactions without double-counting
     rows.map(r => r.amount),
     [250, 100, 50]
   );
-  const page = economySettingsPage(populated);
+  const page = settingsPage(populated);
   assert.match(page, /&lt;img src=x&gt;/);
   assert.doesNotMatch(page, /<img src=x>/);
 });

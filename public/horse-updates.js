@@ -1,6 +1,6 @@
 import { horseColorName } from './horse-colors.js';
 import { horseSwatch, syncHorseSwatch } from './horse-color-picker.js';
-import { regularEyes, isCosmicPalette } from './cosmic-types.js';
+import { regularEyes, isCosmicPalette, isCosmicName } from './cosmic-types.js';
 import {
   isHairColorField,
   originalHairColor,
@@ -40,9 +40,7 @@ function optionsFor(key, catalog, state) {
       ['false', 'No']
     ];
   if (key.startsWith('mutation:'))
-    return sorted(
-      catalog.mutations.filter(m => !['solar', 'lunar', 'heavenly', 'void', 'astral'].includes(m.name.toLowerCase()))
-    ).map(s => [s.id, s.name]);
+    return sorted(catalog.mutations.filter(m => !isCosmicName(m.name))).map(s => [s.id, s.name]);
   if (key.startsWith('trait:')) return [];
   return null;
 }

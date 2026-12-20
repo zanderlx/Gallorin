@@ -6,7 +6,11 @@
   "stableCapacity": 50,
   "ignoreStableLimit": true,
   "providedHorseArtwork": true,
-  "note": "Phase 1 preview defaults. Starting gold, capacity, and free guaranteed catches are provisional interface settings, not confirmed gameplay rules.",
+  "lassoTamingEnabled": true,
+  "appleTamingEnabled": true,
+  "lassosPerTame": 1,
+  "applesPerTame": 3,
+  "startingLassos": 5,
   "itemSalePrices": { "common": 5, "rare": 15, "epic": 25 },
   "saleModifiers": {
     "traitBonus": 8,
@@ -15,7 +19,10 @@
     "lunarMultiplier": 15,
     "heavenlyMultiplier": 20,
     "voidMultiplier": 25,
-    "astralMultiplier": 30
+    "astralMultiplier": 30,
+    "bloodMoonMultiplier": 30,
+    "auroraMultiplier": 30,
+    "prismaticMultiplier": 30
   },
   "searchCooldownEnabled": true,
   "searchCooldownSeconds": 90

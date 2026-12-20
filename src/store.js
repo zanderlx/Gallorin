@@ -1,3 +1,7 @@
+import { validateTownSettings } from '../public/town-settings.js';
+import { validateDeveloperChanges } from '../public/developer-registry.js';
+import { rememberPlots, plantSeed, harvestGarden, buyPlot, clearPlot } from './garden.js';
+import { addItem, buyItem, checkout, payForTaming } from './inventory.js';
 import { migrateHorseColors } from '../public/horse-colors.js';
 import { forageRewards, HARVESTS } from '../public/harvest-rewards.js';
 import { copyHorseOverrideField, horseOverrideValue } from '../public/horse-override-markers.js';
@@ -105,14 +109,23 @@ export class GameStore {
       if (error.code !== 'ENOENT')
         throw new Error(`Cannot read save; existing file has been preserved. ${error.message}`, { cause: error });
       existingSave = false;
+      // The starter grant must survive the player save that configured it.
+      await this.files.recover({});
+      let startingLassos = this.defaults.startingLassos ?? 5;
+      try {
+        startingLassos = await this.files.json('starting-lassos.json');
+      } catch (readError) {
+        if (readError.code !== 'ENOENT') throw readError;
+      }
+      validateDeveloperChanges({ startingLassos }, this.defaults);
       this.state = {
         version: 1,
         keeperId: randomUUID(),
         gold: this.defaults.startingGold,
-        settings: structuredClone(this.defaults),
+        settings: { ...structuredClone(this.defaults), startingLassos },
         horses: [],
         sold: [],
-        inventory: [],
+        inventory: startingLassos ? [{ id: 'lasso', name: 'Lassos', type: 'gear', count: startingLassos }] : [],
         transactions: [],
         encounters: {},
         searches: {},
@@ -138,7 +151,7 @@ export class GameStore {
       this.state.library.siteThemes = this.state.library.siteThemes.map(normalizeSiteTheme);
     this.state.customLocations ??= [];
     this.state.settings.saleModifiers = validateSaleModifiers(saleModifiers(this.state.settings));
-    await this.files.recover(this.state);
+    if (existingSave) await this.files.recover(this.state);
     if (!(await this.files.exists())) {
       if (existingSave)
         await copyFile(this.file, join(this.directory, 'backups', `pre-spawning-${Date.now()}-${randomUUID()}.json`));
@@ -329,20 +342,25 @@ export class GameStore {
       .filter(z => z.custom || overrides.has(z.id))
       .map(z => structuredClone(z));
     this.configuration = configuration;
-    if (
+    const upgradeCosmics = Object.keys(configuration.cosmicFiles).length > 0;
+    const cleanup =
       configuration.needsPaletteCleanup ||
       configuration.needsSpeciesSpellingCleanup ||
-      configuration.needsCosmicEyeCleanup
-    ) {
+      configuration.needsCosmicEyeCleanup;
+    if (cleanup || upgradeCosmics) {
       const next = this.snapshot();
       await copyFile(
         this.file,
         join(this.directory, 'backups', `pre-cosmic-zone-cleanup-${Date.now()}-${randomUUID()}.json`)
       );
-      await this.files.commit(configuration, async revision => {
-        next.configurationRevision = revision;
-        await this.persist(next);
-      });
+      await this.files.commit(
+        configuration,
+        async revision => {
+          next.configurationRevision = revision;
+          await this.persist(next);
+        },
+        cleanup ? undefined : configuration.cosmicFiles
+      );
       this.state = next;
     }
     const next = this.snapshot();
@@ -508,17 +526,34 @@ export class GameStore {
           throw new Error('Choose valid forage totals.');
         if (next.foragingReceipts?.some(receipt => receipt.id === payload.roundId)) return this.state;
         const rewards = Object.entries(payload.counts).flatMap(([food, count]) => forageRewards(food, count));
-        next.inventory ??= [];
-        for (const reward of rewards) {
-          const item = next.inventory.find(item => item.id === reward.id && item.type === 'food');
-          if (item) {
-            if (!Number.isSafeInteger(item.count + reward.count)) throw new Error('Food inventory is full.');
-            item.count += reward.count;
-            item.name = reward.name;
-            item.rarity = reward.rarity;
-          } else next.inventory.push(reward);
-        }
+        for (const reward of rewards) addItem(next, reward);
         next.foragingReceipts = [...(next.foragingReceipts || []).slice(-63), { id: payload.roundId, rewards }];
+      } else if (type === 'developer-settings') {
+        const changes = validateDeveloperChanges(payload, this.defaults);
+        if (changes.some(field => field.scope === 'town')) rememberPlots(next);
+        for (const { scope, key, value } of changes) {
+          if (scope === 'balance') {
+            const amount = value - next.gold;
+            next.gold = value;
+            if (amount)
+              next.transactions.push({
+                id: randomUUID(),
+                type: 'Developer balance adjustment',
+                amount,
+                at: new Date().toISOString()
+              });
+            continue;
+          }
+          const target = scope ? (next.settings[scope] ??= {}) : next.settings;
+          if (value === '') delete target[key];
+          else target[key] = value;
+          if (scope === 'itemSalePrices') next.settings.customItemSalePrices = true;
+          if (key === 'searchCooldownEnabled' && !value) next.searchAvailableAt = 0;
+        }
+      } else if (type === 'town-settings') {
+        const settings = validateTownSettings(payload);
+        rememberPlots(next);
+        next.settings.town = settings;
       } else if (type === 'activities-settings') {
         if (
           !Number.isInteger(payload.gridSize) ||
@@ -553,16 +588,20 @@ export class GameStore {
           payload.count > 256
         )
           throw new Error('Choose a valid food chain of 3 to 256 items.');
-        next.inventory ??= [];
-        for (const reward of forageRewards(payload.food, payload.count)) {
-          const item = next.inventory.find(item => item.id === reward.id && item.type === 'food');
-          if (item) {
-            if (!Number.isSafeInteger(item.count + reward.count)) throw new Error('Food inventory is full.');
-            item.count += reward.count;
-            item.name = reward.name;
-            item.rarity = reward.rarity;
-          } else next.inventory.push(reward);
-        }
+        for (const reward of forageRewards(payload.food, payload.count)) addItem(next, reward);
+      } else if (type === 'buy-plot') {
+        buyPlot(next, payload.plot);
+      } else if (type === 'clear-plot' || type === 'replace-plant') {
+        clearPlot(next, payload.plot, payload.plantId);
+        if (type === 'replace-plant') plantSeed(next, payload.plot, payload.id);
+      } else if (type === 'plant-seed' || type === 'plant-apple-tree') {
+        plantSeed(next, payload.plot, type === 'plant-apple-tree' ? 'apple-tree-seed' : payload.id);
+      } else if (['harvest-plot', 'harvest-apple-tree', 'harvest-all'].includes(type)) {
+        harvestGarden(next, payload.id, type === 'harvest-all');
+      } else if (type === 'checkout') {
+        checkout(next, payload.items);
+      } else if (type === 'buy-item') {
+        buyItem(next, payload.id);
       } else if (type === 'item-sale-settings') {
         next.settings.itemSalePrices = itemSalePrices({ itemSalePrices: payload.prices });
         next.settings.customItemSalePrices = true;
@@ -636,51 +675,29 @@ export class GameStore {
           if (type === 'search' && next.settings.searchCooldownEnabled)
             next.searchAvailableAt = Date.now() + next.settings.searchCooldownSeconds * 1000;
         }
-      } else if (type === 'catch' || type === 'sell') {
-        let horse = next.horses.find(h => h.id === payload.id);
-        const isCollected = !!horse;
-        if (!horse)
-          horse = Object.values(next.encounters)
-            .flat()
-            .find(h => h.id === payload.id);
+      } else if (type === 'catch') {
+        if (next.horses.some(h => h.id === payload.id)) throw new Error('This horse is already in your stable.');
+        const horse = Object.values(next.encounters)
+          .flat()
+          .find(h => h.id === payload.id);
         if (!horse) throw new Error('This horse has already left the clearing.');
-        if (type === 'catch') {
-          if (isCollected) throw new Error('This horse is already in your stable.');
-          if (!next.settings.ignoreStableLimit && next.horses.length >= next.settings.stableCapacity)
-            throw new Error('Your stable is full. Adjust capacity in Game Settings.');
-          const caughtAt = new Date().toISOString();
-          next.horses.push({
-            ...horse,
-            originalOwner: { id: next.keeperId, name: next.keeper?.name || 'Horsekeeper' },
-            birthday: localCalendarDate(caughtAt),
-            personalityDescription: horse.personalityDescription ?? horse.personality.description ?? '',
-            name: payload.name === undefined ? horse.name : validateHorseName(payload.name),
-            caughtAt
-          });
-        } else {
-          next.horses = next.horses.filter(h => h.id !== horse.id);
-          for (const folder of next.horseFolders || []) folder.horseIds = folder.horseIds.filter(id => id !== horse.id);
-          const salePricing = horseSalePrice(horse, next.settings);
-          if (!Number.isSafeInteger(next.gold + salePricing.total))
-            throw new Error('This sale would exceed the supported gold balance.');
-          next.sold.push({ ...horse, soldAt: new Date().toISOString(), soldFor: salePricing.total, salePricing });
-          next.gold += salePricing.total;
-          next.transactions.push({
-            id: randomUUID(),
-            type: 'Horse sold',
-            horseId: horse.id,
-            horseName: horse.name,
-            species: horse.species,
-            amount: salePricing.total,
-            salePricing,
-            at: new Date().toISOString()
-          });
-        }
+        if (!next.settings.ignoreStableLimit && next.horses.length >= next.settings.stableCapacity)
+          throw new Error('Your stable is full. Adjust capacity in Game Settings.');
+        payForTaming(next, payload.method);
+        const caughtAt = new Date().toISOString();
+        next.horses.push({
+          ...horse,
+          originalOwner: { id: next.keeperId, name: next.keeper?.name || 'Horsekeeper' },
+          birthday: localCalendarDate(caughtAt),
+          personalityDescription: horse.personalityDescription ?? horse.personality.description ?? '',
+          name: payload.name === undefined ? horse.name : validateHorseName(payload.name),
+          caughtAt
+        });
         for (const key of Object.keys(next.encounters)) {
           const index = next.encounters[key].findIndex(h => h.id === horse.id);
           if (index < 0) continue;
           const location = locationsFor(catalog, next).find(l => l.id === key && l.enabled);
-          // Replace only the removed slot, atomically with its capture or sale.
+          // Replace only the removed slot, atomically with its capture.
           if (location)
             next.encounters[key].splice(
               index,
@@ -689,6 +706,26 @@ export class GameStore {
             );
           else next.encounters[key].splice(index, 1);
         }
+      } else if (type === 'sell') {
+        const horse = next.horses.find(h => h.id === payload.id);
+        if (!horse) throw new Error('Tame the horse and save it to My Horses before selling.');
+        next.horses = next.horses.filter(h => h.id !== horse.id);
+        for (const folder of next.horseFolders || []) folder.horseIds = folder.horseIds.filter(id => id !== horse.id);
+        const salePricing = horseSalePrice(horse, next.settings);
+        if (!Number.isSafeInteger(next.gold + salePricing.total))
+          throw new Error('This sale would exceed the supported gold balance.');
+        next.sold.push({ ...horse, soldAt: new Date().toISOString(), soldFor: salePricing.total, salePricing });
+        next.gold += salePricing.total;
+        next.transactions.push({
+          id: randomUUID(),
+          type: 'Horse sold',
+          horseId: horse.id,
+          horseName: horse.name,
+          species: horse.species,
+          amount: salePricing.total,
+          salePricing,
+          at: new Date().toISOString()
+        });
       } else if (type === 'import-horse') {
         if (JSON.stringify(payload).length > limits.horseFileBytes)
           throw new Error(`Horse files must be ${formatLimit(limits.horseFileBytes)} or smaller.`);
@@ -890,6 +927,11 @@ export class GameStore {
         if (typeof payload.ignoreStableLimit !== 'boolean')
           throw new Error('Stable limit override must be true or false.');
         next.settings.ignoreStableLimit = payload.ignoreStableLimit;
+        for (const key of ['lassoTamingEnabled', 'appleTamingEnabled']) {
+          if (payload[key] === undefined) continue;
+          if (typeof payload[key] !== 'boolean') throw new Error('Taming settings must be true or false.');
+          next.settings[key] = payload[key];
+        }
         if (payload.providedHorseArtwork !== undefined) {
           if (typeof payload.providedHorseArtwork !== 'boolean')
             throw new Error('Artwork preference must be a boolean.');
@@ -1079,6 +1121,16 @@ export class GameStore {
           await this.persist(next);
         });
         this.configuration = committed;
+      } else if (type === 'developer-settings' && Object.hasOwn(payload, 'startingLassos')) {
+        // Journal the device preference and player settings as one change.
+        await this.files.commit(
+          this.configuration,
+          async revision => {
+            next.configurationRevision = revision;
+            await this.persist(next);
+          },
+          { 'starting-lassos.json': next.settings.startingLassos }
+        );
       } else await this.persist(next);
       this.state = next;
       if (type === 'apply-horse-updates') this.horseUpdatePreviews.delete(payload.token);

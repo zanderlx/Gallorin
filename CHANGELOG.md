@@ -6,6 +6,34 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
+## [1.4.3] - 2026-12-20
+
+Grow apples in Town, use them to tame wild horses, or sell your harvest at the General Store.
+
+### Added
+
+- **Garden**
+  - Start with three free plots, including a permanent apple tree. Plant apple trees, carrots, flowers, peach trees, or berry bushes. Buy more plots as your garden grows.
+  - Check growth stages and time remaining on each plot. Plants keep growing while the game is closed. Harvest All sends every ready crop across all pages to Inventory.
+- **General Store**
+  - Browse the shelves for seeds, lassos, and grooming supplies. Adjust quantities in your basket before checkout or sell produce from Inventory at the store.
+- **Cosmic horses**
+  - Look for Blood Moon, Aurora, and Prismatic in every zone. Each has its own palette and the same default encounter chance as Astral (0.025%).
+
+### Updated
+
+- **Taming and horse sales**
+  - Taming a wild horse now costs one lasso or three apples by default. New players start with five lassos. The permanent apple tree also gives existing players a free source of apples.
+  - Only horses in your stable can be sold.
+- **Developer Settings**
+  - Search across categories, jump to a setting, and review modified values. Save or cancel changes together, or restore defaults for one setting, a category, or all settings.
+  - Adjust taming methods, costs, and starting lassos. Set Garden rows per page, free plots, expansion costs, growth times, and yields. Customize General Store prices and produce sale prices.
+
+### Fixed
+
+- **My Horses and side panels**
+  - Search stays centered as the window resizes. Grid and sort controls wrap on smaller screens, and docked horse details line up with Favorites.
+
 ## [1.4.2] - 2026-12-19
 
 Build horse palettes from 447 named Horse Life colors and preview each choice as you edit.

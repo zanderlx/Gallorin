@@ -65,7 +65,7 @@ Every spawn trigger rereads the master and zone files. Editing a file directly a
 
 ## Pipeline
 
-1. Roll `0–100`. A result **≤ 0.325** enters the Cosmic path. Cosmic intervals are Solar **0.1%**, Lunar **0.1%**, Heavenly **0.05%**, Void **0.05%**, and Astral **0.025%**.
+1. Roll `0–100`. A result **≤ 0.4** enters the Cosmic path. Cosmic intervals are Solar **0.1%**, Lunar **0.1%**, Heavenly **0.05%**, Void **0.05%**, and Astral, Blood Moon, Aurora, and Prismatic **0.025%** each.
 2. Cosmic species are uniform across the entire registered species list in every zone, including Aetherion Wilds. Event membership, rarity weights, and zone species whitelists do not restrict Cosmic species selection. Wild species use the zone's absolute ticket sum. Initial tier weights are **0 (Cosmic): 10**, **1 (Ultra Rare): 40**, **2 (Rare): 100**, **3 (Uncommon): 250**, **4 (Common): 500**. Existing local settings missing tier 0 receive its default.
 3. Cascade up to four mutation slots, accepting rolls **≤** each chance. Failure ends the chain immediately:
 
@@ -76,7 +76,7 @@ Every spawn trigger rereads the master and zone files. Editing a file directly a
 
 4. Remaining successful slots use the eligible **Standard** mutation pool. The nineteen initial weights total **10,101 tokens**. With duplicates disabled, selected IDs are removed from the active pool for that horse. Exhausted pools stop safely.
 5. Roll gender **50/50**. Roll size with weights **5, 15, 45, 120, 220, 250, 220, 120, 45, 15, 5** from Teacup to Mammoth. Dwarfism shifts down one index; Gigantism shifts up one. Bounds are clamped to `0–10`; repeated copies of the same mutation do not multiply its shift.
-6. Randomly select a complete eligible palette, an eye definition, and one personality. Wild palettes must also belong to the zone's palette pool. Solar, Lunar, Heavenly, Void, and Astral mutations override the baseline with the matching palette, including for existing saved horses. Those five palettes are excluded from zone pools and normal baseline selection. Other baseline palettes respect their species scopes. Skin IDs, texture/layer data, registry IDs, personality system ID, and mutation snapshots are saved with the horse.
+6. Randomly select a complete eligible palette, an eye definition, and one personality. Wild palettes must also belong to the zone's palette pool. Solar, Lunar, Heavenly, Void, Astral, Blood Moon, Aurora, and Prismatic mutations override the baseline with the matching palette, including for existing saved horses. Those eight palettes are excluded from zone pools and normal baseline selection. Other baseline palettes respect their species scopes. Skin IDs, texture/layer data, registry IDs, personality system ID, and mutation snapshots are saved with the horse.
 
 `spawn-settings.json` contains the chances, slot arrays, tier weights, size ladder, gender chance, and duplicate flag. Bootstrap defaults live in `public/spawn-config.js`; the generated JSON files become authoritative after migration. Standard mutation tokens are seeded from the supplied table on first migration only. Later CRUD edits and deletions are retained. Cosmic configuration rows reference stable mutation IDs; deleting one of those definitions disables its Cosmic chance rather than silently generating a deleted entry.
 

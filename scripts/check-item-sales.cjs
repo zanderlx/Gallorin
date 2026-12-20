@@ -63,104 +63,159 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   await run(() => {
     location.hash = 'dev/economy';
   });
-  await wait(() => !!document.querySelector('#item-sale-form'));
-  assert.equal(await run(() => document.querySelectorAll('.economy-sections details[open]').length), 0);
-  await new Promise(resolve => setTimeout(resolve, 250));
-  await writeFile(join(directory, 'economy-collapsed.png'), (await win.webContents.capturePage()).toPNG());
+  await wait(() => !!document.querySelector('#developer-form'));
+  const click = selector =>
+    win.webContents.executeJavaScript('document.querySelector(' + JSON.stringify(selector) + ').click()');
+  const edit = async (selector, value) =>
+    win.webContents.executeJavaScript(
+      '(()=>{const input=document.querySelector(' +
+        JSON.stringify(selector) +
+        ');input.value=' +
+        JSON.stringify(value) +
+        ';input.dispatchEvent(new Event("input",{bubbles:true}))})()'
+    );
+  const snap = async name => {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.ok(
+      await run(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          document.querySelector('.dev-scroll').scrollWidth <= document.querySelector('.dev-scroll').clientWidth + 1
+      )
+    );
+    await writeFile(
+      join(directory, name + '.png'),
+      (await win.webContents.capturePage()).resize({ width: 840 }).toPNG()
+    );
+  };
+  const save = async () => {
+    await click('#developer-form [type=submit]');
+    await wait(() => document.querySelector('#developer-form footer').hidden);
+  };
+  console.log(directory);
   win.webContents.debugger.attach('1.3');
   for (const motion of ['no-preference', 'reduce']) {
     await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-reduced-motion', value: motion }]
     });
-    await run(() => (document.querySelector('[data-music-group]').open = true));
-    for (const open of [true, false]) {
-      await run(() => document.querySelector('#economy-form [data-playlist] > summary').click());
-      assert.equal(
-        await run(() =>
-          document.querySelector('#economy-form [data-playlist]').hasAttribute('data-disclosure-animating')
-        ),
-        motion === 'no-preference'
-      );
-      await new Promise(resolve => setTimeout(resolve, 360));
-      assert.equal(await run(() => document.querySelector('#economy-form [data-playlist]').open), open);
-      assert.equal(await run(() => document.querySelector('#economy-form [data-playlist]').style.height), '');
+    for (const tab of ['Horse Sales', 'Item Sales', 'Sale History']) {
+      await click('[data-tab="' + tab + '"]');
+      assert.equal(await run(() => document.querySelector('[data-panel]:not([hidden])').dataset.panel), tab);
     }
-    await run(() => (document.querySelector('[data-music-group]').open = false));
   }
   win.webContents.debugger.detach();
-  await run(() => document.querySelector('[data-economy-show-all]').click());
-  assert.ok(await run(() => [...document.querySelectorAll('.economy-sections details')].every(el => el.open)));
   assert.equal(await run(() => document.querySelectorAll('#economy-history tbody tr').length), 10);
-  await run(() => document.querySelector('#economy-history [data-history-page="2"]').click());
+  await click('#economy-history [data-history-page="2"]');
   assert.match(await run(() => document.querySelector('#economy-history [role=status]').textContent), /Page 2 of 3/);
-  await run(() => {
-    const input = document.querySelector('#item-sale-form [name=rare]');
-    input.value = '9';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    document.querySelector('#item-sale-form').requestSubmit();
-  });
-  await wait(
-    () =>
-      document.querySelector('#item-sale-form [name=rare]')?.value === '9' &&
-      !document.querySelector('#item-sale-form [type=submit]').disabled
-  );
+  await click('[data-tab="Item Sales"]');
+  await edit('[name=rare]', '9');
+  await click('[data-tab="Horse Sales"]');
+  await click('[aria-label="Increase Base Horse Price"]');
+  assert.equal(await run(() => document.querySelector('[name=sellingPrice]').value), '51');
+  assert.ok(await run(() => document.querySelector('[data-restore=sellingPrice]').offsetWidth > 0));
+  await click('[data-restore=sellingPrice]');
+  assert.equal(await run(() => document.querySelector('[name=sellingPrice]').value), '50');
+  await edit('[name=sellingPrice]', '60');
+  const { width, height } = require('electron').screen.getPrimaryDisplay().workAreaSize;
+  for (const [w, h] of [
+    [800, 640],
+    [1024, 768],
+    [1280, 800],
+    [1440, 960],
+    [1920, 1080],
+    [width, height]
+  ]) {
+    win.setContentSize(w, h);
+    await snap('economy-' + w);
+    assert.ok(
+      await run(
+        () =>
+          document.querySelector('#developer-form footer').getBoundingClientRect().bottom <=
+          innerHeight -
+            parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--music-player-height') || '0')
+      )
+    );
+  }
+  await save();
   assert.equal((await state()).settings.itemSalePrices.rare, 9);
-  await run(() => document.querySelector('[data-economy-show-all]').click());
-  await run(() => {
-    const input = document.querySelector('#economy-form [name=sellingPrice]');
-    input.value = '60';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    document.querySelector('#economy-form').requestSubmit();
-  });
-  await wait(
-    () =>
-      document.querySelector('#economy-form [name=sellingPrice]')?.value === '60' &&
-      document.querySelectorAll('.economy-sections details[open]').length === 0
-  );
+  assert.equal((await state()).settings.sellingPrice, 60);
   assert.equal((await state()).gold, 0);
-  await run(() => document.querySelector('[data-economy-show-all]').click());
-  await run(() => document.querySelector('[data-economy-show-all]').click());
-  assert.ok(await run(() => [...document.querySelectorAll('.economy-sections details')].every(el => !el.open)));
-  await run(() => document.querySelectorAll('[data-music-toggle-folder]')[1].click());
-  await wait(() => [...document.querySelectorAll('#item-sale-form details')].every(el => el.open));
-  assert.equal(await run(() => document.querySelectorAll('#item-sale-form details').length), 6);
+  win.setContentSize(1440, 960);
+  await edit('.dev-search input', 'cooldown');
+  await snap('results');
+  await click('.dev-scope span');
+  assert.equal(await run(() => document.querySelector('.dev-scope input').checked), false);
+  await click('.dev-scope input');
+  assert.equal(await run(() => document.querySelectorAll('[data-jump]').length), 0);
+  await click('.dev-scope input');
+  await click('[data-jump="searchCooldownSeconds"]');
+  assert.equal(await run(() => document.activeElement.name), 'searchCooldownSeconds');
+  await edit('[name=searchCooldownSeconds]', '0');
+  await click('[data-category=Garden]');
+  await click('#developer-form [type=submit]');
+  assert.equal(await run(() => document.activeElement.name), 'searchCooldownSeconds');
+  await edit('[name=searchCooldownSeconds]', '25');
+  await click('[data-category=Garden]');
+  await click('[data-tab="Items per Harvest"]');
+  await edit('[name=yield-carrot]', '7');
+  await save();
+  await win.loadURL(origin + '/?reload#dev/settings');
+  await wait(() => !!document.querySelector('#developer-form'));
+  await click('[data-category=Modified]');
+  await snap('modified');
+  assert.equal(await run(() => document.querySelectorAll('[data-jump]').length), 4);
+  await click('.dev-results [data-restore="sellingPrice"]');
+  await click('[data-category=Economy]');
+  await click('[data-bulk]');
+  await click('.dev-workspace dialog .primary');
+  await save();
+  assert.equal((await state()).settings.sellingPrice, 50);
+  assert.equal((await state()).settings.itemSalePrices.rare, 15);
+  assert.equal((await state()).settings.town['yield-carrot'], 7);
+  await click('[data-category=Modified]');
+  await click('[data-bulk]');
+  await click('.dev-workspace dialog .secondary');
+  assert.equal(await run(() => document.querySelectorAll('[data-jump]').length), 2);
+  await click('[data-bulk]');
+  await click('.dev-workspace dialog .primary');
+  await save();
+  assert.equal(await run(() => document.querySelectorAll('[data-jump]').length), 0);
+  assert.equal((await state()).settings.searchCooldownSeconds, 90);
+  await click('[data-category=Encounters]');
   assert.ok(
-    await run(() =>
-      [...document.querySelectorAll('#economy-form [data-playlist] > summary')].every(el =>
-        el.querySelector('.music-chevron svg')
-      )
-    )
-  );
-  assert.ok(
-    await run(() =>
-      [...document.querySelectorAll('#economy-form [data-playlist] > summary')].some(
-        el => el.textContent === 'Cosmic Multipliers'
-      )
-    )
-  );
-  assert.equal(
     await run(
-      () =>
-        getComputedStyle(document.querySelector('#economy-form [name=sellingPrice]').closest('.setting-row'))
-          .borderBottomWidth
-    ),
-    '0px'
-  );
-  assert.equal(
-    await run(
-      () =>
-        getComputedStyle(document.querySelector('#item-sale-form [name=epic]').closest('.setting-row'))
-          .borderBottomWidth
-    ),
-    '0px'
-  );
-  assert.ok(
-    await run(() =>
-      document.querySelector('#economy-form [name=sellingPrice]').closest('details').matches('[data-music-group]')
+      () => document.querySelector('#developer-form').offsetHeight < document.querySelector('.dev-layout').offsetHeight
     )
   );
+  const cooldown = '[name=searchCooldownEnabled]';
+  const enabled = () => run(() => document.querySelector('[name=searchCooldownEnabled]').checked);
+  for (const target of ['.setting-row', 'strong', 'small', '.dev-meta']) {
+    await click('[data-field=searchCooldownEnabled] ' + target);
+    assert.equal(await enabled(), true);
+  }
+  await click(cooldown);
+  assert.equal(await enabled(), false);
+  await save();
+  await win.loadURL(origin + '/?toggle#dev/settings');
+  await wait(() => !!document.querySelector('#developer-form'));
+  assert.equal(await enabled(), false);
+  await click('[data-restore=searchCooldownEnabled]');
+  await save();
+  assert.equal((await state()).settings.searchCooldownEnabled, true);
+  await click('[data-category=Economy]');
+  await click('[data-tab="Item Sales"]');
   await new Promise(resolve => setTimeout(resolve, 400));
   await writeFile(join(directory, 'item-settings.png'), (await win.webContents.capturePage()).toPNG());
+  win.setContentSize(800, 640);
+  await click('[data-category=Stables]');
+  await snap('compact-stables');
+  await click('[name=ignoreStableLimit]');
+  await run(() => (location.hash = 'dev/saves'));
+  await wait(() => !!document.querySelector('.dev-workspace dialog[open]'));
+  await click('.dev-workspace dialog .secondary');
+  await click('#developer-form [type=reset]');
+  await click('[data-category=Economy]');
+  await click('[data-tab="Item Sales"]');
   win.setSize(640, 1000);
   await new Promise(resolve => setTimeout(resolve, 350));
   assert.ok(await run(() => document.documentElement.scrollWidth <= innerWidth));
@@ -169,7 +224,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   await backend.closeGameServer();
   clearTimeout(deadline);
   console.log(
-    'Inventory cards, default sorting, economy settings, bulk disclosure controls and pagination passed. Diagnostics: ' +
+    'Inventory cards, default sorting, economy settings, search, draft edits, restores and pagination passed. Diagnostics: ' +
       directory
   );
   app.exit(0);

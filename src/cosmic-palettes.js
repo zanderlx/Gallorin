@@ -1,15 +1,11 @@
 // @ts-check
-const cosmicNames = new Set(['solar', 'lunar', 'heavenly', 'void', 'astral']);
-const normalized = value =>
-  String(value || '')
-    .trim()
-    .toLowerCase();
+import { isCosmicName } from '../public/cosmic-types.js';
 
 export function cosmicPalette(horse, catalog) {
   // The explicit spawn type wins; legacy/imported horses can identify it by mutation.
   const names = [horse.specialSpawn, ...(horse.mutations || []).map(m => (typeof m === 'string' ? m : m?.name))];
-  const name = names.map(normalized).find(name => cosmicNames.has(name));
-  return name ? catalog.palettes.find(p => p.complete && normalized(p.name) === name) : null;
+  const name = names.find(isCosmicName)?.trim().toLowerCase();
+  return name ? catalog.palettes.find(p => p.complete && p.name.trim().toLowerCase() === name) : null;
 }
 
 export function synchronizeCosmicPalettes(horses, catalog) {

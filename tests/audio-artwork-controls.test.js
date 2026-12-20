@@ -90,7 +90,10 @@ test('cosmic eye artwork uses all five overrides without changing the generated 
     Lunar: '#44BAFF',
     Heavenly: '#000000',
     Void: '#FFFFFF',
-    Astral: '#FFFFFF'
+    Astral: '#FFFFFF',
+    'Blood Moon': '#942803',
+    Aurora: '#FFFFFF',
+    Prismatic: '#FFFFFF'
   })) {
     const copy = { ...horse, specialSpawn };
     const before = structuredClone(copy);
@@ -144,7 +147,7 @@ test('Cosmic eye section names all artwork overrides without registering spawnab
   const catalog = { eyes: [{ id: 'candy', name: 'Candy', rarity: 'Common', colors: ['#ABCDEF'] }] };
   const before = structuredClone(catalog);
   const section = cosmicEyeSection();
-  assert.equal((section.match(/data-action="edit-definition"/g) || []).length, 5);
+  assert.equal((section.match(/data-action="edit-definition"/g) || []).length, 8);
   for (const [name, color] of Object.entries(cosmicEyeColors)) {
     assert.ok(section.includes(name));
     assert.ok(section.includes(color));

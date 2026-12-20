@@ -1,4 +1,6 @@
 import { readHorseSkills } from './skill-progress.js';
+import { cosmicNames } from './cosmic-types.js';
+const multiplierKey = name => (name === 'Blood Moon' ? 'bloodMoonMultiplier' : `${name.toLowerCase()}Multiplier`);
 
 export const defaultSaleModifiers = {
   traitBonus: 8,
@@ -9,15 +11,18 @@ export const defaultSaleModifiers = {
   lunarMultiplier: 15,
   heavenlyMultiplier: 20,
   voidMultiplier: 25,
-  astralMultiplier: 30
+  astralMultiplier: 30,
+  bloodMoonMultiplier: 30,
+  auroraMultiplier: 30,
+  prismaticMultiplier: 30
 };
 export const saleModifierFields = [
   ['traitBonus', 'Gold Per Trait', 'Excludes Mane, Tail, and Eye Color'],
   ['mutationBonus', 'Gold Per Mutation', 'Includes each assigned mutation, including a Cosmic mutation.'],
   ['skillLevelBonus', 'Gold Per Skill Level', 'Adds gold for each Agility, Strength, Jump, and Bond level above 0.'],
   ['wingLevelBonus', 'Gold Per Wing Level', 'Adds gold for each Wing level above 0.'],
-  ...['Solar', 'Lunar', 'Heavenly', 'Void', 'Astral'].map(name => [
-    `${name.toLowerCase()}Multiplier`,
+  ...cosmicNames.map(name => [
+    multiplierKey(name),
     `${name} Multiplier`,
     'Applied after the base price and all bonuses.'
   ])
@@ -69,11 +74,9 @@ export function horseSalePrice(horse, settings) {
     featureName(horse.specialSpawn),
     ...mutations.map(m => featureName(typeof m === 'string' ? m : m.name))
   ]);
-  const specials = ['Solar', 'Lunar', 'Heavenly', 'Void', 'Astral'].filter(name => names.has(name.toLowerCase()));
-  const special =
-    specials.sort((a, b) => modifiers[`${b.toLowerCase()}Multiplier`] - modifiers[`${a.toLowerCase()}Multiplier`])[0] ||
-    null;
-  const multiplier = special ? modifiers[`${special.toLowerCase()}Multiplier`] : 1;
+  const specials = cosmicNames.filter(name => names.has(name.toLowerCase()));
+  const special = specials.sort((a, b) => modifiers[multiplierKey(b)] - modifiers[multiplierKey(a)])[0] || null;
+  const multiplier = special ? modifiers[multiplierKey(special)] : 1;
   const basePrice = settings.sellingPrice;
   const traitBonus = traitCount * modifiers.traitBonus;
   const mutationBonus = mutationCount * modifiers.mutationBonus;

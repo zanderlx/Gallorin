@@ -24,6 +24,31 @@ async function add(store, kind, values) {
   return store.getCatalog()[kind].find(d => d.name === values.name);
 }
 
+test('five-type registries gain the new Astral-tier horses once without resetting local chances', async t => {
+  const { directory, store, read } = await fixture(t);
+  const settings = await read('spawn-settings.json');
+  const additions = settings.cosmic.splice(5).map(c => c.name);
+  settings.cosmic[0].chance = 0;
+  settings.cosmic[4].chance = 0.04;
+  await store.files.atomic('spawn-settings.json', settings);
+  for (const file of ['mutations.json', 'palettes.json'])
+    await store.files.atomic(
+      file,
+      (await read(file)).filter(entry => !additions.includes(entry.name))
+    );
+  for (let i = 0; i < 2; i++) {
+    const current = (await new GameStore(directory, catalog, defaults).init()).getCatalog();
+    assert.deepEqual(current.spawning.cosmic.slice(0, 5), settings.cosmic);
+    assert.deepEqual((await read('spawn-settings.json')).cosmic, current.spawning.cosmic);
+    for (const name of additions) {
+      const spawn = current.spawning.cosmic.find(c => c.name === name);
+      assert.equal(spawn.chance, 0.04);
+      assert.equal(current.mutations.find(m => m.id === spawn.mutationId).name, name);
+      assert.equal(current.palettes.filter(p => p.name === name).length, 1);
+    }
+  }
+});
+
 test('separate trait edits persist without changing species settings or existing horses', async t => {
   const { store, read } = await fixture(t);
   const species = store.getCatalog().species[0];

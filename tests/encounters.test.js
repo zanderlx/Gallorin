@@ -66,7 +66,7 @@ test('spawning uses species trait rules for wild and Cosmic horses', () => {
   assert.deepEqual(wild.traits.Mane, ['Mane']);
   assert.deepEqual(wild.traits.Tail, ['Tail']);
 });
-test('Cosmic split honors every cumulative boundary and the 0.325% total', () => {
+test('Cosmic split honors every cumulative boundary and the 0.4% total', () => {
   for (const [roll, name] of [
     [0, 'Solar'],
     [0.1, 'Solar'],
@@ -78,7 +78,13 @@ test('Cosmic split honors every cumulative boundary and the 0.325% total', () =>
     [0.3, 'Void'],
     [0.300001, 'Astral'],
     [0.325, 'Astral'],
-    [0.325001, null],
+    [0.325001, 'Blood Moon'],
+    [0.35, 'Blood Moon'],
+    [0.350001, 'Aurora'],
+    [0.375, 'Aurora'],
+    [0.375001, 'Prismatic'],
+    [0.4, 'Prismatic'],
+    [0.400001, null],
     [99, null]
   ])
     assert.equal(cosmicForRoll(roll)?.name ?? null, name);

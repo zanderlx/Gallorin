@@ -1,7 +1,10 @@
+const { visualThemes, applyVisualTheme } = require('./visual-themes.cjs');
+const assert = require('node:assert/strict');
 const { writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
 
 module.exports = async function checkLayout({ win, run, wait, directory, origin }) {
+  console.log('Layout diagnostics:', directory);
   const capture = async name => {
     await new Promise(resolve => setTimeout(resolve, 300));
     await writeFile(join(directory, name + '.png'), (await win.webContents.capturePage()).toPNG());
@@ -41,15 +44,18 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
   );
   win.webContents.debugger.attach();
   await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
-  for (const theme of ['default', 'pastel-rose']) {
+  const themes = await visualThemes();
+  const { workAreaSize } = require('electron').screen.getPrimaryDisplay();
+  console.log('Desktop work area:', workAreaSize);
+  for (const theme of themes) {
     if (theme !== 'default') {
       await run(() => (location.hash = 'dev/appearance'));
       await wait(() => !!document.querySelector('.theme-grid'));
-      await run(() => document.querySelector('[data-action="apply-theme"][data-id="pastel-rose"]').click());
-      await wait(() => document.documentElement.dataset.theme === 'pastel-rose');
+      await applyVisualTheme(win, theme);
       await run(() => (location.hash = 'stable/all'));
       await wait(() => !!document.querySelector('#horse-sort'));
     }
+    assert.equal(await run(() => document.documentElement.dataset.theme), theme);
     await run(() => {
       const sort = document.querySelector('#horse-sort');
       if (sort.value === 'custom') {
@@ -93,10 +99,16 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
       form.querySelector('.primary').click();
     });
     for (const [width, height] of [
+      [workAreaSize.width, workAreaSize.height],
+      [1920, 1080],
       [1440, 960],
       [1421, 768],
       [1420, 768],
+      [1280, 800],
+      [1201, 768],
       [1200, 768],
+      [1101, 768],
+      [1100, 768],
       [1024, 768],
       [901, 768],
       [900, 640],
@@ -104,7 +116,7 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
     ]) {
       win.setContentSize(width, height);
       await new Promise(resolve => setTimeout(resolve, 150));
-      await run(() => {
+      const metrics = await run(() => {
         const button = document.querySelector('.stable-filter-button');
         button.focus();
         const search = document.querySelector('#horse-search').getBoundingClientRect();
@@ -113,12 +125,23 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
           document.documentElement.scrollWidth > innerWidth ||
           rect.right > innerWidth ||
           Math.abs(rect.top - search.top) > 4 ||
-          search.width < 220 ||
           document.activeElement !== button
         )
           throw Error('Toolbar layout or focus failed at ' + innerWidth);
+        const player = document.querySelector('.music-player').getBoundingClientRect();
+        const icons = [...document.querySelectorAll('.horse-folder-toolbar > button:not([hidden])')];
+        return {
+          width: search.width,
+          offset: (search.left + search.right - innerWidth) / 2,
+          playerOffset: (search.left + search.right - player.left - player.right) / 2,
+          iconWidths: icons.map(icon => icon.getBoundingClientRect().width)
+        };
       });
-      if ([1440, 1024, 800].includes(width)) await capture(theme + '-' + width);
+      if ([1920, 1440, 1280, 1024, 901, 800].includes(width)) await capture(theme + '-' + width);
+      const context = `${theme} at ${width}px: ${JSON.stringify(metrics)}`;
+      assert.ok(metrics.width >= 220 && metrics.width <= 480, context);
+      assert.ok(Math.abs(metrics.offset) < 1 && Math.abs(metrics.playerOffset) < 1, context);
+      assert.deepEqual(metrics.iconWidths, [44, 44, 44], context);
       if (width === 800) {
         await run(() => document.querySelector('.stable-filter-button').click());
         await capture(theme + '-filters');

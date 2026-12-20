@@ -552,43 +552,6 @@ dialog.inventory-operation.panel {
   height: 36px;
   color: var(--gold);
 }
-.economy-toolbar {
-  margin: 20px 0;
-}
-.economy-gold.panel {
-  padding: 12px 24px;
-}
-.economy-gold .setting-row {
-  border: 0;
-  padding: 12px 0;
-}
-.economy-gold .form-actions:not(:has(button:not([hidden]))) {
-  display: none;
-}
-.economy-section-body {
-  padding: 22px;
-}
-.economy-sections .setting-row:last-of-type {
-  border-bottom: 0;
-}
-.economy-sections {
-  display: grid;
-  gap: 14px;
-}
-.economy-sections .music-group {
-  margin: 0;
-}
-.economy-section-body > form {
-  display: grid;
-  gap: 22px;
-}
-.economy-sections .music-group > summary h2 {
-  flex: 1;
-}
-.economy-sections .music-playlist > summary {
-  padding: 12px;
-  cursor: pointer;
-}
 .economy-pagination {
   display: flex;
   flex-wrap: wrap;
@@ -766,6 +729,8 @@ main {
   max-width: 1550px;
   align-self: center;
   flex: 1;
+}
+#main:focus {
   outline: none;
 }
 .location-tabs {
@@ -1224,7 +1189,6 @@ footer > span:last-child {
 }
 .page-heading,
 .definitions-header,
-.settings-section-heading,
 .music-heading {
   margin: 0 0 24px;
 }
@@ -1383,17 +1347,6 @@ footer > span:last-child {
   font-size: 15px;
   display: block;
 }
-:is(#settings-form, #activities-settings-form) > .setting-row:first-child {
-  padding-top: 0;
-}
-:is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .setting-row strong {
-  font-size: 17px;
-}
-@media (max-width: 480px) {
-  :is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .setting-row strong {
-    font-size: 16px;
-  }
-}
 .setting-row > span {
   flex: 1;
   min-width: 0;
@@ -1430,14 +1383,6 @@ footer > span:last-child {
   gap: 12px;
   margin-top: 22px;
   flex-wrap: wrap;
-}
-:is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .form-actions {
-  justify-content: flex-end;
-  margin-top: 20px;
-}
-:is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form) .form-actions [data-action='defaults'] {
-  order: -1;
-  margin-right: auto;
 }
 .form-status {
   font-size: var(--label-size);
@@ -1948,16 +1893,13 @@ td {
   }
 }
 
-:is(#economy-form, #activities-settings-form) input[type='number'],
-#settings-form input[type='number'] {
+#developer-form input[type='number'] {
   appearance: textfield;
   -moz-appearance: textfield;
   text-align: center;
 }
-:is(#economy-form, #activities-settings-form) input[type='number']::-webkit-inner-spin-button,
-:is(#economy-form, #activities-settings-form) input[type='number']::-webkit-outer-spin-button,
-#settings-form input[type='number']::-webkit-inner-spin-button,
-#settings-form input[type='number']::-webkit-outer-spin-button {
+#developer-form input[type='number']::-webkit-inner-spin-button,
+#developer-form input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
@@ -2387,11 +2329,6 @@ td {
   .form-actions .button {
     padding: 10px 12px;
   }
-  :is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .form-actions > button {
-    width: 100%;
-    justify-content: center;
-    white-space: normal;
-  }
   .profile-info {
     padding: 22px;
   }
@@ -2493,11 +2430,11 @@ nav summary {
   display: inline-flex;
   flex: 0 0 auto;
 }
-:is(#settings-form, :is(#economy-form, #activities-settings-form)) .settings-number input[type='number'] {
+#developer-form .settings-number input[type='number'] {
   width: clamp(88px, calc(var(--number-digits, 3) * 1ch + 54px), 170px);
   padding-right: 12px;
 }
-:is(#settings-form, :is(#economy-form, #activities-settings-form)) .settings-number:focus-within input[type='number'] {
+#developer-form .settings-number:focus-within input[type='number'] {
   padding-right: 40px;
 }
 .settings-number-steps {

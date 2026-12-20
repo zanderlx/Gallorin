@@ -138,7 +138,10 @@ function createPanel({ key, preferences, host, before, anchor, content, editor =
       panel.style.setProperty('--editor-top', box.top + 'px');
       panel.style.setProperty('--editor-gap', innerWidth - box.right + 'px');
     } else {
-      const top = anchor()?.getBoundingClientRect().top ?? box.top + 32;
+      const target = anchor()?.getBoundingClientRect();
+      const top = target?.top ?? box.top + 32;
+      const edge = grid?.getBoundingClientRect().right ?? target?.right ?? box.right;
+      panel.style.right = drawer ? '' : (innerWidth - edge - panel.offsetWidth) / 2 + 'px';
       panel.style.top =
         Math.max(
           document.querySelector('#topbar').offsetHeight + 16,
@@ -232,7 +235,7 @@ export function bindPagePanel(main, route, state, catalog, preferences) {
     anchor: () =>
       main.querySelector(
         stable
-          ? '[data-music-group="unfiled"] > summary, #collection-grid:not(.custom-horse-grid)'
+          ? '[data-music-group="favorites"], #collection-grid:not(.custom-horse-grid)'
           : key === 'palettes'
             ? selector
             : '.encounters'

@@ -1,18 +1,24 @@
-export const isCosmicPalette = palette =>
-  ['solar', 'lunar', 'heavenly', 'void', 'astral'].includes(
-    String(palette?.name || '')
-      .trim()
-      .toLowerCase()
-  );
-
 // Fixed Cosmic artwork colors; generated eye traits still come from the normal eye registry.
 export const cosmicEyeColors = Object.freeze({
   Solar: '#FFDD00',
   Lunar: '#44BAFF',
   Heavenly: '#000000',
   Void: '#FFFFFF',
-  Astral: '#FFFFFF'
+  Astral: '#FFFFFF',
+  'Blood Moon': '#942803',
+  Aurora: '#FFFFFF',
+  Prismatic: '#FFFFFF'
 });
+export const cosmicNames = Object.freeze(Object.keys(cosmicEyeColors));
+const normalizedNames = new Set(cosmicNames.map(name => name.toLowerCase()));
+export const isCosmicName = value =>
+  normalizedNames.has(
+    String(value || '')
+      .trim()
+      .toLowerCase()
+  );
+export const isCosmicPalette = palette => isCosmicName(palette?.name);
+export const cosmicEyeId = name => `cosmic-eye-${name.toLowerCase().replaceAll(' ', '-')}`;
 
 export const cosmicEyeDescription =
   'Cosmic eye colors are fixed for each Cosmic type and cannot be changed by local settings or imports.';
@@ -35,8 +41,8 @@ export function withCosmicEyes(eyes) {
     ...Object.entries(cosmicEyeColors)
       .filter(([name]) => !eyes.some(eye => eye.cosmicType === name))
       .map(([name, color]) => ({
-        id: `cosmic-eye-${name.toLowerCase()}`,
-        systemId: `cosmic-eye-${name.toLowerCase()}`,
+        id: cosmicEyeId(name),
+        systemId: cosmicEyeId(name),
         name,
         cosmicType: name,
         rarity: 'Cosmic',

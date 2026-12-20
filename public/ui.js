@@ -40,6 +40,10 @@ export const html = (strings, ...values) =>
   new SafeHTML(strings.reduce((out, text, i) => out + text + (i < values.length ? htmlPart(values[i]) : ''), ''));
 export const number = value => Number(value).toLocaleString();
 export const icons = {
+  brush:
+    '<rect x="3" y="7" width="18" height="8" rx="3"/><path d="M7 7a5 4 0 0 1 10 0M5 15v5m3-5v5m4-5v5m4-5v5m3-5v5"/>',
+  hose: '<circle cx="10" cy="13" r="8"/><circle cx="10" cy="13" r="4"/><path d="M10 21h7q5 0 5-5V9h-3v4M19 9l-1-4h5l-1 4M20 2h1"/>',
+  soap: '<rect x="2" y="10" width="20" height="11" rx="5"/><path d="M7 14h6"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="4" r="3"/>',
   home: '<path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/>',
   cog: '<path d="M10 2h4l.6 2.6 2 .9 2.4-1.3 2 3.5-2 1.9v4.8l2 1.9-2 3.5-2.4-1.3-2 .9L14 22h-4l-.6-2.6-2-.9L5 19.8l-2-3.5 2-1.9V9.6L3 7.7l2-3.5 2.4 1.3 2-.9Z"/><circle cx="12" cy="12" r="3.5"/>',
   gear: '<path d="M6 4c-2 4-3 7-3 10a9 8 0 0 0 18 0c0-3-1-6-3-10l-4 1c2 4 3 7 3 9a5 4 0 0 1-10 0c0-2 1-5 3-9Z"/><path d="M5 13h.1M19 13h.1M8 18.5h.1M16 18.5h.1"/>',
@@ -121,6 +125,8 @@ export const groups = [
     title: 'Town',
     icon: 'town',
     items: [
+      ['town/garden', 'Garden'],
+      ['town/store', 'General Store'],
       ['town/gacha', 'Gacha Machine'],
       ['town/spirit', 'Spirit Tame'],
       ['town/plush', 'Plush Machine'],
@@ -144,10 +150,10 @@ export const groups = [
 ];
 const workbench = groups.find(g => g.title === 'Developer Settings');
 workbench.items = [
-  ['dev/activities', 'Activities Settings'],
-  ['dev/settings', 'Encounter & Stable Settings'],
-  ['dev/economy', 'Economy Settings'],
-  ['dev/zone-settings', 'Zone Settings']
+  ['dev/settings', 'Workspace'],
+  ['dev/activities', 'Activities'],
+  ['dev/economy', 'Economy'],
+  ['dev/town', 'Garden']
 ];
 groups.push(
   {
@@ -214,11 +220,15 @@ export function sidebar(route, state, openGroups, catalog, appVersion = '') {
   </div>`;
   return `${header}<nav>${navigation
     .map(group =>
-      group.title === 'Inventory'
+      group.title === 'Developer Settings'
         ? String(
-            html`<a class="nav-section-link" href="#inventory/all" ${route.startsWith('inventory/') ? raw('aria-current="location"') : ''}>${raw(icon(group.icon))}<span>Inventory</span></a>`
+            html`<a class="nav-section-link" href="#dev/settings" ${navigationSection(route) === workbench ? raw('aria-current="page"') : ''}>${raw(icon(group.icon))}<span>Developer Settings</span></a>`
           )
-        : `<details data-group="${group.title}" ${openGroups.has(group.title) ? 'open' : ''}>
+        : group.title === 'Inventory'
+          ? String(
+              html`<a class="nav-section-link" href="#inventory/all" ${route.startsWith('inventory/') ? raw('aria-current="location"') : ''}>${raw(icon(group.icon))}<span>Inventory</span></a>`
+            )
+          : `<details data-group="${group.title}" ${openGroups.has(group.title) ? 'open' : ''}>
       <summary>${group.title === 'Wilds' ? `<a class="nav-group-home" href="#wilds/aetherion" data-action="wilds-home">${icon(group.icon)}<span>Wilds</span></a>` : `${icon(group.icon)}<span>${group.label || group.title}</span>`}<span class="chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>
       <div class="nav-items">${group.items.map(([path, label]) => `<a href="#${path}" ${route === path ? 'aria-current="page"' : ''}><span>${escapeHTML(label)}</span></a>`).join('')}</div>
     </details>`

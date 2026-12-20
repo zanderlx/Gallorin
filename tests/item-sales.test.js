@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { GameStore } from '../src/store.js';
 import { harvestItems } from '../public/harvest-rewards.js';
 import { foodSalePrice, itemSalePrices } from '../public/item-sales.js';
-import { economyPage, economyHistory } from '../public/economy-settings.js';
+import { developerPage } from '../public/developer-settings.js';
+import { economyHistory } from '../public/economy-settings.js';
 import { inventoryPage } from '../public/inventory.js';
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url)));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url)));
@@ -69,7 +70,7 @@ test('invalid or repeated food sales cannot spend unavailable inventory or chang
   ]);
   assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
 });
-test('economy starts collapsed, separates gold and paginates food and horse history', () => {
+test('economy uses tabs, separates gold and paginates food and horse history', () => {
   const state = {
     settings: defaults,
     gold: 123,
@@ -82,12 +83,12 @@ test('economy starts collapsed, separates gold and paginates food and horse hist
       at: new Date(2026, 0, i + 1).toISOString()
     }))
   };
-  const page = economyPage(state);
-  assert.ok(page.indexOf('id="gold-form"') < page.indexOf('Horse Sale Settings'));
-  assert.ok(page.indexOf('Horse Sale Settings') < page.indexOf('Item Sale Settings'));
-  assert.ok(page.indexOf('Item Sale Settings') < page.indexOf('Sale History'));
-  assert.doesNotMatch(page, /<details[^>]* open/);
-  assert.match(page, /data-economy-show-all/);
+  const page = developerPage(state);
+  assert.deepEqual(
+    [...page.matchAll(/data-section="Economy" data-panel="([^"]+)"[^>]* hidden/g)].map(m => m[1]),
+    ['Gold', 'Horse Sales', 'Item Sales', 'Produce Sales', 'Sale History']
+  );
+  assert.doesNotMatch(page, /data-music|playlist/);
   const history = String(economyHistory(state, 3));
   assert.equal((history.match(/<tr>/g) || []).length, 4);
   assert.match(history, /Page 3 of 3/);

@@ -11,7 +11,7 @@ test('species tiers distinguish Common Uncommon Rare and Ultra Rare display rank
   assert.equal(horseCardRank({ rarityTier: 2, speciesEvent: 'Halloween' }).key, 'none');
 });
 test('five special mutations glow gold even on event species, without confusing palette names', () => {
-  for (const name of ['Solar', 'Lunar', 'Heavenly', 'Void', 'Astral']) {
+  for (const name of ['Solar', 'Lunar', 'Heavenly', 'Void', 'Astral', 'Blood Moon', 'Aurora', 'Prismatic']) {
     assert.equal(horseCardRank({ specialSpawn: name, speciesEvent: 'Halloween' }).key, 'cosmic');
     assert.equal(horseCardRank({ mutations: [{ name }] }).key, 'cosmic');
     assert.equal(horseCardRank({ mutations: [name] }).key, 'cosmic');

@@ -1,13 +1,9 @@
-const specialTypes = new Set(['solar', 'lunar', 'heavenly', 'void', 'astral']);
-const normalized = value =>
-  String(value || '')
-    .trim()
-    .toLowerCase();
+import { isCosmicName } from './cosmic-types.js';
 
 export function horseCardRank(horse, catalog) {
   const special =
-    specialTypes.has(normalized(horse.specialSpawn)) ||
-    (horse.mutations || []).some(m => specialTypes.has(normalized(typeof m === 'string' ? m : m?.name)));
+    isCosmicName(horse.specialSpawn) ||
+    (horse.mutations || []).some(m => isCosmicName(typeof m === 'string' ? m : m?.name));
   if (special) return { key: 'cosmic', label: 'Cosmic' };
   // Current species definitions govern ranks; snapshots keep unknown/deleted species readable.
   const species =

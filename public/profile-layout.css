@@ -639,6 +639,25 @@
 .profile-scroll-frame > .profile-actions {
   padding: 12px 18px;
 }
+.profile-scroll-frame .profile-actions:has(.taming-choice) {
+  justify-content: center;
+}
+.taming-choice {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  color: var(--text);
+  font-size: var(--label-size);
+  width: min(260px, 46%);
+}
+.taming-choice a {
+  color: var(--gold);
+  text-decoration: underline;
+}
+.taming-choice .harvest-art {
+  width: 25px;
+  height: 25px;
+}
 .profile-scroll-frame .profile-actions:has([data-action='sell']) {
   display: grid;
   grid-template-columns: minmax(43px, 1fr) auto minmax(43px, 1fr);
