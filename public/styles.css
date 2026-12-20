@@ -2602,7 +2602,7 @@ body::-webkit-scrollbar {
   display: flex;
   gap: var(--action-gap);
 }
-.horse-folder-toolbar .button {
+.horse-folder-toolbar > .button {
   width: 44px;
   height: 44px;
   padding: 0;
@@ -2610,7 +2610,7 @@ body::-webkit-scrollbar {
 .horse-folder-toolbar [aria-expanded='true'] .icon {
   transform: rotate(180deg);
 }
-@media (601px <= width <= 1320px) {
+@media (601px <= width <= 1420px) {
   .stable-collection .collection-toolbar {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -2652,19 +2652,78 @@ body::-webkit-scrollbar {
     pointer-events: auto;
   }
 }
-.horse-folder-hint {
+.stable-results {
   color: var(--muted);
-  font-size: 13px;
+  margin: 0 0 12px;
+}
+.horse-folder-toolbar > [hidden] {
+  display: none;
+}
+.stable-filter-button,
+.stable-sort-controls .sort-field {
+  position: relative;
+}
+.stable-filter-button span:not([hidden]) {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  border-radius: 50%;
+  width: 19px;
+  line-height: 19px;
+  font-size: var(--caption-size);
+  background: var(--gold);
+  color: var(--panel-deep);
+}
+#horse-filters {
+  width: min(420px, calc(100vw - 32px));
+}
+#horse-filters .zone-field {
+  margin: 0;
+  min-width: 0;
+}
+#horse-filters select {
+  width: 100%;
+  min-width: 0;
+}
+#horse-filters .horse-folder-form-body {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+#horse-filters label:has([type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: var(--action-gap);
+}
+#horse-sort-help {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 260px;
+  white-space: normal;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  background: var(--panel-deep);
+  font-size: var(--caption-size);
+  z-index: 5;
+}
+.stable-sort-controls .sort-field:hover #horse-sort-help,
+#horse-sort:focus-visible + #horse-sort-help {
+  display: block;
 }
 .horse-folder-drop-status:empty {
   display: none;
 }
+.horse-folders[data-custom-order] .horse-folder-card {
+  cursor: grab;
+  touch-action: none;
+}
 .horse-folder-card {
   min-width: 0;
   position: relative;
-  cursor: grab;
   user-select: none;
-  touch-action: none;
 }
 body.horse-drag-in-progress,
 body.horse-drag-in-progress * {

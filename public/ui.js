@@ -56,6 +56,7 @@ export const icons = {
   strength: '<path d="M7 12h10M3 8v8m4-10v12m10-12v12m4-10v8M3 12h4m10 0h4"/>',
   jump: '<path d="M12 20V4m-6 6 6-6 6 6M4 20h16"/>',
   wing: '<path d="M3 19C3 8 13 3 21 3c-1 9-5 17-14 17H3Zm0 0L17 7m-9 8v-5m4 1 5 1"/>',
+  filter: '<path d="M3 4h18l-7 9v6l-4 2v-8Z"/>',
   doubleChevron: '<path d="m6 5 6 6 6-6M6 13l6 6 6-6"/>',
   folderPlus:
     '<path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z M12 10v7m-3.5-3.5h7"/>',

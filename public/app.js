@@ -1,5 +1,6 @@
 import { traitGalleryPage, bindTraitGallery } from './trait-gallery.js';
 import { setProvidedHorseArtwork } from './art.js';
+import { bindHorseFilters, readHorseFilters } from './horse-filters.js';
 import { bindHorseFolders } from './horse-folders.js';
 import { bindTextButtonSounds } from './button-sounds.js';
 import { regularEyes } from './cosmic-types.js';
@@ -92,7 +93,23 @@ let state,
   defaults,
   appVersion,
   busy = false;
-let stableGridColumns = 5;
+let stableLayout = { columns: 5, open: ['favorites'] };
+let layoutWrite = Promise.resolve();
+function saveStableLayout(next) {
+  if (JSON.stringify(next) === JSON.stringify(stableLayout)) return;
+  stableLayout = next;
+  layoutWrite = layoutWrite
+    .then(() => request('/api/stable-layout', next))
+    .catch(() => notify('Could not save My Horses layout.', true));
+}
+function rememberFolders(grid) {
+  if (!grid.querySelector('.horse-folders:not([data-filtered])') || grid.classList.contains('horse-drag-active'))
+    return;
+  const open = [...grid.querySelectorAll('[data-music-group]')]
+    .filter(folder => (folder.dataset.expanding ? folder.dataset.expanding === 'true' : folder.open))
+    .map(folder => folder.dataset.musicGroup);
+  saveStableLayout({ ...stableLayout, open });
+}
 let foraging;
 const forageLayoutObserver = new ResizeObserver(syncResponsiveMenu);
 let selectedSpeciesId,
@@ -294,7 +311,7 @@ function pageContent(pageRoute, pageState = state) {
     );
   else if (route === 'activities/foraging') return foragingPage();
   else if (route === 'stable/breeding') return plannedPage(route, state);
-  else if (section === 'stable') return stablePage(page, state, catalog);
+  else if (section === 'stable') return stablePage(page, state, catalog, stableLayout.open);
   else if (route === 'dev/activities') return activitiesSettingsPage(state);
   else if (route === 'dev/settings') return settingsPage(state, catalog);
   else if (route === 'dev/economy') return economySettingsPage(state);
@@ -361,6 +378,21 @@ function render() {
     }
   });
   if ($('#horse-grid-size')) {
+    const stableGridColumns = stableLayout.columns;
+    const grid = $('#collection-grid');
+    const collection = grid.closest('.stable-collection');
+    bindHorseFilters(collection, () => updateStableSort(undefined, { animate: false }));
+    collection.addEventListener(
+      'toggle',
+      event => {
+        if (event.target.matches('[data-music-group]')) rememberFolders(grid);
+      },
+      true
+    );
+    collection.addEventListener('click', event => {
+      if (event.target.closest('[data-music-toggle-all], [data-music-group] > summary'))
+        queueMicrotask(() => rememberFolders(grid));
+    });
     $('#horse-grid-size').value = String(stableGridColumns);
     $('#horse-grid-size').setAttribute('aria-valuetext', `${stableGridColumns} horses per row`);
     $('#horse-grid-value').textContent = stableGridColumns;
@@ -606,12 +638,8 @@ function updateStableSort(direction = $('[data-action="sort-direction"]')?.datas
   const grid = $('#collection-grid');
   const custom = $('#horse-sort').value === 'custom';
   if (custom) direction = 'asc';
-  const folderStates = new Map(
-    [...grid.querySelectorAll('[data-music-group]')].map(folder => [
-      folder.dataset.musicGroup,
-      folder.dataset.expanding ? folder.dataset.expanding === 'true' : folder.open
-    ])
-  );
+  rememberFolders(grid);
+  const { grouped, filters } = readHorseFilters(grid.closest('.stable-collection'));
   grid.classList.toggle('stable-instant-update', !animate);
   const toggle = $('[data-action="sort-direction"]');
   toggle.dataset.direction = direction;
@@ -627,12 +655,18 @@ function updateStableSort(direction = $('[data-action="sort-direction"]')?.datas
   setHTML(
     grid,
     raw(
-      collectionCards(route.split('/')[1], state, $('#horse-search').value, $('#horse-sort').value, catalog, direction)
+      collectionCards(
+        route.split('/')[1],
+        state,
+        $('#horse-search').value,
+        $('#horse-sort').value,
+        catalog,
+        direction,
+        { grouped, filters, open: stableLayout.open }
+      )
     )
   );
-  for (const folder of grid.querySelectorAll('[data-music-group]'))
-    if (folderStates.has(folder.dataset.musicGroup)) folder.open = folderStates.get(folder.dataset.musicGroup);
-  grid.classList.toggle('custom-horse-grid', $('#horse-sort').value === 'custom');
+  grid.classList.toggle('custom-horse-grid', grouped);
   bindHorseFolders(grid, { getState: () => state, action, redraw: options => updateStableSort(direction, options) });
 }
 
@@ -1229,7 +1263,7 @@ document.addEventListener('input', event => {
   if (event.target.id === 'horse-grid-size') {
     const count = Number(event.target.value);
     if ([3, 4, 5, 6].includes(count)) {
-      stableGridColumns = count;
+      saveStableLayout({ ...stableLayout, columns: count });
       $('#horse-grid-value').textContent = count;
       event.target.closest('.stable-grid-slider').style.setProperty('--grid-position', `${((count - 3) / 3) * 100}%`);
       event.target.setAttribute('aria-valuetext', `${count} horses per row`);
@@ -1424,7 +1458,7 @@ matchMedia('(max-width: 900px)').addEventListener('change', syncResponsiveMenu);
 window.addEventListener('resize', syncResponsiveMenu);
 window.addEventListener('hashchange', navigate);
 try {
-  ({ state, catalog, defaults, appVersion } = await request('/api/state'));
+  ({ state, catalog, defaults, appVersion, stableLayout } = await request('/api/state'));
   await navigate({ initializeNavigation: true });
   syncResponsiveMenu();
 } catch (error) {

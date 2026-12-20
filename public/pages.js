@@ -1,6 +1,7 @@
 import { gameSettingsPage } from './game-settings.js';
 export { economySettingsPage } from './game-settings.js';
 import { horseCardRank } from './horse-rank.js';
+import { horseFilters } from './horse-filters.js';
 import { customHorseFolders } from './horse-folders.js';
 import {
   escapeHTML as e,
@@ -33,7 +34,7 @@ export function wildPage(location, state, locations = [location], catalog) {
   <div class="wilds-search-row"><span class="wilds-search-ornament" aria-hidden="true">${icon('leaf')}<span>✧</span></span><button class="button primary search-button" data-action="search">${icon('refresh')} Search the Wilds</button><span class="wilds-search-ornament mirror" aria-hidden="true">${icon('leaf')}<span>✧</span></span></div>
   </section>`;
 }
-export function stablePage(kind, state, catalog) {
+export function stablePage(kind, state, catalog, open = ['favorites']) {
   const sold = kind === 'sold';
   const defaultSort = sold ? 'recent' : 'custom';
   const direction = sold ? 'desc' : 'asc';
@@ -46,9 +47,10 @@ export function stablePage(kind, state, catalog) {
       : html`<div class="horse-folder-toolbar">
     <button type="button" class="button secondary" data-music-toggle-all aria-label="Expand groups" title="Expand groups">${raw(icon('doubleChevron'))}</button>
     <button type="button" class="button secondary" data-horse-folder-new aria-label="New folder" title="New folder">${raw(icon('folderPlus'))}</button>
+    ${horseFilters(state.horses, catalog)}
   </div>`
-  }</div><label class="sort-field stable-grid-control">Grid Size<span class="stable-grid-slider"><input id="horse-grid-size" type="range" min="3" max="6" step="1" value="5" aria-label="Horses per row" aria-valuetext="5 horses per row"><span class="stable-grid-nodes"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><output id="horse-grid-value" for="horse-grid-size">5</output></span></span></label><div class="stable-sort-controls"><label class="sort-field">Sort By <select id="horse-sort"><option value="recent"${sold ? ' selected' : ''}>Newest first</option><option value="name">Name</option><option value="species">Species</option><option value="rarity">Rarity</option><option value="custom"${sold ? '' : ' selected'}>Custom</option></select></label><button type="button" class="icon-button sort-direction" data-action="sort-direction" data-direction="${direction}" aria-label="${directionLabel}" title="${directionLabel}"${sold ? '' : ' hidden disabled'}>${icon('arrow')}</button></div></div>
-  <div id="collection-grid" class="horse-grid${sold ? '' : ' custom-horse-grid'}">${collectionCards(kind, state, '', defaultSort, catalog)}</div></div>
+  }</div><label class="sort-field stable-grid-control">Grid Size<span class="stable-grid-slider"><input id="horse-grid-size" type="range" min="3" max="6" step="1" value="5" aria-label="Horses per row" aria-valuetext="5 horses per row"><span class="stable-grid-nodes"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><output id="horse-grid-value" for="horse-grid-size">5</output></span></span></label><div class="stable-sort-controls"><label class="sort-field">Sort By <select id="horse-sort"${sold ? '' : ' aria-describedby="horse-sort-help"'}><option value="recent"${sold ? ' selected' : ''}>Newest first</option><option value="name">Name</option><option value="species">Species</option><option value="rarity">Rarity</option><option value="custom"${sold ? '' : ' selected'}>Custom</option></select>${sold ? '' : html`<span role="tooltip" id="horse-sort-help">Choose Custom to drag horses into folders or reorder them.</span>`}</label><button type="button" class="icon-button sort-direction" data-action="sort-direction" data-direction="${direction}" aria-label="${directionLabel}" title="${directionLabel}"${sold ? '' : ' hidden disabled'}>${icon('arrow')}</button></div></div>
+  <div id="collection-grid" class="horse-grid${sold ? '' : ' custom-horse-grid'}">${collectionCards(kind, state, '', defaultSort, catalog, direction, { grouped: !sold, open })}</div></div>
   `;
 }
 export function collectionCards(
@@ -57,12 +59,18 @@ export function collectionCards(
   query = '',
   sort = 'recent',
   catalog,
-  direction = ['recent', 'rarity', 'favorites'].includes(sort) ? 'desc' : 'asc'
+  direction = ['recent', 'rarity', 'favorites'].includes(sort) ? 'desc' : 'asc',
+  { grouped = sort === 'custom' && kind !== 'sold', open, filters = {} } = {}
 ) {
-  const favorites = kind === 'favorites' || sort === 'favorites';
+  query = query.trim();
+  const filtering = Boolean(query || Object.keys(filters).length);
+  const favorites = kind === 'favorites' || sort === 'favorites' || filters.favorite;
   const horses = (kind === 'sold' ? state.sold : state.horses).filter(
     h =>
       (!favorites || h.favorite) &&
+      (!filters.gender || h.gender === filters.gender) &&
+      (!filters.species || h.species === filters.species) &&
+      (!filters.rarity || horseCardRank(h, catalog).key === filters.rarity) &&
       `${h.name} ${h.species} ${h.personality.name}`.toLowerCase().includes(query.toLowerCase())
   );
   const rarityOrder = { cosmic: 0, 'ultra-rare': 1, rare: 2, uncommon: 3, common: 4, none: 5 };
@@ -80,9 +88,15 @@ export function collectionCards(
   );
   const defaultDirection = ['recent', 'rarity', 'favorites'].includes(sort) ? 'desc' : 'asc';
   if (direction !== defaultDirection) horses.reverse();
-  if (kind === 'all' && !state.horses.length && !query && !favorites)
-    return String(collectionInvitation(true)) + (sort === 'custom' ? customHorseFolders(state, horses, catalog) : '');
-  if (sort === 'custom' && kind !== 'sold') return customHorseFolders(state, horses, catalog);
+  const invitation =
+    kind === 'all' && !state.horses.length && !filtering && !favorites ? String(collectionInvitation(true)) : '';
+  if (grouped)
+    return invitation + customHorseFolders(state, horses, catalog, { open, filtering, custom: sort === 'custom' });
+  if (invitation) return invitation;
+  if (kind === 'all' && filtering && !horses.length && sort !== 'favorites')
+    return String(
+      html`<p class="grid-empty" role="status">No horses match. Try another search or clear the filters.</p>`
+    );
   if (favorites && !horses.length)
     return `<div class="grid-empty" role="status"><p>${query ? 'No favorite horses match your search.' : 'No favorite horses yet. Use the heart on a horse card to add one.'}</p></div>`;
   return horses.length

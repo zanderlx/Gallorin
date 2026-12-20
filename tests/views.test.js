@@ -739,6 +739,48 @@ test('empty clearings show only the requested message without a stray changelog'
   assert.doesNotMatch(html, /<p>|Changelog|sidebar-changelog|<\/span>/);
 });
 
+test('Horse filters combine with search and sorting keeps the saved folder order intact', () => {
+  const owned = horses.map((h, i) => ({
+    ...h,
+    name: ['Willow', 'Ash', 'Moss'][i],
+    species: i === 2 ? 'Pony' : 'Arabian',
+    favorite: i === 0,
+    gender: i === 1 ? 'Male' : 'Female',
+    specialSpawn: i === 0 ? 'Solar' : null,
+    mutations: [],
+    rarityTier: 3,
+    speciesEvent: false
+  }));
+  const populated = {
+    ...state,
+    horses: owned,
+    horseFolders: [{ id: 'trail', name: 'Trail', horseIds: owned.map(h => h.id) }]
+  };
+  const render = (sort, filters = {}, query = '') =>
+    collectionCards('all', populated, query, sort, undefined, 'asc', { grouped: true, open: [], filters });
+  const trail = page => page.split('data-music-group="trail"')[1].split('</details>')[0];
+  const sorted = trail(render('name'));
+  assert.ok(sorted.indexOf('>Ash<') < sorted.indexOf('>Willow<'));
+  assert.match(sorted, /draggable="false"/);
+  const custom = trail(render('custom'));
+  assert.ok(custom.indexOf('>Willow<') < custom.indexOf('>Ash<'));
+  assert.match(custom, /draggable="true"/);
+  for (const [filters, count] of [
+    [{ gender: 'Female' }, 2],
+    [{ species: 'Pony' }, 1],
+    [{ rarity: 'cosmic' }, 1],
+    [{ favorite: true }, 1]
+  ]) {
+    assert.equal((trail(render('name', filters)).match(/class="horse-card"/g) || []).length, count);
+  }
+  const result = render('custom', { species: 'Arabian', gender: 'Female', favorite: true, rarity: 'cosmic' }, 'will');
+  assert.match(result, /data-music-group="trail" open/);
+  assert.match(result, /1 matching horse/);
+  assert.doesNotMatch(result, />Ash<|>Moss</);
+  assert.match(render('custom', { gender: 'Male' }, 'will'), /No horses match/);
+  assert.doesNotMatch(render('custom'), /data-music-group="trail" open/);
+});
+
 test('Custom layout groups favorites, custom memberships and unfiled horses with escaped folder names', () => {
   const owned = horses.map((h, i) => ({
     ...h,

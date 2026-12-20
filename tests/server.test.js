@@ -92,6 +92,21 @@ test(
     const startup = await (await fetch(url + '/api/state')).json();
     const packageInfo = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
     assert.equal(startup.appVersion, packageInfo.version);
+    assert.deepEqual(startup.stableLayout, { columns: 5, open: ['favorites'] });
+    const saveLayout = origin =>
+      fetch(url + '/api/stable-layout', {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ columns: 4, open: ['unfiled', 'unknown', 'unfiled'] })
+      });
+    assert.equal((await saveLayout('https://example.org')).status, 403);
+    assert.equal((await saveLayout(url)).status, 200);
+    const expectedLayout = { columns: 4, open: ['unfiled'] };
+    assert.deepEqual((await (await fetch(url + '/api/state')).json()).stableLayout, expectedLayout);
+    assert.deepEqual(
+      JSON.parse(await readFile(join(directory, 'player', 'stable-layout.json'), 'utf8')),
+      expectedLayout
+    );
     assert.equal(initial.state.encounters.aetherion.length, 3);
     const horse = initial.state.encounters.aetherion[0];
     assert.equal((await post('catch', { id: horse.id })).status, 200);
