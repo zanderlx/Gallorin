@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
+import { mkdtemp, rm, readFile, cp } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { GameStore } from '../src/store.js';
@@ -16,7 +16,7 @@ async function fixture(t) {
   const directory = await mkdtemp(join(tmpdir(), 'gallorin-town-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const reopen = () => new GameStore(directory, catalog, defaults).init();
-  return { store: await reopen(), reopen };
+  return { store: await reopen(), reopen, directory };
 }
 
 test('Town pricing, harvest overrides and running timers survive reload and reset', async t => {
@@ -97,6 +97,59 @@ test('Invalid town settings leave the save untouched', async t => {
     await assert.rejects(store.action('town-settings', invalid), /Invalid/);
     assert.deepEqual(store.snapshot(), before);
   }
+});
+
+test('Starting lassos follow the local configuration only when a new player is created', async t => {
+  const { store, reopen, directory } = await fixture(t);
+  await store.action('delete-item', { id: 'lasso', itemType: 'gear', count: 2 });
+  for (const startingLassos of [9, 0, 5]) {
+    await store.action('developer-settings', { startingLassos });
+    const current = await reopen();
+    assert.equal(current.state.settings.startingLassos, startingLassos);
+    assert.equal(current.state.inventory[0].count, 3);
+    // Simulate a fresh player with the same configuration without removing a save.
+    const fresh = join(directory, 'fresh-' + startingLassos);
+    await cp(join(directory, 'config'), join(fresh, 'config'), { recursive: true });
+    const player = await new GameStore(fresh, catalog, defaults).init();
+    assert.equal(player.state.settings.startingLassos, startingLassos);
+    assert.deepEqual(
+      player.state.inventory,
+      startingLassos ? [{ id: 'lasso', type: 'gear', name: 'Lassos', count: startingLassos }] : []
+    );
+  }
+});
+
+test('Custom costs persist, reject insufficient payment and charge only on successful capture', async t => {
+  const { store, reopen } = await fixture(t);
+  for (const changes of [
+    { lassosPerTame: 0 },
+    { applesPerTame: 1.5 },
+    { startingLassos: -1 },
+    { startingLassos: 1000001 }
+  ]) {
+    await assert.rejects(store.action('developer-settings', changes), /Invalid/);
+  }
+  await store.action('developer-settings', { lassosPerTame: 3, applesPerTame: 4 });
+  await store.action('visit', { locationId: 'aetherion' });
+  await store.action('harvest-all');
+  const loaded = await reopen();
+  const [a, b, c] = loaded.state.encounters.aetherion;
+  await assert.rejects(loaded.action('catch', { id: a.id, method: 'apples' }), /4 apples/);
+  await loaded.action('catch', { id: a.id, method: 'lasso' });
+  assert.equal(loaded.state.inventory[0].count, 2);
+  await assert.rejects(loaded.action('catch', { id: b.id, method: 'lasso' }), /3 lassos/);
+  loaded.state.inventory.push({ id: 'green-apple', type: 'food', name: 'Green Apples', count: 2 });
+  await loaded.action('catch', { id: b.id, method: 'apples' });
+  assert.deepEqual(
+    loaded.state.inventory.map(item => [item.id, item.count]),
+    [
+      ['lasso', 2],
+      ['green-apple', 1]
+    ]
+  );
+  await loaded.action('developer-settings', { lassosPerTame: 1, applesPerTame: 3 });
+  await loaded.action('catch', { id: c.id, method: 'lasso' });
+  assert.equal((await reopen()).state.inventory[0].count, 1);
 });
 
 test('Five starter lassos are granted once and only successful wild captures consume them', async t => {

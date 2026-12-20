@@ -109,14 +109,23 @@ export class GameStore {
       if (error.code !== 'ENOENT')
         throw new Error(`Cannot read save; existing file has been preserved. ${error.message}`, { cause: error });
       existingSave = false;
+      // The starter grant must survive the player save that configured it.
+      await this.files.recover({});
+      let startingLassos = this.defaults.startingLassos ?? 5;
+      try {
+        startingLassos = await this.files.json('starting-lassos.json');
+      } catch (readError) {
+        if (readError.code !== 'ENOENT') throw readError;
+      }
+      validateDeveloperChanges({ startingLassos }, this.defaults);
       this.state = {
         version: 1,
         keeperId: randomUUID(),
         gold: this.defaults.startingGold,
-        settings: structuredClone(this.defaults),
+        settings: { ...structuredClone(this.defaults), startingLassos },
         horses: [],
         sold: [],
-        inventory: [{ id: 'lasso', name: 'Lassos', type: 'gear', count: 5 }],
+        inventory: startingLassos ? [{ id: 'lasso', name: 'Lassos', type: 'gear', count: startingLassos }] : [],
         transactions: [],
         encounters: {},
         searches: {},
@@ -142,7 +151,7 @@ export class GameStore {
       this.state.library.siteThemes = this.state.library.siteThemes.map(normalizeSiteTheme);
     this.state.customLocations ??= [];
     this.state.settings.saleModifiers = validateSaleModifiers(saleModifiers(this.state.settings));
-    await this.files.recover(this.state);
+    if (existingSave) await this.files.recover(this.state);
     if (!(await this.files.exists())) {
       if (existingSave)
         await copyFile(this.file, join(this.directory, 'backups', `pre-spawning-${Date.now()}-${randomUUID()}.json`));
@@ -1112,6 +1121,16 @@ export class GameStore {
           await this.persist(next);
         });
         this.configuration = committed;
+      } else if (type === 'developer-settings' && Object.hasOwn(payload, 'startingLassos')) {
+        // Journal the device preference and player settings as one change.
+        await this.files.commit(
+          this.configuration,
+          async revision => {
+            next.configurationRevision = revision;
+            await this.persist(next);
+          },
+          { 'starting-lassos.json': next.settings.startingLassos }
+        );
       } else await this.persist(next);
       this.state = next;
       if (type === 'apply-horse-updates') this.horseUpdatePreviews.delete(payload.token);

@@ -122,17 +122,36 @@ export function developerFields(defaults = {}) {
       {
         key: 'lassoTamingEnabled',
         label: 'Tame with Lassos',
-        hint: 'Spend one lasso to tame a wild horse.',
+        hint: 'Allow lassos for any wild horse.',
         value: true
+      },
+      {
+        key: 'lassosPerTame',
+        label: 'Lassos per Tame',
+        min: 1,
+        value: 1
       },
       {
         key: 'appleTamingEnabled',
         label: 'Tame with Apples',
-        hint: 'Spend three apples. Turn both methods off to tame for free.',
+        hint: 'Turn both methods off to tame for free.',
         value: true
+      },
+      {
+        key: 'applesPerTame',
+        label: 'Apples per Tame',
+        hint: 'Common apples are used first.',
+        min: 1,
+        value: 3
+      },
+      {
+        key: 'startingLassos',
+        label: 'Starting Lassos',
+        hint: 'Granted once to new players on this device. Existing inventories stay unchanged.',
+        value: 5
       }
     ],
-    'capture'
+    'capture encounter & stable settings required cost'
   );
   add(
     'Economy',

@@ -1,3 +1,4 @@
+import { tamingOptions } from './taming.js';
 import { cropDescription } from './orchard.js';
 import { html, raw, number, icon, setHTML } from './ui.js';
 import { storeItems, itemCount, purchasePrice, freeItemLimit } from './store-items.js';
@@ -73,7 +74,12 @@ export function generalStorePage(state) {
 }
 
 function description(item, state) {
-  if (item.id === 'lasso') return 'Use one lasso to tame any wild horse.';
+  if (item.id === 'lasso') {
+    const option = tamingOptions(state).find(method => method.id === 'lasso');
+    return option
+      ? 'Use ' + option.label + ' to tame any wild horse.'
+      : 'Lasso taming is disabled in Developer Settings.';
+  }
   if (item.crop) return `Grow ${cropDescription(state, item.crop)} in the Garden.`;
   return 'Horse care item. Bonding is not available yet.';
 }
