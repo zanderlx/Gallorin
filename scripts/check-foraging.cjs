@@ -381,7 +381,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     trackForms(root);
   });
   assert.equal(await run(() => document.querySelectorAll('#activities-settings-form .settings-number').length), 4);
-  await run(() => document.querySelector('[aria-label="Increase Time per Ingredient"]').click());
+  await run(() => document.querySelector('[aria-label="Increase Time per Match"]').click());
   assert.equal(await run(() => document.querySelector('[name=secondsPerItem]').value), '0.5');
   await run(() => document.querySelector('[aria-label="Increase Grid Size"]').click());
   assert.equal(await run(() => document.querySelector('[name=gridSize]').value), '9');

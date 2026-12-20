@@ -166,7 +166,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
       if (disposed) return;
       counts[food] += selected.length;
       root.querySelector(`[data-foraging-count="${food}"]`).textContent = String(counts[food]);
-      remaining = rewardTime(remaining, selected.length, settings.secondsPerItem, settings.totalSeconds);
+      remaining = rewardTime(remaining, settings.secondsPerItem, settings.totalSeconds);
       paintTimer();
       await drop(selected);
     } catch (error) {
@@ -327,7 +327,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
     paintTimer();
     setHTML(
       dialogBody,
-      html`<ol><li>Drag through 3+ matching foods horizontally or vertically. Backtrack to undo.</li><li>Release to collect. Every ${HARVEST_PER_ITEM} of one food earns 1 item.</li><li>${settings.noTimer ? 'Choose Finish Foraging when done.' : `${settings.totalSeconds}s per round. Each food adds ${settings.secondsPerItem}s (max ${settings.totalSeconds}s).`} Esc pauses play.</li></ol>`
+      html`<ol><li>Drag through 3+ matching foods horizontally or vertically. Backtrack to undo.</li><li>Release to collect. Every ${HARVEST_PER_ITEM} of one food earns 1 item.</li><li>${settings.noTimer ? 'Choose Finish Foraging when done.' : `${settings.totalSeconds}s per round. Each match adds ${settings.secondsPerItem}s (max ${settings.totalSeconds}s).`} Esc pauses play.</li></ol>`
     );
     startButton.textContent = 'Start Foraging';
     exitButton.hidden = true;

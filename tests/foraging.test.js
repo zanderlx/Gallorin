@@ -66,11 +66,11 @@ test('dead boards are repaired without losing foods even when random shuffles ca
     assert.ok(largestGroup(next) >= 3);
   }
 });
-test('time reward defaults to a quarter second per food, capped, with timer urgency', () => {
+test('time reward defaults to a quarter second per match, capped, with timer urgency', () => {
   assert.equal(activitySettings().secondsPerItem, 0.25);
   assert.equal(activitySettings({ secondsPerItem: 1 }).secondsPerItem, 1);
-  assert.equal(rewardTime(12, 7), 13.75);
-  assert.equal(rewardTime(59, 7), 60);
+  assert.equal(rewardTime(12), 12.25);
+  assert.equal(rewardTime(59.9), 60);
   assert.equal(timerColor(60), 'rgb(65, 205, 113)');
   assert.equal(timerColor(30), 'rgb(241, 183, 48)');
   assert.equal(timerColor(12), 'rgb(170, 32, 48)');
@@ -84,12 +84,12 @@ test('configured grids refill using only the round food pool', () => {
   assert.ok(result.board.every(id => foods.some(food => food.id === id)));
   ensurePlayable(result.board, Math.random, 6);
   assert.ok(largestGroup(result.board, 6) >= 3);
-  assert.equal(rewardTime(20, 3, 2), 26);
+  assert.equal(rewardTime(20, 2), 22);
 });
 
 test('quarter-second rewards respect a configured timer cap and urgency scale', () => {
-  assert.equal(rewardTime(12, 3, 0.25, 90), 12.75);
-  assert.equal(rewardTime(89.5, 3, 0.25, 90), 90);
+  assert.equal(rewardTime(12, 0.25, 90), 12.25);
+  assert.equal(rewardTime(89.9, 0.25, 90), 90);
   assert.equal(timerColor(90, 90), timerColor(60));
   assert.equal(timerColor(45, 90), timerColor(30));
 });
