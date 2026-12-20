@@ -1,3 +1,4 @@
+const { visualThemes } = require('./visual-themes.cjs');
 // Focused inventory UI checks; saves and screenshots stay in an isolated temporary directory.
 const { app, BrowserWindow } = require('electron');
 const { mkdtemp, readFile, writeFile } = require('node:fs/promises');
@@ -22,7 +23,8 @@ const deadline = setTimeout(() => app.exit(1), 45000);
   const store = await new GameStore(process.env.HORSE_DATA_DIR, catalog, defaults).init();
   let roll = 0;
   const sample = withInventorySamples({ ...store.snapshot(), inventory: [] }, () => (roll += 0.15));
-  if (process.argv.includes('--rosewater')) sample.settings.websiteTheme = 'pastel-rose';
+  const theme = (await visualThemes()).at(-1);
+  sample.settings.websiteTheme = theme;
   await store.persist(sample);
   await app.whenReady();
   const backend = await load('server.js');
@@ -55,8 +57,7 @@ const deadline = setTimeout(() => app.exit(1), 45000);
     );
     await writeFile(join(directory, name + '.png'), (await win.webContents.capturePage()).toPNG());
   };
-  if (process.argv.includes('--rosewater'))
-    assert.equal(await run(() => document.documentElement.dataset.theme), 'pastel-rose');
+  assert.equal(await run(() => document.documentElement.dataset.theme), theme);
   for (const [width, height] of [
     [1440, 960],
     [1024, 768],

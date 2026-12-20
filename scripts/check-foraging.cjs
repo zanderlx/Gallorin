@@ -1,3 +1,4 @@
+const { visualThemes } = require('./visual-themes.cjs');
 // Muted Electron integration checks. All saves, browser storage and diagnostics are isolated.
 const { app, BrowserWindow } = require('electron');
 const { mkdtemp, writeFile } = require('node:fs/promises');
@@ -124,13 +125,16 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   assert.equal(await run(() => document.querySelector('.foraging-timer-fill').style.clipPath), frozen);
   await escape();
   assert.equal(await run(() => document.querySelector('.foraging-dialog').hidden), true);
+  // Restore Original last so later gameplay checks use the normal palette.
+  const themes = await visualThemes();
   async function checkLayouts(check, extraSizes = []) {
-    for (const theme of ['pastel-rose', 'default']) {
+    for (const theme of [...themes].reverse()) {
       await win.webContents.executeJavaScript(`(async () => {
       const { defaultThemes } = await import('/definitions.js');
       const { applyWebsiteTheme } = await import('/library-editor.js');
       applyWebsiteTheme({ siteThemes: defaultThemes }, { settings: { websiteTheme: '${theme}' } });
     })()`);
+      assert.equal(await run(() => document.documentElement.dataset.theme), theme);
       for (const [width, height] of [[800, 640], ...extraSizes, [1024, 768], [1440, 960]]) {
         win.setContentSize(width, height);
         await new Promise(resolve => setTimeout(resolve, 350));

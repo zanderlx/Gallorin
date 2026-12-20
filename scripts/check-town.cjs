@@ -1,3 +1,4 @@
+const { visualThemes, applyVisualTheme } = require('./visual-themes.cjs');
 // Focused layout inspection with muted audio and isolated saves.
 const { app, BrowserWindow } = require('electron');
 const { mkdtemp, writeFile } = require('node:fs/promises');
@@ -122,10 +123,11 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-clear]');
   await click('[data-action="clear-plot"]');
   await waitFor(() => !!document.querySelector('[data-slot="1"][data-plot=""]'));
-  for (const theme of ['default', 'pastel-rose']) {
+  const themes = await visualThemes();
+  for (const theme of themes) {
     if (theme !== 'default') {
       await go('dev/appearance');
-      await click('[data-action="apply-theme"][data-id="pastel-rose"]');
+      await applyVisualTheme(win, theme);
     }
     await go('town/garden');
     for (const [width, height] of [

@@ -1,3 +1,5 @@
+const { visualThemes, applyVisualTheme } = require('./visual-themes.cjs');
+const assert = require('node:assert/strict');
 const { writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
 
@@ -41,15 +43,16 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
   );
   win.webContents.debugger.attach();
   await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
-  for (const theme of ['default', 'pastel-rose']) {
+  const themes = await visualThemes();
+  for (const theme of themes) {
     if (theme !== 'default') {
       await run(() => (location.hash = 'dev/appearance'));
       await wait(() => !!document.querySelector('.theme-grid'));
-      await run(() => document.querySelector('[data-action="apply-theme"][data-id="pastel-rose"]').click());
-      await wait(() => document.documentElement.dataset.theme === 'pastel-rose');
+      await applyVisualTheme(win, theme);
       await run(() => (location.hash = 'stable/all'));
       await wait(() => !!document.querySelector('#horse-sort'));
     }
+    assert.equal(await run(() => document.documentElement.dataset.theme), theme);
     await run(() => {
       const sort = document.querySelector('#horse-sort');
       if (sort.value === 'custom') {
@@ -104,7 +107,7 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
     ]) {
       win.setContentSize(width, height);
       await new Promise(resolve => setTimeout(resolve, 150));
-      await run(() => {
+      const searchWidth = await run(() => {
         const button = document.querySelector('.stable-filter-button');
         button.focus();
         const search = document.querySelector('#horse-search').getBoundingClientRect();
@@ -113,11 +116,12 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
           document.documentElement.scrollWidth > innerWidth ||
           rect.right > innerWidth ||
           Math.abs(rect.top - search.top) > 4 ||
-          search.width < 220 ||
           document.activeElement !== button
         )
           throw Error('Toolbar layout or focus failed at ' + innerWidth);
+        return search.width;
       });
+      assert.ok(searchWidth >= 220, `${theme} at ${width}px: search width ${searchWidth}px is below 220px`);
       if ([1440, 1024, 800].includes(width)) await capture(theme + '-' + width);
       if (width === 800) {
         await run(() => document.querySelector('.stable-filter-button').click());

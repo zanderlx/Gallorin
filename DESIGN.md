@@ -162,7 +162,8 @@ Follow [AGENTS.md](AGENTS.md) for muted audio, isolated saves and reporting. Che
 - For shell changes, resize across 900px and 1200px and any affected feature breakpoint. Toggle navigation, contextual panels and both player sizes. Watch for jumps, clipped actions and unreachable scroll content.
 - For collections, check empty, typical (10–20 entries) and large (100+ entries) cases, including long labels, large quantities and filters with no matches.
 - Inspect relevant loading, populated, hover, selected, disabled, error, success and keyboard-focus states. Check nested dialogs, safe initial focus, Escape priority, focus return and reduced motion.
-- For shared layout changes run `npx electron scripts/check-page-alignment.cjs --default-only`. It uses muted audio and isolated saves. Inspect its screenshots. Check inner tables, panel anchors and any affected views or sizes the script misses separately. The 420px stress case is below the desktop minimum.
+- For shared layout changes run `npx electron scripts/check-page-alignment.cjs`. It uses muted audio and isolated saves. Inspect its screenshots. Check inner tables, panel anchors and any affected views or sizes the script misses separately. The 420px stress case is below the desktop minimum.
+- Page alignment, Preferences, Town, Foraging, My Horses (`check-horse-folders.cjs --layout-only`) and Inventory use Original by default. Only on explicit request, append `--theme=pastel-mint` or another bundled ID from [definitions.js](public/definitions.js). `--rosewater` is shorthand for `--theme=pastel-rose`. Layout checks include Original alongside the requested palette. Inventory runs the selected palette alone. `--default-only` remains supported.
 
 ## Do / Don’t
 

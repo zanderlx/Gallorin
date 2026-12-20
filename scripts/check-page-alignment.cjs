@@ -1,6 +1,7 @@
+const { visualThemes, applyVisualTheme } = require('./visual-themes.cjs');
 // Focused layout inspection with muted audio and isolated saves.
 const { app, BrowserWindow } = require('electron');
-const { mkdtemp, writeFile } = require('node:fs/promises');
+const { mkdtemp, readFile, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -15,6 +16,12 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   app.setPath('userData', join(directory, 'browser'));
   process.env.HORSE_DATA_DIR = join(directory, 'data');
   process.env.PORT = '0';
+  // The empty-state checks need an isolated inventory without the starter gear.
+  const { GameStore } = await import('../src/store.js');
+  const catalog = JSON.parse(await readFile(resolve(__dirname, '../data/definitions/catalog.json'), 'utf8'));
+  const defaults = JSON.parse(await readFile(resolve(__dirname, '../data/defaults/settings.json'), 'utf8'));
+  const store = await new GameStore(process.env.HORSE_DATA_DIR, catalog, defaults).init();
+  await store.persist({ ...store.snapshot(), inventory: [] });
   await app.whenReady();
   const backend = await import(pathToFileURL(resolve(__dirname, '../server.js')).href);
   const origin = await backend.serverReady;
@@ -37,10 +44,10 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   win.webContents.debugger.attach();
   await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
   await waitFor(() => !!document.querySelector('.theme-grid'));
-  for (const theme of process.argv.includes('--default-only') ? ['default'] : ['default', 'pastel-rose']) {
-    if (theme === 'pastel-rose') {
-      await run(() => document.querySelector('[data-action="apply-theme"][data-id="pastel-rose"]').click());
-      await waitFor(() => document.documentElement.dataset.theme === 'pastel-rose');
+  const themes = await visualThemes();
+  for (const theme of themes) {
+    if (theme !== 'default') {
+      await applyVisualTheme(win, theme);
     }
     for (const width of [1920, 1440, 1100, 1024, 900, 800, 420]) {
       win.setContentSize(width, width === 800 ? 640 : width === 1024 ? 768 : width === 1440 ? 960 : 1000);
@@ -234,10 +241,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   win.destroy();
   await backend.closeGameServer();
   clearTimeout(deadline);
-  console.log(
-    'Gameplay and management alignment passed at seven window widths.',
-    process.argv.includes('--default-only') ? 'Original only.' : 'Original and Rosewater.'
-  );
+  console.log('Gameplay and management alignment passed at seven window widths.', themes.join(', '));
   app.exit(0);
 })().catch(error => {
   console.error(error);

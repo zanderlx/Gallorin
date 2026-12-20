@@ -1,3 +1,4 @@
+const { visualThemes, applyVisualTheme } = require('./visual-themes.cjs');
 // Focused layout inspection with muted audio and isolated saves.
 const { app, BrowserWindow } = require('electron');
 const { mkdtemp, writeFile, readFile } = require('node:fs/promises');
@@ -52,13 +53,13 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   win.webContents.debugger.attach();
   await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
   await waitFor(() => !!document.querySelector('.theme-grid'));
-  for (const theme of ['default', 'pastel-rose']) {
-    if (theme !== 'default') {
+  const themes = await visualThemes();
+  for (const theme of themes) {
+    if (theme !== 'default' || process.argv.includes('--reduced-motion')) {
       await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia', {
         features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
       });
-      await run(() => document.querySelector('[data-action="apply-theme"][data-id="pastel-rose"]').click());
-      await waitFor(() => document.documentElement.dataset.theme === 'pastel-rose');
+      if (theme !== 'default') await applyVisualTheme(win, theme);
     }
     for (const width of [1440, 1024, 800]) {
       win.setContentSize(width, width === 800 ? 640 : width === 1024 ? 768 : 960);
@@ -154,12 +155,6 @@ const deadline = setTimeout(() => app.exit(1), 90000);
             })
           );
           await snap('song-picker');
-          if (theme === 'pastel-rose') {
-            assert.equal(
-              await run(() => document.querySelector('.song-results').textContent.includes('Fixture music 125')),
-              false
-            );
-          }
           if (width === 800 && theme === 'default') {
             assert.equal(
               await run(() => {
@@ -199,9 +194,17 @@ const deadline = setTimeout(() => app.exit(1), 90000);
               ),
               library.assignments['activities/foraging'].length + 6
             );
-          } else {
-            await run(() => document.querySelector('.song-picker [data-cancel]').click());
+            await waitFor(() => !document.querySelector('.song-picker'));
+            await run(() =>
+              document.querySelector('[data-playlist="activities/foraging"] [data-playlist-add]').click()
+            );
+            await waitFor(() => !!document.querySelector('.song-picker[open]'));
+            assert.equal(
+              await run(() => document.querySelector('.song-results').textContent.includes('Fixture music 125')),
+              false
+            );
           }
+          await run(() => document.querySelector('.song-picker [data-cancel]').click());
           await waitFor(() => !document.querySelector('.song-picker'));
 
           assert.ok(
@@ -421,7 +424,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   win.destroy();
   await backend.closeGameServer();
   clearTimeout(deadline);
-  console.log('Preferences passed at three window sizes in Original and Rosewater.');
+  console.log('Preferences passed at three window sizes for', themes.join(', '));
   app.exit(0);
 })().catch(error => {
   console.error(error);
