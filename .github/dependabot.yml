@@ -1,4 +1,4 @@
-# Weekly update PRs. Nothing auto-merges: review and test each one, especially Electron.
+# Keep security PRs enabled in GitHub. Suppress routine version bumps.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -7,27 +7,11 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: chore
-    groups:
-      electron:
-        patterns: ['electron', 'electron-builder', 'electron-updater']
-      dev-tooling:
-        dependency-type: development
-        exclude-patterns: ['electron', 'electron-builder']
-    ignore:
-      # Keep Node type definitions on the Node major that Electron bundles (see .node-version).
-      - dependency-name: '@types/node'
-        update-types: ['version-update:semver-major']
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
-    commit-message:
-      prefix: chore
-    groups:
-      actions:
-        patterns: ['*']
+    open-pull-requests-limit: 0
