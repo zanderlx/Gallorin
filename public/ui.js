@@ -1,4 +1,3 @@
-import { brandLogo } from './brand-logo.js';
 import { horseGenderIcon } from './gender-icon.js';
 import { horseArt, horseHeadArt } from './art.js';
 import { horseCardRank } from './horse-rank.js';
@@ -41,6 +40,8 @@ export const html = (strings, ...values) =>
   new SafeHTML(strings.reduce((out, text, i) => out + text + (i < values.length ? htmlPart(values[i]) : ''), ''));
 export const number = value => Number(value).toLocaleString();
 export const icons = {
+  home: '<path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/>',
+  cog: '<path d="M10 2h4l.6 2.6 2 .9 2.4-1.3 2 3.5-2 1.9v4.8l2 1.9-2 3.5-2.4-1.3-2 .9L14 22h-4l-.6-2.6-2-.9L5 19.8l-2-3.5 2-1.9V9.6L3 7.7l2-3.5 2.4 1.3 2-.9Z"/><circle cx="12" cy="12" r="3.5"/>',
   gear: '<path d="M6 4c-2 4-3 7-3 10a9 8 0 0 0 18 0c0-3-1-6-3-10l-4 1c2 4 3 7 3 9a5 4 0 0 1-10 0c0-2 1-5 3-9Z"/><path d="M5 13h.1M19 13h.1M8 18.5h.1M16 18.5h.1"/>',
   potions: '<path d="M8 3h8M9 3v6a7 7 0 1 0 6 0V3M5 15q3-2 7 0t7 0M9 6h6"/>',
   materials: '<path d="m3 10 5-6h8l5 6-9 11ZM3 10h18M12 4l-4 6 4 11 4-11Z"/>',
@@ -200,20 +201,25 @@ export function sidebar(route, state, openGroups, catalog, appVersion = '') {
         ? group.items
         : [...group.items].sort((a, b) => a[1].localeCompare(b[1]))
     }));
-  return `<a href="#wilds/aetherion" class="brand">${brandLogo()}<span><span class="brand-title">GALLORIN</span><small>A HORSEKEEPER’S CHRONICLE</small></span></a>
-    <nav>${navigation
-      .map(group =>
-        group.title === 'Inventory'
-          ? String(
-              html`<a class="nav-section-link" href="#inventory/all" ${route.startsWith('inventory/') ? raw('aria-current="location"') : ''}>${raw(icon(group.icon))}<span>Inventory</span></a>`
-            )
-          : `<details data-group="${group.title}" ${openGroups.has(group.title) ? 'open' : ''}>
+  const header = html`<div class="sidebar-header">
+    <a href="#wilds/aetherion" class="icon-button sidebar-home" title="Home" aria-label="Home">${raw(icon('home'))}</a>
+    <div class="sidebar-version">
+      <span>Gallorin${appVersion ? ` v${appVersion}` : ''}</span><span aria-hidden="true">|</span>
+      <button type="button" id="sidebar-changelog" aria-haspopup="dialog">Changelog</button>
+    </div>
+  </div>`;
+  return `${header}<nav>${navigation
+    .map(group =>
+      group.title === 'Inventory'
+        ? String(
+            html`<a class="nav-section-link" href="#inventory/all" ${route.startsWith('inventory/') ? raw('aria-current="location"') : ''}>${raw(icon(group.icon))}<span>Inventory</span></a>`
+          )
+        : `<details data-group="${group.title}" ${openGroups.has(group.title) ? 'open' : ''}>
       <summary>${group.title === 'Wilds' ? `<a class="nav-group-home" href="#wilds/aetherion" data-action="wilds-home">${icon(group.icon)}<span>Wilds</span></a>` : `${icon(group.icon)}<span>${group.label || group.title}</span>`}<span class="chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>
       <div class="nav-items">${group.items.map(([path, label]) => `<a href="#${path}" ${route === path ? 'aria-current="page"' : ''}><span>${escapeHTML(label)}</span>${path === 'stable/all' ? `<span class="count">${state.horses.length}</span>` : ''}</a>`).join('')}</div>
     </details>`
-      )
-      .join('')}</nav>
-    <div class="sidebar-foot"><span>Gallorin${appVersion ? ` v${escapeHTML(appVersion)}` : ''}</span><span aria-hidden="true">|</span><button type="button" id="sidebar-changelog" aria-haspopup="dialog">Changelog</button></div>`;
+    )
+    .join('')}</nav>`;
 }
 export function collectionInvitation(stable) {
   const scene = stable

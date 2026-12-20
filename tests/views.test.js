@@ -258,9 +258,8 @@ test('editor guidance is page-specific and the logo inherits theme colors', () =
   const atmosphere = libraryEditorPage('atmospheres', catalog, state);
   assert.match(atmosphere, /zone editor to apply/);
   const nav = sidebar('dev/appearance', state, new Set(), catalog);
-  assert.match(nav, /class="brand-logo"/);
-  assert.match(nav, /fill="var\(--gold,#D2B477\)"/);
-  assert.match(nav, /fill="var\(--panel-deep,#211D1A\)"/);
+  assert.match(nav, /href="#wilds\/aetherion" class="icon-button sidebar-home"/);
+  assert.doesNotMatch(nav, /brand-logo|brand-title|CHRONICLE|sidebar-foot/);
 });
 test('developer settings expose separate encounter, economy, and zone destinations', () => {
   const developer = groups.find(group => group.title === 'Developer Settings');
@@ -574,10 +573,10 @@ test('Eye card search combines name hex and rarity with alphabetical sorting', (
   assert.equal(filterEyes(eyes, 'missing').length, 0);
 });
 
-test('sidebar footer shows the supplied release version without old preview wording', () => {
+test('sidebar header shows the supplied release version without old preview wording', () => {
   const html = sidebar('stable/all', state, new Set(), catalog, '1.5.0');
   assert.match(html, /Gallorin v1\.5\.0/);
-  assert.match(html, /id="sidebar-changelog"/);
+  assert.match(html, /sidebar-home[\s\S]*sidebar-version[\s\S]*id="sidebar-changelog"[\s\S]*<nav>/);
   assert.doesNotMatch(html, /A sanctuary of your own|Local files · Phase 1 preview/);
 });
 

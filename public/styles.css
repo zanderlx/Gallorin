@@ -252,28 +252,25 @@ strong {
   flex-direction: column;
   z-index: 20;
 }
-.brand {
+.sidebar-header {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 31px 20px 27px;
+  min-height: 75px;
+  padding: 0 12px;
+  gap: 6px;
 }
-.brand > span {
-  font-family: var(--serif);
-  font-size: 23px;
-  letter-spacing: 2px;
-  color: #e4c995;
+.sidebar-home {
+  flex-shrink: 0;
+  color: var(--gold);
 }
-.brand small {
-  font: 9px var(--sans);
-  display: block;
-  letter-spacing: 1.3px;
-  margin-top: 5px;
-  color: #bca98d;
+.sidebar-home .icon,
+#game-menu .icon {
+  width: 22px;
+  height: 22px;
 }
-.brand img {
-  width: 43px;
-  height: 47px;
+#game-menu {
+  color: var(--gold);
+  margin-inline: -6px;
 }
 nav {
   overflow-y: auto;
@@ -666,21 +663,6 @@ details[open] > summary .chevron {
   height: 5px;
   background: #d89d67;
   border-radius: 50%;
-}
-.sidebar-foot {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 19px 22px;
-  border-top: 1px solid var(--border);
-  font-size: 12px;
-  color: #cbbda5;
-}
-.sidebar-foot small {
-  display: block;
-  color: #aa9c87;
-  font-size: 11px;
-  margin-top: 2px;
 }
 .save-dot {
   display: inline-block;
@@ -1985,18 +1967,12 @@ td {
   #sidebar {
     width: 240px;
   }
+  .sidebar-header {
+    padding-inline: 10px;
+    gap: 2px;
+  }
   .workspace {
     margin-left: 240px;
-  }
-  .brand {
-    padding: 25px 14px;
-    gap: 8px;
-  }
-  .brand > span {
-    font-size: 20px;
-  }
-  .brand small {
-    font-size: 8px;
   }
   main {
     padding: 24px;
@@ -2089,14 +2065,8 @@ td {
   .nav-open {
     overflow: hidden;
   }
-  .brand {
-    padding: 25px 20px;
-  }
-  .brand > span {
-    font-size: 24px;
-  }
-  .brand small {
-    font-size: 9px;
+  .sidebar-header {
+    min-height: 67px;
   }
   #topbar {
     height: 67px;
@@ -2429,10 +2399,6 @@ nav summary {
 }
 .hero p {
   font-size: 15px;
-}
-.sidebar-foot,
-.sidebar-foot small {
-  font-size: 12px;
 }
 @media (max-width: 480px) {
   .hero-bottom {

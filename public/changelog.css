@@ -119,11 +119,16 @@
     padding: 0 20px 20px;
   }
 }
-.sidebar-foot {
-  gap: 8px;
-  text-transform: none;
+.sidebar-version {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
 }
-.sidebar-foot button {
+.sidebar-version button {
+  min-height: 36px;
   padding: 0;
   background: none;
   border: 0;
@@ -134,7 +139,7 @@
   font: inherit;
   text-transform: none;
 }
-.sidebar-foot button:hover {
+.sidebar-version button:hover {
   color: var(--gold);
 }
 

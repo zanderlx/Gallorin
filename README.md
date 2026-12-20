@@ -18,7 +18,7 @@
 
 The installer includes everything needed. Players do not need Node.js, Git, npm, or the source folder.
 
-**Future updates:** the installed app checks for published releases. Use **Esc → Check For Updates**, choose **Download**, then **Restart and Install**. You can update inside the app without downloading another installer manually. Saves and personal settings are retained.
+**Future updates:** the installed app checks for published releases. Select the cog beside your profile, then **Check For Updates**, choose **Download**, then **Restart and Install**. You can update inside the app without downloading another installer manually. Saves and personal settings are retained.
 
 ## Features
 

@@ -53,7 +53,7 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
   if (!menuTest) throw new Error('Menu audio controls failed');
   await main.webContents.executeJavaScript("document.querySelector('#play').click()");
   for (let attempt = 0; attempt < 100; attempt++) {
-    if (await main.webContents.executeJavaScript("Boolean(document.querySelector('.brand'))")) break;
+    if (await main.webContents.executeJavaScript("Boolean(document.querySelector('#game-menu'))")) break;
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   if (!(await audioWindow.webContents.executeJavaScript('window.musicTransport.snapshot().playing')))
@@ -224,7 +224,7 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
     })()`);
   await main.loadURL(origin);
   for (let attempt = 0; attempt < 100; attempt++) {
-    if (await main.webContents.executeJavaScript("Boolean(document.querySelector('.brand'))")) break;
+    if (await main.webContents.executeJavaScript("Boolean(document.querySelector('#game-menu'))")) break;
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   const stored = JSON.parse(await readFile(join(data, 'player/save.json'), 'utf8'));
@@ -234,7 +234,7 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
   );
   if (
     (await main.webContents.executeJavaScript(
-      "document.querySelector('.sidebar-foot').textContent.replace(/\\s/g,'')"
+      "document.querySelector('.sidebar-version').textContent.replace(/\\s/g,'')"
     )) !== footerCaption.replace(/\s/g, '')
   )
     throw new Error('Sidebar version label differs from package version');
@@ -260,15 +260,13 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
   await new Promise(resolve => setTimeout(resolve, 100));
   if (await main.webContents.executeJavaScript("document.querySelector('#changelog-dialog').open"))
     throw new Error('Escape did not close sidebar changelog');
-  // Let the gameplay reveal finish before checking the rendered branding.
-  await new Promise(resolve => setTimeout(resolve, 1800));
-  if (
-    !(await main.webContents.executeJavaScript(
-      "document.querySelector('.brand-logo')?.getAttribute('viewBox')==='0 0 200 200'"
-    ))
-  )
-    throw new Error('Sidebar logo failed');
-  main.webContents.send('desktop-pause');
+  main.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+  main.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+  await new Promise(resolve => setTimeout(resolve, 150));
+  if (await main.webContents.executeJavaScript("Boolean(document.querySelector('#desktop-pause[open]'))"))
+    throw new Error('Escape opened the game menu');
+  const openGameMenu = () => main.webContents.executeJavaScript("document.querySelector('#game-menu').click()");
+  await openGameMenu();
   for (let attempt = 0; attempt < 50; attempt++) {
     if (await main.webContents.executeJavaScript("Boolean(document.querySelector('#desktop-pause .pause-logo'))"))
       break;
@@ -284,8 +282,12 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
     join(process.env.AETHERION_TEST_DATA, 'pause-smoke.png'),
     (await main.webContents.capturePage()).toPNG()
   );
-  main.webContents.send('desktop-pause');
-  main.webContents.send('desktop-pause');
+  main.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+  main.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  if (await main.webContents.executeJavaScript("document.querySelector('#desktop-pause').open"))
+    throw new Error('Escape did not dismiss the game menu');
+  await openGameMenu();
   await new Promise(resolve => setTimeout(resolve, 100));
   await main.webContents.executeJavaScript(
     "(async()=>{\n [...document.querySelectorAll('#desktop-pause button')].find(b=>b.textContent==='Settings').click();\n for(let i=0;i<80&&!document.querySelector('#desktop-audio')?.open;i++)await new Promise(r=>setTimeout(r,25));\n const modal=document.querySelector('#desktop-audio');\n if(!modal?.open||modal.querySelector('h2').textContent!=='Audio Settings'||modal.querySelectorAll('input[type=range]').length!==3||modal.querySelector('input[type=checkbox]'))throw Error('Game audio dialog failed');\n const slider=modal.querySelector('[data-audio-pref=\"soundEffectsVolume\"]');slider.value=27;slider.dispatchEvent(new Event('input',{bubbles:true}));\n await new Promise(r=>setTimeout(r,150));\n if((await window.desktopMenu.audio()).soundEffectsVolume!==27||(await window.gallorinMusic.state()).soundEffectsVolume!==27)throw Error('Sound-effects volume did not persist/apply');\n if(modal.querySelector('datalist')||modal.querySelector('.audio-crossfade-endpoints'))throw Error('Crossfade ticks/endpoints were not removed');const values=[...modal.querySelectorAll('output')];if(values.some(o=>getComputedStyle(o).textAlign!=='left'||Math.abs(o.getBoundingClientRect().left-values[0].getBoundingClientRect().left)>1))throw Error('Audio readouts are not aligned left');const h=modal.querySelector('h2').getBoundingClientRect(),x=modal.querySelector('button').getBoundingClientRect();\n if(Math.abs((h.top+h.bottom-x.top-x.bottom)/2)>3)throw Error('Audio close button is misaligned');\n return true;\n})()"
@@ -296,11 +298,12 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
     (await main.webContents.capturePage()).toPNG()
   );
   await main.webContents.executeJavaScript("document.querySelector('#desktop-audio .audio-settings-close').click()");
-  main.webContents.send('desktop-pause');
+  await main.webContents.executeJavaScript("document.querySelector('#desktop-pause button').click()");
   const result = await main.webContents.executeJavaScript(
-    "(async()=>({title:document.title, brand:!!document.querySelector('.brand'), state:(await (await fetch('/api/state')).json()).appVersion, node:typeof window.require}))()"
+    "(async()=>({title:document.title, gameMenu:!!document.querySelector('#game-menu'), state:(await (await fetch('/api/state')).json()).appVersion, node:typeof window.require}))()"
   );
-  if (!result.brand || result.node !== 'undefined') throw new Error('Desktop renderer failed to initialize securely.');
+  if (!result.gameMenu || result.node !== 'undefined')
+    throw new Error('Desktop renderer failed to initialize securely.');
   await writeFile(join(process.env.AETHERION_TEST_DATA, 'desktop-smoke.json'), JSON.stringify(result));
   await writeFile(
     join(process.env.AETHERION_TEST_DATA, 'desktop-smoke.png'),
@@ -374,7 +377,7 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
     body: JSON.stringify({ assignments: { ...menuLibrary.assignments, 'main-menu': menuSong.id }, fadeSeconds: 0 })
   });
   if (!assignMenu.ok) throw Error('Main menu music settings failed');
-  main.webContents.send('desktop-pause');
+  await openGameMenu();
   await new Promise(resolve => setTimeout(resolve, 150));
   await main.webContents.executeJavaScript(
     "[...document.querySelectorAll('#desktop-pause button')].find(button=>button.textContent==='Main Menu').click()"

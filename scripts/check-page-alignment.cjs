@@ -99,6 +99,14 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         if (route === 'inventory/all' && [800, 1024, 1440].includes(width)) {
           if (width === 800) await run(() => document.querySelector('.mobile-menu').click());
           await waitFor(() => document.querySelector('#sidebar').getBoundingClientRect().left >= 0);
+          assert.ok(
+            await run(() => {
+              const version = document.querySelector('.sidebar-version span').getBoundingClientRect();
+              const link = document.querySelector('#sidebar-changelog').getBoundingClientRect();
+              return version.left < link.left && version.top >= link.top && version.bottom <= link.bottom;
+            }),
+            `Version and Changelog should share a row at ${width}px`
+          );
           await run(() => document.querySelector('#sidebar nav summary').focus());
           win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab' });
           win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab' });
@@ -109,7 +117,17 @@ const deadline = setTimeout(() => app.exit(1), 90000);
             join(directory, `${theme}-${width}-navigation.png`),
             (await win.webContents.capturePage({ x: 0, y: 0, width: 280, height: 640 })).toPNG()
           );
-          if (width === 800) await run(() => document.querySelector('.scrim').click());
+          await run(() => document.querySelector('#sidebar-changelog').click());
+          await waitFor(() => !!document.querySelector('#changelog-dialog[open]'));
+          win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+          win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+          await waitFor(() => !document.querySelector('#changelog-dialog[open]'));
+          assert.equal(await run(() => document.querySelector('#sidebar').inert), false);
+          await run(() => document.querySelector('.sidebar-home').click());
+          await waitFor(() => location.hash === '#wilds/aetherion' && !document.body.classList.contains('nav-open'));
+          await run(() => document.querySelector('#game-menu').click());
+          await waitFor(() => !!document.querySelector('#desktop-audio[open]'));
+          await run(() => document.querySelector('#desktop-audio').close());
         }
         if (route === 'wilds/aetherion' && width >= 800) {
           await run(() => document.querySelector('[data-action="inspect"]').click());

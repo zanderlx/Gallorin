@@ -120,6 +120,10 @@ const openChangelog = createChangelog({
   getVersion: () => appVersion
 });
 document.addEventListener('click', event => {
+  if (event.target.closest('#game-menu')) {
+    if (window.desktopMenu) window.desktopMenu.openGameMenu();
+    else document.dispatchEvent(new Event('gallorin-audio-settings'));
+  }
   if (event.target.closest('#sidebar-changelog')) void openChangelog();
 });
 bindProfileTabs();
@@ -261,6 +265,7 @@ function renderChrome() {
   const definitionKind =
     route === 'dev/rarities' ? 'rarities' : route === 'dev/traits' ? 'species' : editorRoutes[route.split('/')[1]];
   const definitionPath = section.title === 'Compendium' && definitionKind ? `data/config/${definitionKind}.json` : '';
+  const menuLabel = window.desktopMenu ? 'Game menu and settings' : 'Audio settings';
   setHTML(
     $('#topbar'),
     html`<div class="breadcrumb">
@@ -270,6 +275,7 @@ function renderChrome() {
     </div>
     <div class="header-right">
       <div class="gold-balance" role="group" aria-label="Current gold balance">${raw(icon('coin'))}<strong>${number(state.gold)}</strong><span>GOLD</span></div>
+      <button type="button" class="icon-button" id="game-menu" title="${menuLabel}" aria-label="${menuLabel}" aria-haspopup="dialog">${raw(icon('cog'))}</button>
       <a href="#dev/profile" class="keeper-avatar" title="My Profile" aria-label="Open my profile" ${route === 'dev/profile' ? raw('aria-current="page"') : ''}>${raw(avatarSVG(state.keeper?.avatarSeed ?? 11))}</a>
     </div>`
   );
@@ -1349,12 +1355,15 @@ document.addEventListener('keydown', event => {
     tabs[next]?.click();
     return;
   }
+  if (document.querySelector('dialog[open]')) return;
   if (
     event.key === 'Tab' &&
     document.body.classList.contains('nav-open') &&
     (matchMedia('(max-width: 900px)').matches || document.body.classList.contains('foraging-nav-collapsed'))
   ) {
-    const focusable = [...$('#sidebar').querySelectorAll('a, summary')].filter(el => el.getClientRects().length);
+    const focusable = [...$('#sidebar').querySelectorAll('a, button, summary')].filter(
+      el => el.getClientRects().length
+    );
     const first = focusable[0],
       last = focusable.at(-1);
     if (event.shiftKey && document.activeElement === first) {

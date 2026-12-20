@@ -583,8 +583,6 @@ export function bindSongActions(root, services, { signal, redraw }) {
     },
     { capture: true, signal }
   );
-  document.addEventListener('gallorin-close-song-menu', () => closeMenu(true), { signal });
-  document.addEventListener('gallorin-finish-song-edit', finishEdit, { signal });
   signal.addEventListener(
     'abort',
     () => {

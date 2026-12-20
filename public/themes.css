@@ -53,19 +53,15 @@
   & input[type='checkbox'] {
     accent-color: var(--burgundy);
   }
-  & .brand > span,
   & .card-title h3 button,
   & .field-note h3,
   & .stable-shortcut span,
   & .breadcrumb strong {
     color: var(--text);
   }
-  & .brand small,
   & nav summary,
   & .nav-section-link,
   & .nav-items a,
-  & .sidebar-foot,
-  & .sidebar-foot small,
   & .breadcrumb > span,
   & .save-status {
     color: var(--muted);
@@ -141,8 +137,7 @@
   & .profile-grid,
   & .profile-lower,
   & .profile-art,
-  & .profile-lower > section + section,
-  & .sidebar-foot {
+  & .profile-lower > section + section {
     border-color: var(--border);
   }
   & .badge,

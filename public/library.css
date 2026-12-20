@@ -516,11 +516,6 @@ svg.gender-symbol.gender-female {
 #main .horse-card .favorite.is-favorite .icon {
   fill: #e94d7999;
 }
-.sidebar-foot {
-  justify-content: center;
-  text-align: center;
-  text-transform: uppercase;
-}
 .gold-balance {
   flex-direction: row;
   flex-wrap: nowrap;
@@ -809,11 +804,6 @@ h4,
 select:not(nav select),
 option:not(nav option) {
   text-transform: none;
-}
-.brand-logo {
-  width: 43px;
-  height: 43px;
-  flex-shrink: 0;
 }
 .profile-id-footer {
   padding: 0 24px 20px;
