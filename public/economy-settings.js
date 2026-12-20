@@ -9,8 +9,8 @@ const field = (name, label, value, max = 1000000, step = 1, description = '') =>
   html`<label class="setting-row"><span><strong>${label}</strong>${description ? html`<small>${description}</small>` : ''}</span><input name="${name}" type="number" min="0" max="${max}" step="${step}" value="${value}" required></label>`;
 const child = (name, content) =>
   html`<details class="music-playlist" data-playlist><summary>${name}<span class="music-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="economy-section-body">${content}</div></details>`;
-const section = (name, content) =>
-  html`<details class="music-group" data-music-group><summary><h2>${name}</h2><button type="button" class="button secondary" data-music-toggle-folder>Show All</button><span class="music-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="economy-section-body">${content}</div></details>`;
+const section = (name, content, hasSubsections = true) =>
+  html`<details class="music-group" data-music-group><summary><h2>${name}</h2>${hasSubsections ? html`<button type="button" class="button secondary" data-music-toggle-folder data-child-label="sections">Expand sections</button>` : ''}<span class="music-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="economy-section-body">${content}</div></details>`;
 const actions = () =>
   html`<div role="status" class="form-status"></div><div class="form-actions"><button type="submit" class="button primary">Save Settings</button><button type="reset" class="button secondary">Cancel Changes</button><button type="button" class="text-button" data-action="defaults">Load Defaults</button></div>`;
 export function economyPage(state) {
@@ -19,7 +19,7 @@ export function economyPage(state) {
   const modifierGroup = fields =>
     html`${fields.map(([key, label, description]) => field('saleModifier:' + key, label, modifiers[key], key.endsWith('Bonus') ? 1000000 : 1000, key.endsWith('Bonus') ? 1 : 0.1, description))}`;
   return String(
-    html`<div class="settings-section-heading"><h1>Economy Settings</h1></div><form id="gold-form" class="panel economy-gold">${field('gold', 'Current Gold', state.gold, 1000000000)}<div class="form-actions"><button type="submit" class="button primary">Save Gold</button><button type="reset" class="button secondary">Cancel Changes</button></div></form><div class="economy-toolbar"><button type="button" class="button secondary" data-economy-show-all>Show All</button></div><div class="economy-sections">${section('Horse Sale Settings', html`<form id="economy-form" novalidate>${field('sellingPrice', 'Base Horse Price', state.settings.sellingPrice)}${child('Sale Bonuses', modifierGroup(saleModifierFields.filter(([key]) => key.endsWith('Bonus'))))}${child('Cosmic Multipliers', modifierGroup(saleModifierFields.filter(([key]) => !key.endsWith('Bonus'))))}${actions()}</form>`)}${section('Item Sale Settings', html`<form id="item-sale-form">${inventorySections.filter(([path]) => path !== 'inventory/all').map(([path, label]) => child(label, path === 'inventory/food' ? html`${Object.keys(defaultItemSalePrices).map(key => field(key, key.charAt(0).toUpperCase() + key.slice(1) + ' Food Sale Price', prices[key]))}` : html`<p>No sale settings</p>`))}<div role="status" class="form-status"></div><div class="form-actions"><button type="submit" class="button primary">Save Settings</button><button type="reset" class="button secondary">Cancel Changes</button><button type="button" class="text-button" data-item-sale-defaults>Load Defaults</button></div></form>`)}${section('Sale History', html`<div id="economy-history">${economyHistory(state)}</div>`)}</div>`
+    html`<div class="settings-section-heading"><h1>Economy Settings</h1></div><form id="gold-form" class="panel economy-gold">${field('gold', 'Current Gold', state.gold, 1000000000)}<div class="form-actions"><button type="submit" class="button primary">Save Gold</button><button type="reset" class="button secondary">Cancel Changes</button></div></form><div class="economy-toolbar"><button type="button" class="button secondary" data-economy-show-all>Show All</button></div><div class="economy-sections">${section('Horse Sale Settings', html`<form id="economy-form" novalidate>${field('sellingPrice', 'Base Horse Price', state.settings.sellingPrice)}${child('Sale Bonuses', modifierGroup(saleModifierFields.filter(([key]) => key.endsWith('Bonus'))))}${child('Cosmic Multipliers', modifierGroup(saleModifierFields.filter(([key]) => !key.endsWith('Bonus'))))}${actions()}</form>`)}${section('Item Sale Settings', html`<form id="item-sale-form">${inventorySections.filter(([path]) => path !== 'inventory/all').map(([path, label]) => child(label, path === 'inventory/food' ? html`${Object.keys(defaultItemSalePrices).map(key => field(key, key.charAt(0).toUpperCase() + key.slice(1) + ' Food Sale Price', prices[key]))}` : html`<p>No sale settings</p>`))}<div role="status" class="form-status"></div><div class="form-actions"><button type="submit" class="button primary">Save Settings</button><button type="reset" class="button secondary">Cancel Changes</button><button type="button" class="text-button" data-item-sale-defaults>Load Defaults</button></div></form>`)}${section('Sale History', html`<div id="economy-history">${economyHistory(state)}</div>`, false)}</div>`
   );
 }
 export function economyHistory(state, page = 1) {
@@ -31,18 +31,6 @@ export function economyHistory(state, page = 1) {
 export function bindEconomy(root, state, { action, render, notify }) {
   const controller = new AbortController();
   const { signal } = controller;
-  root.addEventListener(
-    'click',
-    event => {
-      const button = event.target.closest('[data-music-toggle-folder]');
-      const folder = button?.closest('[data-music-group]');
-      if (!folder || folder.querySelector('[data-playlist]')) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      folder.open = !folder.open;
-    },
-    { capture: true, signal }
-  );
   bindMusicDisclosures(root, signal);
   root.addEventListener(
     'invalid',

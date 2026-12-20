@@ -88,6 +88,8 @@ test('economy starts collapsed, separates gold and paginates food and horse hist
   assert.ok(page.indexOf('Item Sale Settings') < page.indexOf('Sale History'));
   assert.doesNotMatch(page, /<details[^>]* open/);
   assert.match(page, /data-economy-show-all/);
+  assert.equal((page.match(/data-child-label="sections">Expand sections/g) || []).length, 2);
+  assert.doesNotMatch(page.slice(page.indexOf('Sale History')), /data-music-toggle-folder/);
   const history = String(economyHistory(state, 3));
   assert.equal((history.match(/<tr>/g) || []).length, 4);
   assert.match(history, /Page 3 of 3/);

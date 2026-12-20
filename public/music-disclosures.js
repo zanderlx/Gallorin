@@ -20,7 +20,7 @@ export function bindMusicDisclosures(root, signal, { nativeSummaries = false, vi
       const button = folder.querySelector('[data-music-toggle-folder]'),
         allChildren = expanded(folder) && [...folder.querySelectorAll(children)].every(expanded);
       if (button) {
-        const label = allChildren ? 'Collapse playlists' : 'Expand playlists';
+        const label = `${allChildren ? 'Collapse' : 'Expand'} ${button.dataset.childLabel || 'playlists'}`;
         const name = button.hasAttribute('aria-label') ? folder.querySelector('summary h2')?.textContent.trim() : '';
         labelToggle(button, name ? `${label} in ${name}` : label, allChildren);
       }
