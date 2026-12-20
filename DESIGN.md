@@ -43,7 +43,8 @@ Reserve larger headings for the Wilds hero. It uses 49px by default, 57px from 1
 
 ## Layout and depth
 
-- Use `--panel-padding` (25px), `--card-gap` (20px) and `--action-gap` (9px). Use the desktop shell dimensions below. Center Stables, Inventory and management pages in the available workspace. Center Wilds, Town and activities in the window.
+- Use `--panel-padding` (25px), `--card-gap` (20px) and `--action-gap` (9px). Use the desktop shell dimensions below. Center Wilds, My Horses, Palettes, Town and activities on the window and music player. Center the other management and inventory pages in the available workspace.
+- **Context panels** — Place the panel toggle between Settings and Profile or beside the palette dialog close button. Keep the main content centered independently. Dock in unused space or open a drawer on narrow pages. Start page panels hidden and palette editor previews visible. Align previews with the editor top or keep the illustration below the header when space is limited.
 
 | Window width | Sidebar | Top bar | Side insets |
 | --- | --- | --- | --- |
@@ -66,7 +67,7 @@ Reserve larger headings for the Wilds hero. It uses 49px by default, 57px from 1
 
 ## Desktop variants
 
-- **Startup** — The [splash](desktop/splash.css) and [main menu](desktop/menu.css) keep their own dusk landscape, dark greens and brass lettering. Reuse the bundled fonts, shared dialogs and focus styles. Keep the version and Changelog accessible on both menu and sidebar.
+- **Startup** — The [splash](desktop/splash.css) and [main menu](desktop/menu.css) keep their own dusk landscape, dark greens and brass lettering. Reuse the bundled fonts, shared dialogs and focus styles. Keep the version and Changelog in the main menu and beside Home at the top of the sidebar. The cog beside the profile opens the desktop game menu. Escape dismisses open controls.
 - **Compact actions** — Use `.button.compact-action` for secondary toolbar and viewer controls, with a 35px minimum height, 6px 10px padding, 6px gap and 13px label. Keep primary decisions full size.
 - **Themes** — Mark the active theme card with `aria-pressed`, a check and an accent edge. Preview the same colors that will be applied.
 - **Dialogs** — Share [dialog.css](public/dialog.css) between menu and game. Use `.button.danger` for final Delete, Release and Discard actions. Keep Sell horse burgundy. The horse profile reserves room for side tabs and scrolls within 88dvh. The artwork viewer can use 94dvh. Keep its controls legible over the illustration.

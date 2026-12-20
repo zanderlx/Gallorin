@@ -1,3 +1,4 @@
+import { closestHorseColor } from '../public/horse-colors.js';
 import { horseCardRank } from '../public/horse-rank.js';
 import { mutationHairColor, conflictsWithHairMutation } from '../public/horse-hair-colors.js';
 // @ts-check
@@ -274,7 +275,7 @@ export function regenerateHorse(original, rules, catalog, state, { rng = randomF
     if (!active(field.key)) continue;
     const color = rule(field.key).value;
     if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Enter a valid hex color.');
-    horse.palette.colors[field.label] = color.toUpperCase();
+    horse.palette.colors[field.label] = closestHorseColor(color);
     // Match Cosmic synchronization's saved-variation contract so explicit colors remain stable.
     horse.palette.colorVariation ??= {
       baseColors: structuredClone(cosmicPalette(horse, catalog)?.colors || original.palette.colors)
@@ -300,7 +301,7 @@ export function regenerateHorse(original, rules, catalog, state, { rng = randomF
     else {
       const color = rule(key).value;
       if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Enter a valid hex color.');
-      horse[key] = color.toUpperCase();
+      horse[key] = closestHorseColor(color);
     }
   }
   if (active('personality')) {

@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('gallorinMusic', {
   command: value => ipcRenderer.invoke('music-command', value)
 });
 contextBridge.exposeInMainWorld('desktopMenu', {
+  openGameMenu,
   exit: () => ipcRenderer.send('menu-exit'),
   version: () => ipcRenderer.invoke('desktop-version'),
   openLocalSave: () => ipcRenderer.invoke('open-local-save'),
@@ -13,35 +14,9 @@ contextBridge.exposeInMainWorld('desktopMenu', {
   musicSettings: () => ipcRenderer.invoke('music-settings'),
   setCrossfade: value => ipcRenderer.invoke('music-fade', value)
 });
-ipcRenderer.on('desktop-pause', () => {
-  const songDialog = document.querySelector('.music-song-dialog[open],.music-delete-dialog[open]');
-  if (songDialog) {
-    songDialog.close();
-    return;
-  }
-  if (document.querySelector('.music-options-menu')) {
-    document.dispatchEvent(new Event('gallorin-close-song-menu'));
-    return;
-  }
-  if (document.querySelector('.music-editing')) {
-    document.dispatchEvent(new Event('gallorin-finish-song-edit'));
-    return;
-  }
-  const changelog = document.querySelector('#changelog-dialog');
-  if (changelog?.open) {
-    changelog.close();
-    return;
-  }
-  const audioDialog = document.querySelector('#desktop-audio');
-  if (audioDialog?.open) {
-    audioDialog.close();
-    return;
-  }
+function openGameMenu() {
+  if (location.protocol === 'file:' || document.querySelector('dialog[open]')) return;
   let modal = document.querySelector('#desktop-pause');
-  if (modal?.open) {
-    modal.close();
-    return;
-  }
   if (!modal) {
     modal = document.createElement('dialog');
     modal.id = 'desktop-pause';
@@ -58,7 +33,7 @@ ipcRenderer.on('desktop-pause', () => {
     });
     const style = document.createElement('style');
     style.textContent =
-      '#desktop-pause::backdrop{background:#100e0bbb;backdrop-filter:blur(5px)}#desktop-pause h2{text-align:center;color:var(--gold,#d2b477);font:30px var(--font-main);margin:0 0 26px}#desktop-pause .pause-actions{display:grid;gap:12px}#desktop-pause button{padding:12px 20px;border:1px solid #675744;border-radius:5px;background:#211d1a;color:#eee5d6;font:16px var(--font-ui);cursor:pointer;transition:filter .18s ease}#desktop-pause button:hover:not(:disabled){filter:brightness(.85)}#desktop-pause button:focus,#desktop-pause:focus{outline:none}';
+      '#desktop-pause::backdrop{background:#100e0bbb;backdrop-filter:blur(5px)}#desktop-pause h2{text-align:center;color:var(--gold,#d2b477);font:30px var(--font-main);margin:0 0 26px}#desktop-pause .pause-actions{display:grid;gap:12px}#desktop-pause button{padding:12px 20px;border:1px solid #675744;border-radius:5px;background:#211d1a;color:#eee5d6;font:16px var(--font-ui);cursor:pointer;transition:filter .18s ease}#desktop-pause button:hover:not(:disabled){filter:brightness(.85)}#desktop-pause button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}#desktop-pause:focus{outline:none}';
     modal.append(style);
     const branding = document.createElement('div');
     branding.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:26px';
@@ -133,7 +108,7 @@ ipcRenderer.on('desktop-pause', () => {
   modal.showModal();
   // Keep opening the menu from automatically highlighting its first action.
   modal.focus({ preventScroll: true });
-});
+}
 
 function showAudioSettings() {
   document.dispatchEvent(new Event('gallorin-audio-settings'));
@@ -155,10 +130,10 @@ window.addEventListener('DOMContentLoaded', async () => {
       }).finished;
       cover.remove();
     };
-    if (document.querySelector('.brand')) void reveal();
+    if (document.querySelector('#game-menu')) void reveal();
     else {
       const observer = new MutationObserver(() => {
-        if (document.querySelector('.brand')) {
+        if (document.querySelector('#game-menu')) {
           observer.disconnect();
           clearTimeout(fallback);
           void reveal();

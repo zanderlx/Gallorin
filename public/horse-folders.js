@@ -4,9 +4,10 @@ import { bindHorseFolderDragging } from './horse-folder-drag.js';
 import { bindMusicDisclosures } from './music-disclosures.js';
 
 const bindings = new WeakMap();
-export function customHorseFolders(state, horses, catalog) {
+export function customHorseFolders(state, horses, catalog, { open = ['favorites'], filtering, custom }) {
   const folders = state.horseFolders || [];
   const matching = new Map(horses.map(horse => [horse.id, horse]));
+
   const groups = [
     { id: 'favorites', name: 'Favorites' },
     ...folders.map(folder => ({ ...folder, editable: true })),
@@ -17,18 +18,26 @@ export function customHorseFolders(state, horses, catalog) {
       .filter(id => matching.has(id))
       .map(id => matching.get(id))
   }));
+  if (!custom) {
+    const position = new Map(horses.map((horse, index) => [horse.id, index]));
+    for (const group of groups) group.horses.sort((a, b) => position.get(a.id) - position.get(b.id));
+  }
   return String(
-    html`<div class="horse-folders"><div class="horse-folder-toolbar"><button type="button" class="button secondary" data-music-toggle-all>Show All</button><button type="button" class="button primary" data-horse-folder-new>${raw(icon('plus'))} New Folder</button></div><p class="horse-folder-hint">Drag onto or between horses to shift their order. Drop into another folder to move.</p><p class="horse-folder-drop-status" role="status"></p><div class="music-playlist-groups">${groups.map(group => html`<details class="music-group" data-music-group="${group.id}"${raw(group.id === 'favorites' ? ' open' : '')}><summary><h2>${raw(icon(group.id === 'favorites' ? 'heart' : 'stable'))}${group.name}</h2>${group.editable ? html`<span class="horse-folder-actions"><button type="button" class="icon-button" data-horse-folder-edit="${group.id}" title="Rename folder" aria-label="Rename ${group.name}">${raw(icon('edit'))}</button><button type="button" class="icon-button" data-horse-folder-delete="${group.id}" title="Delete folder" aria-label="Delete ${group.name}">${raw(icon('trash'))}</button></span>` : ''}<span class="music-group-count">${group.horses.length} horse${group.horses.length === 1 ? '' : 's'}</span><span class="music-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="horse-folder-body"><div class="horse-grid">${group.horses.length ? group.horses.map(h => html`<div class="horse-folder-card" draggable="true" data-folder-horse="${h.id}">${raw(card(h, state, 'stable', catalog))}</div>`) : html`<p class="grid-empty" role="status">No horses in this folder</p>`}</div></div></details>`)}</div></div>`
+    html`<div class="horse-folders"${raw(filtering ? ' data-filtered' : '')}${raw(custom ? ' data-custom-order' : '')}>${filtering ? html`<p class="stable-results" role="status">${horses.length ? `${horses.length} matching ${horses.length === 1 ? 'horse' : 'horses'}` : 'No horses match. Try another search or clear the filters.'}</p>` : ''}<p class="horse-folder-drop-status" role="status"></p><div class="music-playlist-groups">${groups.map(group => html`<details class="music-group" data-music-group="${group.id}"${raw((filtering ? group.horses.length : open.includes(group.id)) ? ' open' : '')}><summary><h2>${raw(icon(group.id === 'favorites' ? 'heart' : 'stable'))}${group.name}</h2>${group.editable ? html`<span class="horse-folder-actions"><button type="button" class="icon-button" data-horse-folder-edit="${group.id}" title="Rename folder" aria-label="Rename ${group.name}">${raw(icon('edit'))}</button><button type="button" class="icon-button" data-horse-folder-delete="${group.id}" title="Delete folder" aria-label="Delete ${group.name}">${raw(icon('trash'))}</button></span>` : ''}<span class="music-group-count">${group.horses.length} horse${group.horses.length === 1 ? '' : 's'}</span><span class="music-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="horse-folder-body"><div class="horse-grid">${group.horses.length ? group.horses.map(h => html`<div class="horse-folder-card" draggable="${custom}" data-folder-horse="${h.id}">${raw(card(h, state, 'stable', catalog))}</div>`) : html`<p class="grid-empty" role="status">${filtering ? 'No matches in this folder' : 'No horses in this folder'}</p>`}</div></div></details>`)}</div></div>`
   );
 }
 
-export function bindHorseFolders(root, services) {
+export function bindHorseFolders(grid, services) {
+  const root = grid.closest('.stable-collection');
+  const grouped = Boolean(grid.querySelector('.horse-folders'));
+  for (const button of root.querySelectorAll('[data-music-toggle-all],[data-horse-folder-new]'))
+    button.hidden = !grouped;
   bindings.get(root)?.abort();
   const controller = new AbortController();
   bindings.set(root, controller);
-  if (!root.querySelector('.horse-folders')) return;
+  if (!grouped) return;
   bindMusicDisclosures(root, controller.signal);
-  bindHorseFolderDragging(root, services, controller.signal);
+  if (root.querySelector('#horse-sort').value === 'custom') bindHorseFolderDragging(grid, services, controller.signal);
   const edit = folder => {
     const dialog = document.createElement('dialog');
     dialog.className = 'horse-folder-dialog';

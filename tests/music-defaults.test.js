@@ -27,6 +27,16 @@ test('new libraries receive the promoted local playlist and audio defaults', asy
   assert.deepEqual(names('town/cave'), ['Town']);
   assert.deepEqual(names('main-menu'), ['Glades of Gallorin']);
   assert.equal(library.assignments['effect/cosmic-spawn'].length, 1);
+  assert.deepEqual(names('activities/foraging'), ['Foraging 1']);
+  const sound = event => library.tracks.find(track => track.id === library.assignments['effect/foraging-' + event][0]);
+  for (let n = 1; n <= 12; n++) {
+    const combo = sound('combo-' + n);
+    assert.equal(combo.kind, 'effect');
+    assert.equal(combo.filename, `foraging-combo-${n}.mp3`);
+    assert.ok(combo.durationSeconds > 0);
+  }
+  assert.equal(sound('complete').filename, 'universfield-level-passed-142971.mp3');
+  assert.equal(sound('barrel').filename, 'foraging-barrel.mp3');
 });
 test('updated repo defaults never replace existing playlist choices or crossfade', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'gallorin-preserved-defaults-'));

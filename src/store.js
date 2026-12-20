@@ -1,4 +1,5 @@
-import { splitHarvest, HARVESTS } from '../public/harvest-rewards.js';
+import { migrateHorseColors } from '../public/horse-colors.js';
+import { forageRewards, HARVESTS } from '../public/harvest-rewards.js';
 import { copyHorseOverrideField, horseOverrideValue } from '../public/horse-override-markers.js';
 import { horseTraitLimits } from '../public/horse-update-fields.js';
 // @ts-check
@@ -36,7 +37,7 @@ import { locationsFor, validateZone } from '../public/zones.js';
 import { catalogFor, validateDefinition, definitionKinds, normalizeSiteTheme } from '../public/definitions.js';
 import { validateKeeper } from '../public/keeper.js';
 import { moveHorseInFolders } from './horse-folders.js';
-import { foodSalePrice, itemSalePrices } from '../public/item-sales.js';
+import { inventorySalePrice, itemSalePrices } from '../public/item-sales.js';
 
 const snapshotIntervalMs = 60 * 60 * 1000;
 const backupsPerKind = 20;
@@ -49,6 +50,7 @@ const upgradeBackupPrefixes = [
   'pre-cosmic-zone-cleanup-',
   'pre-horse-version-',
   'pre-horse-skills-',
+  'pre-horse-colors-',
   'pre-cosmic-palettes-',
   'pre-horse-updates-',
   'pre-owner-identity-',
@@ -69,7 +71,7 @@ function upgradeHorse(horse) {
     horse.skills = skills;
     details = true;
   }
-  return { version, details, unusedTraits };
+  return { version, details, unusedTraits, colors: migrateHorseColors(horse) };
 }
 
 export class GameStore {
@@ -119,6 +121,17 @@ export class GameStore {
       };
       await this.persist(this.state, false);
     }
+    // Older saves copied the bundled prices even when the player never edited them.
+    const prices = this.state.settings.itemSalePrices;
+    if (
+      existingSave &&
+      !this.state.settings.customItemSalePrices &&
+      prices?.common === 1 &&
+      prices.rare === 5 &&
+      prices.epic === 15 &&
+      Object.keys(prices).length === 3
+    )
+      delete this.state.settings.itemSalePrices;
     this.state.settings = withLocalDefaults(this.defaults, this.state.settings);
     delete this.state.settings.websiteThemeMode;
     if (this.state.library?.siteThemes)
@@ -295,7 +308,10 @@ export class GameStore {
   async upgradeHorses() {
     const next = this.snapshot();
     const results = horseRecords(next).map(upgradeHorse);
+    const colorsChanged = results.some(result => result.colors);
+    if (colorsChanged) next.horseColorNoticePending = true;
     const prefixes = [
+      colorsChanged && 'pre-horse-colors-',
       results.some(result => result.version) && 'pre-horse-version-',
       results.some(result => result.unusedTraits) && 'pre-unused-traits-',
       results.some(result => result.details) && 'pre-horse-skills-'
@@ -469,6 +485,14 @@ export class GameStore {
       await this.readConfiguration();
       const next = this.snapshot();
       const catalog = this.getCatalog(next);
+      if (type === 'acknowledge-horse-colors') {
+        if (!next.horseColorNoticePending) return this.state;
+        delete next.horseColorNoticePending;
+        // Keep the pre-migration undo file intact when only dismissing the notice.
+        await this.persist(next, false);
+        this.state = next;
+        return next;
+      }
       if (type === 'complete-forage') {
         if (
           typeof payload.roundId !== 'string' ||
@@ -483,7 +507,7 @@ export class GameStore {
         )
           throw new Error('Choose valid forage totals.');
         if (next.foragingReceipts?.some(receipt => receipt.id === payload.roundId)) return this.state;
-        const rewards = Object.entries(payload.counts).flatMap(([food, count]) => splitHarvest(food, count));
+        const rewards = Object.entries(payload.counts).flatMap(([food, count]) => forageRewards(food, count));
         next.inventory ??= [];
         for (const reward of rewards) {
           const item = next.inventory.find(item => item.id === reward.id && item.type === 'food');
@@ -530,7 +554,7 @@ export class GameStore {
         )
           throw new Error('Choose a valid food chain of 3 to 256 items.');
         next.inventory ??= [];
-        for (const reward of splitHarvest(payload.food, payload.count)) {
+        for (const reward of forageRewards(payload.food, payload.count)) {
           const item = next.inventory.find(item => item.id === reward.id && item.type === 'food');
           if (item) {
             if (!Number.isSafeInteger(item.count + reward.count)) throw new Error('Food inventory is full.');
@@ -541,29 +565,37 @@ export class GameStore {
         }
       } else if (type === 'item-sale-settings') {
         next.settings.itemSalePrices = itemSalePrices({ itemSalePrices: payload.prices });
-      } else if (type === 'sell-food') {
-        const index = next.inventory.findIndex(item => item.id === payload.id && item.type === 'food');
+        next.settings.customItemSalePrices = true;
+      } else if (['sell-food', 'sell-item', 'delete-item'].includes(type)) {
+        const itemType = type === 'sell-food' ? 'food' : payload.itemType;
+        const index = (next.inventory || []).findIndex(item => item.id === payload.id && item.type === itemType);
         const item = next.inventory[index];
         if (!item || !Number.isSafeInteger(payload.count) || payload.count < 1 || payload.count > item.count)
           throw new Error('Choose a quantity available in your inventory.');
-        const unitPrice = foodSalePrice(item, next.settings);
+        const selling = type !== 'delete-item';
+        const unitPrice = selling ? inventorySalePrice(item, next.settings) : 0;
+        if (selling && payload.unitPrice !== undefined && payload.unitPrice !== unitPrice)
+          throw new Error('The sale price changed. Reopen the sale to see the current price.');
         const amount = unitPrice * payload.count;
         if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(next.gold + amount))
           throw new Error('This sale would exceed the supported gold balance.');
         item.count -= payload.count;
         if (!item.count) next.inventory.splice(index, 1);
-        next.gold += amount;
-        next.transactions.push({
-          id: randomUUID(),
-          type: 'Food sold',
-          itemId: item.id,
-          itemName: item.name,
-          rarity: item.rarity || 'common',
-          count: payload.count,
-          unitPrice,
-          amount,
-          at: new Date().toISOString()
-        });
+        if (selling) {
+          next.gold += amount;
+          next.transactions.push({
+            id: randomUUID(),
+            type: item.type === 'food' ? 'Food sold' : 'Item sold',
+            itemType: item.type,
+            itemId: item.id,
+            itemName: item.name,
+            rarity: item.rarity || 'common',
+            count: payload.count,
+            unitPrice,
+            amount,
+            at: new Date().toISOString()
+          });
+        }
       } else if (type === 'horse-updates-enabled') {
         if (typeof payload.enabled !== 'boolean') throw new Error('Choose whether horse updates are enabled.');
         next.settings.horseUpdatesEnabled = payload.enabled;

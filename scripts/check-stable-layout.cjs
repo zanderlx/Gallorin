@@ -1,0 +1,140 @@
+const { writeFile } = require('node:fs/promises');
+const { join } = require('node:path');
+
+module.exports = async function checkLayout({ win, run, wait, directory, origin }) {
+  const capture = async name => {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    await writeFile(join(directory, name + '.png'), (await win.webContents.capturePage()).toPNG());
+  };
+  await run(() => {
+    const search = document.querySelector('#horse-search');
+    const query = value => {
+      search.value = value;
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    query('Willow');
+    if (!document.querySelector('[data-music-group=unfiled][open] .horse-card'))
+      throw Error('Search did not reveal Willow');
+    query('missing horse');
+    if (!document.querySelector('.stable-results').textContent.includes('No horses match'))
+      throw Error('Missing empty result');
+    query('');
+    if (
+      document.querySelector('[data-music-group=unfiled]').open ||
+      !document.querySelector('[data-music-group=favorites]').open
+    )
+      throw Error('Search changed saved folders');
+    const slider = document.querySelector('#horse-grid-size');
+    slider.value = '4';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('[data-music-toggle-all]').click();
+  });
+  await wait(async () => {
+    const { stableLayout } = await (await fetch('/api/state')).json();
+    return stableLayout.columns === 4 && stableLayout.open.length === 2;
+  });
+  await win.loadURL(origin + '/?reload=layout#stable/all');
+  await wait(
+    () =>
+      document.querySelector('#horse-grid-size')?.value === '4' &&
+      document.querySelectorAll('[data-music-group][open]').length === 2
+  );
+  win.webContents.debugger.attach();
+  await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
+  for (const theme of ['default', 'pastel-rose']) {
+    if (theme !== 'default') {
+      await run(() => (location.hash = 'dev/appearance'));
+      await wait(() => !!document.querySelector('.theme-grid'));
+      await run(() => document.querySelector('[data-action="apply-theme"][data-id="pastel-rose"]').click());
+      await wait(() => document.documentElement.dataset.theme === 'pastel-rose');
+      await run(() => (location.hash = 'stable/all'));
+      await wait(() => !!document.querySelector('#horse-sort'));
+    }
+    await run(() => {
+      const sort = document.querySelector('#horse-sort');
+      if (sort.value === 'custom') {
+        const grouped = document.querySelector('#horse-filters [name=grouped]');
+        grouped.click();
+        if (sort.value !== 'name' || !sort.querySelector('[value=custom]').disabled)
+          throw Error('Flat mode needs an automatic sort');
+        grouped.click();
+        if (sort.value !== 'custom') throw Error('Switching views discarded custom order');
+      }
+      sort.value = 'name';
+      sort.dispatchEvent(new Event('change', { bubbles: true }));
+      if (
+        document.querySelectorAll('[data-music-group]').length !== 2 ||
+        document.querySelector('[data-folder-horse][draggable=true]')
+      )
+        throw Error('Sorting lost folders or allowed reordering');
+      document.querySelector('.stable-filter-button').click();
+      const form = document.querySelector('#horse-filters form');
+      for (const name of ['gender', 'species', 'rarity']) {
+        const field = form.elements[name];
+        field.selectedIndex = 1;
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (document.querySelector('.stable-filter-button span').textContent !== '3')
+        throw Error('Wrong active filter count');
+      form.querySelector('[data-clear-filters]').click();
+      form.elements.favorite.click();
+      if (
+        document.querySelectorAll('.horse-card').length !== 1 ||
+        !document.querySelector('.horse-card-open').textContent.includes('Ash')
+      )
+        throw Error('Favorites failed');
+      form.elements.grouped.click();
+      if (document.querySelector('.horse-folders') || !document.querySelector('[data-horse-folder-new]').hidden)
+        throw Error('Flat grid failed');
+      form.elements.grouped.click();
+      form.querySelector('[data-clear-filters]').click();
+      if (document.querySelectorAll('.horse-card').length !== 3 || !document.querySelector('.horse-folders'))
+        throw Error('Reset failed');
+      form.querySelector('.primary').click();
+    });
+    for (const [width, height] of [
+      [1440, 960],
+      [1421, 768],
+      [1420, 768],
+      [1200, 768],
+      [1024, 768],
+      [901, 768],
+      [900, 640],
+      [800, 640]
+    ]) {
+      win.setContentSize(width, height);
+      await new Promise(resolve => setTimeout(resolve, 150));
+      await run(() => {
+        const button = document.querySelector('.stable-filter-button');
+        button.focus();
+        const search = document.querySelector('#horse-search').getBoundingClientRect();
+        const rect = button.getBoundingClientRect();
+        if (
+          document.documentElement.scrollWidth > innerWidth ||
+          rect.right > innerWidth ||
+          Math.abs(rect.top - search.top) > 4 ||
+          search.width < 220 ||
+          document.activeElement !== button
+        )
+          throw Error('Toolbar layout or focus failed at ' + innerWidth);
+      });
+      if ([1440, 1024, 800].includes(width)) await capture(theme + '-' + width);
+      if (width === 800) {
+        await run(() => document.querySelector('.stable-filter-button').click());
+        await capture(theme + '-filters');
+        await run(() => {
+          const dialog = document.querySelector('#horse-filters');
+          if (
+            !dialog.open ||
+            dialog.scrollWidth > dialog.clientWidth ||
+            dialog.querySelector('.primary').getBoundingClientRect().bottom > innerHeight
+          )
+            throw Error('Filters clipped');
+          dialog.close();
+        });
+      }
+    }
+    win.setContentSize(1440, 960);
+  }
+  win.webContents.debugger.detach();
+};

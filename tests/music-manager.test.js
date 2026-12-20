@@ -12,7 +12,8 @@ test('music manager groups playlist tables by navigation and uses requested labe
   assert.match(html, /class="button primary music-audio-settings"/);
   assert.ok(html.includes('Gallorin Studios'));
   assert.ok(!html.includes('(default)'));
-  assert.ok(!html.includes('data-playlist-add'));
+  assert.equal((html.match(/data-playlist-add=/g) || []).length, (html.match(/data-playlist=/g) || []).length);
+  assert.match(html, /data-playlist-add="stable\/all"/);
   assert.ok(!html.includes('data-playlist-move'));
   assert.ok(html.includes('data-playlist-remove="stable/all"'));
   assert.ok(html.includes('<table'));
@@ -33,7 +34,7 @@ test('playlist cards collapse, show duration and counts, and can remove inherite
   assert.ok(html.includes('data-audio-settings'));
 });
 
-test('row controls share the numbered column and song counts sit next to chevrons', () => {
+test('row controls share the numbered column and songs can be added from the playlist header', () => {
   const html = musicManagerPage(
     {
       tracks: [{ id: 'test', name: 'Sample', durationSeconds: 90 }],
@@ -47,7 +48,10 @@ test('row controls share the numbered column and song counts sit next to chevron
   assert.ok(html.includes('music-row-trash'));
   assert.ok(html.includes('data-playlist-context="stable/all"'));
   assert.ok(html.includes('1:30'));
-  assert.match(html, /<h3>My Horses<\/h3><span class="music-playlist-count">1 song<\/span><span class="music-chevron"/);
+  assert.match(
+    html,
+    /<h3>My Horses<\/h3><span class="music-playlist-count">1 song<\/span>\s*<button[^>]*data-playlist-add="stable\/all"[^>]*aria-label="Add songs to My Horses"/
+  );
 });
 
 test('empty playlists show no implicit default rows or reset controls and import lives under All Songs', () => {
@@ -67,15 +71,17 @@ test('empty playlists show no implicit default rows or reset controls and import
 test('music page exposes global folder and per-folder playlist bulk controls', () => {
   const html = musicManagerPage({ tracks: [], assignments: {}, fadeSeconds: 2 }, []);
   assert.equal((html.match(/data-music-toggle-all/g) || []).length, 1);
-  assert.equal((html.match(/data-music-toggle-folder/g) || []).length, 6);
-  assert.match(html, /data-music-toggle-all>Expand groups</);
-  assert.match(html, /data-music-toggle-folder>Expand playlists</);
+  assert.equal((html.match(/data-music-toggle-folder/g) || []).length, 7);
+  assert.match(html, /data-music-group="activities"/);
+  assert.match(html, /data-playlist="activities\/foraging"/);
+  assert.match(html, /data-music-toggle-all aria-label="Expand groups"/);
+  assert.match(html, /data-music-toggle-folder aria-label="Expand playlists in General"/);
   assert.ok(html.indexOf('data-music-toggle-all') < html.indexOf('data-music-group'));
 });
 
-test('Background Music starts with closed playlists', () => {
+test('Music & Sound Effects starts with closed playlists', () => {
   const html = musicManagerPage({ tracks: [], assignments: {}, fadeSeconds: 2 }, []);
-  assert.ok(html.includes('<h1>Background Music</h1>'));
+  assert.ok(html.includes('<h1>Music &amp; Sound Effects</h1>'));
   assert.ok(!/<details class="music-playlist"[^>]*\sopen(?:>|\s)/.test(html));
 });
 
@@ -88,4 +94,18 @@ test('settings music folders and playlists are hidden from music management', ()
     assert.ok(!html.includes('data-music-group="' + id + '"'));
     assert.ok(!html.includes('data-playlist="' + id + '"'));
   }
+});
+
+test('combo sounds keep separate assignments and share one volume control', () => {
+  const page = musicManagerPage(
+    {
+      tracks: [{ id: 'cue', kind: 'effect', name: 'Cue' }],
+      assignments: { 'effect/foraging-combo-1': ['cue'], 'effect/foraging-combo-2': ['cue'] },
+      eventVolumes: { 'effect/foraging-combo-1': 0 }
+    },
+    []
+  );
+  assert.equal((page.match(/data-volume-event="effect\/foraging-combo/g) || []).length, 1);
+  assert.equal((page.match(/data-sound-effect data-sound-event="effect\/foraging-combo-/g) || []).length, 12);
+  assert.match(page, /Mixed/);
 });

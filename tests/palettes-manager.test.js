@@ -1,3 +1,4 @@
+import { spectrum, horseColorName, closestHorseColor } from '../public/horse-colors.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -26,9 +27,9 @@ const entries = [
   },
   { id: 'c', name: 'Apricot', group: 'Natural', global: true, natural: true, description: '' }
 ];
-test('palette search combines text, hex, type, skins, scope and sort direction', () => {
+test('palette search combines text, color names, type, skins, scope and sort direction', () => {
   assert.deepEqual(
-    filterPalettes(entries, 'gold abc123', 'Natural', 'name', 'asc', 'global').map(p => p.id),
+    filterPalettes(entries, 'gold springyellow', 'Natural', 'name', 'asc', 'global').map(p => p.id),
     ['a']
   );
   assert.deepEqual(
@@ -98,14 +99,31 @@ test('palette page matches manager controls and retains every palette editing fi
   assert.doesNotMatch(form, /data-action="duplicate-definition"/);
   assert.match(form, /data-action="delete-definition"/);
 });
-test('each palette segment has an instant tooltip with its region and uppercase hex', () => {
+test('each palette segment has an instant tooltip with its region and preset name', () => {
   const colors = Object.fromEntries(regions.map(region => [region, '#ffffff']));
   const html = paletteCards([{ ...entries[0], colors }]);
-  for (const region of regions) assert.ok(html.includes(`data-tooltip="${region} - #FFFFFF"`));
+  for (const region of regions) assert.ok(html.includes(`data-tooltip="${region} - Ghost"`));
   assert.equal((html.match(/data-tooltip=/g) || []).length, 9);
   assert.doesNotMatch(html, /<span title=/);
 });
 
+test('all 447 presets round-trip, and palette forms expose only swatches and read-only color names', async () => {
+  assert.equal(spectrum.length, 447);
+  assert.equal(new Set(spectrum.map(c => c.name)).size, 447);
+  for (const { name, hex } of spectrum) {
+    assert.equal(closestHorseColor(hex.toLowerCase()), hex);
+    assert.equal(horseColorName(hex), name);
+  }
+  const catalog = normalizeCatalog(
+    JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url), 'utf8'))
+  );
+  for (const draft of [undefined, catalog.palettes.find(p => p.complete)]) {
+    const form = libraryEditorPage('palettes', catalog, { settings: {}, customLocations: [] }, draft);
+    assert.equal((form.match(/data-horse-swatch=/g) || []).length, 9);
+    assert.equal((form.match(/<output class="horse-color-name">/g) || []).length, 9);
+    assert.doesNotMatch(form, /data-color-hex|type="color"/);
+  }
+});
 test('palette notes stay editable but are hidden on preview cards', async () => {
   const html = paletteCards([{ ...entries[0], description: 'Private keeper notes' }]);
   assert.doesNotMatch(html, /Private keeper notes|mutation-card-description/);

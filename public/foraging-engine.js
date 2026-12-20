@@ -83,8 +83,8 @@ export function cascade(board, removed = [], rng = Math.random, size = SIZE, foo
   }
   return { board: next, moves };
 }
-export const rewardTime = (remaining, count, secondsPerItem = 0.25, totalSeconds = ROUND_SECONDS) =>
-  Math.min(totalSeconds, remaining + count * secondsPerItem);
+export const rewardTime = (remaining, secondsPerMatch = 0.25, totalSeconds = ROUND_SECONDS) =>
+  Math.min(totalSeconds, remaining + secondsPerMatch);
 export function timerColor(seconds, totalSeconds = ROUND_SECONDS) {
   const fraction = Math.max(0, Math.min(1, seconds / totalSeconds));
   const low = fraction <= 0.5 ? [170, 32, 48] : [241, 183, 48];
@@ -104,6 +104,7 @@ export function chooseFoods(count = 4, rng = Math.random) {
 export function activitySettings(settings = {}) {
   return {
     gridSize: settings.gridSize ?? 10,
+    // Retain the saved field name for existing activity settings.
     secondsPerItem: Math.round((settings.secondsPerItem ?? 0.25) * 4) / 4,
     totalSeconds: settings.totalSeconds ?? ROUND_SECONDS,
     noTimer: settings.noTimer ?? false,

@@ -223,9 +223,9 @@ test('navigation groups preserve requested orders and profile content safely ren
   assert.doesNotMatch(inventoryHTML, /data-group="Inventory"/);
   assert.match(inventoryHTML, /class="nav-section-link" href="#inventory\/all" aria-current="location"/);
   assert.equal([...inventoryHTML.matchAll(/href="#inventory\//g)].length, 1);
-  for (const [route, label] of inventory.items) {
+  for (const [route] of inventory.items) {
     const page = plannedPage(route, state);
-    assert.match(page, new RegExp(`<h1[^>]*>${label}</h1>`));
+    assert.match(page, /<h1[^>]*>Inventory<\/h1>/);
     assert.deepEqual(
       [...page.matchAll(/href="#inventory\/([^"]+)"/g)].map(match => match[1]),
       ['all', 'gear', 'food', 'potions', 'materials', 'equipment', 'pets']
@@ -254,13 +254,24 @@ test('editor guidance is page-specific and the logo inherits theme colors', () =
   assert.doesNotMatch(appearance, /Existing horses keep|Horse coat colors/);
   assert.match(appearance, /apply it throughout the app/);
   assert.doesNotMatch(appearance, /theme-mode|color:(light|dark):|name="scheme"/);
-  assert.equal((appearance.match(/data-color-hex=/g) || []).length, 11);
+  assert.doesNotMatch(
+    appearance,
+    /data-color-hex=|data-action="edit-definition" data-kind="siteThemes" data-id="default"/
+  );
+  assert.match(appearance, /data-action="duplicate-definition" data-kind="siteThemes" data-id="default"/);
+  const editor = libraryEditorPage(
+    'siteThemes',
+    catalog,
+    state,
+    catalog.siteThemes.find(theme => theme.id !== 'default')
+  );
+  assert.equal((editor.match(/data-color-hex=/g) || []).length, 11);
+  assert.doesNotMatch(editor, /theme-mode|color:(light|dark):|name="scheme"/);
   const atmosphere = libraryEditorPage('atmospheres', catalog, state);
   assert.match(atmosphere, /zone editor to apply/);
   const nav = sidebar('dev/appearance', state, new Set(), catalog);
-  assert.match(nav, /class="brand-logo"/);
-  assert.match(nav, /fill="var\(--gold,#D2B477\)"/);
-  assert.match(nav, /fill="var\(--panel-deep,#211D1A\)"/);
+  assert.match(nav, /href="#wilds\/aetherion" class="icon-button sidebar-home"/);
+  assert.doesNotMatch(nav, /brand-logo|brand-title|CHRONICLE|sidebar-foot/);
 });
 test('developer settings expose separate encounter, economy, and zone destinations', () => {
   const developer = groups.find(group => group.title === 'Developer Settings');
@@ -309,7 +320,9 @@ test('encounter and economy pages keep their forms and controls separate', () =>
   assert.doesNotMatch(economy, /id="settings-form"|horsesPerSearch|stableCapacity/);
   const saves = savesPage(state);
   assert.match(saves, /Create backup/);
-  assert.match(saves, /Export all data/);
+  assert.match(saves, /Export JSON/);
+  assert.match(saves, /href="\/api\/export" download/);
+  assert.match(saves, /exclude audio files/);
 });
 
 test('dev settings omit retired pages and economy exposes the actual gold balance', () => {
@@ -384,7 +397,9 @@ test('collection search, sorting and favorites work with complete saved records'
   assert.match(card(collected[1], populated, 'stable'), /aria-pressed="true"/);
   assert.doesNotMatch(profileContent(collected[1], populated), /data-action="favorite"/);
   const page = stablePage('all', populated);
-  assert.match(page, />My Horses<\/h1>/);
+  assert.match(page, />My Horses<\/h1><span class="muted">3 total<\/span>/);
+  assert.match(stablePage('all', { ...state, horses: [] }), />0 total<\/span>/);
+  assert.match(sidebar('stable/all', populated, new Set(['Stables']), catalog), />My Horses<\/span><\/a>/);
   assert.match(page, /data-action="import-horse"/);
   assert.ok(page.indexOf('data-action="import-horse"') < page.indexOf('collection-toolbar'));
   assert.match(page, /id="horse-grid-size"/);
@@ -527,7 +542,8 @@ test('all existing definitions and blank editor forms render without missing val
   for (const kind of Object.keys(definitionKinds)) {
     for (const draft of [undefined, ...catalog[kind]]) {
       const html = libraryEditorPage(kind, catalog, state, draft);
-      if (kind === 'personalities' && !draft) assert.doesNotMatch(html, /id="definition-form"/);
+      if ((kind === 'personalities' && !draft) || (kind === 'siteThemes' && (!draft || draft.id === 'default')))
+        assert.doesNotMatch(html, /id="definition-form"/);
       else assert.match(html, /id="definition-form"/);
       assert.doesNotMatch(html, /undefined|NaN/, `${kind}: ${draft?.name || 'new'}`);
     }
@@ -574,10 +590,10 @@ test('Eye card search combines name hex and rarity with alphabetical sorting', (
   assert.equal(filterEyes(eyes, 'missing').length, 0);
 });
 
-test('sidebar footer shows the supplied release version without old preview wording', () => {
+test('sidebar header shows the supplied release version without old preview wording', () => {
   const html = sidebar('stable/all', state, new Set(), catalog, '1.5.0');
   assert.match(html, /Gallorin v1\.5\.0/);
-  assert.match(html, /id="sidebar-changelog"/);
+  assert.match(html, /sidebar-home[\s\S]*sidebar-version[\s\S]*id="sidebar-changelog"[\s\S]*<nav>/);
   assert.doesNotMatch(html, /A sanctuary of your own|Local files · Phase 1 preview/);
 });
 
@@ -723,6 +739,48 @@ test('empty clearings show only the requested message without a stray changelog'
   assert.doesNotMatch(html, /<p>|Changelog|sidebar-changelog|<\/span>/);
 });
 
+test('Horse filters combine with search and sorting keeps the saved folder order intact', () => {
+  const owned = horses.map((h, i) => ({
+    ...h,
+    name: ['Willow', 'Ash', 'Moss'][i],
+    species: i === 2 ? 'Pony' : 'Arabian',
+    favorite: i === 0,
+    gender: i === 1 ? 'Male' : 'Female',
+    specialSpawn: i === 0 ? 'Solar' : null,
+    mutations: [],
+    rarityTier: 3,
+    speciesEvent: false
+  }));
+  const populated = {
+    ...state,
+    horses: owned,
+    horseFolders: [{ id: 'trail', name: 'Trail', horseIds: owned.map(h => h.id) }]
+  };
+  const render = (sort, filters = {}, query = '') =>
+    collectionCards('all', populated, query, sort, undefined, 'asc', { grouped: true, open: [], filters });
+  const trail = page => page.split('data-music-group="trail"')[1].split('</details>')[0];
+  const sorted = trail(render('name'));
+  assert.ok(sorted.indexOf('>Ash<') < sorted.indexOf('>Willow<'));
+  assert.match(sorted, /draggable="false"/);
+  const custom = trail(render('custom'));
+  assert.ok(custom.indexOf('>Willow<') < custom.indexOf('>Ash<'));
+  assert.match(custom, /draggable="true"/);
+  for (const [filters, count] of [
+    [{ gender: 'Female' }, 2],
+    [{ species: 'Pony' }, 1],
+    [{ rarity: 'cosmic' }, 1],
+    [{ favorite: true }, 1]
+  ]) {
+    assert.equal((trail(render('name', filters)).match(/class="horse-card"/g) || []).length, count);
+  }
+  const result = render('custom', { species: 'Arabian', gender: 'Female', favorite: true, rarity: 'cosmic' }, 'will');
+  assert.match(result, /data-music-group="trail" open/);
+  assert.match(result, /1 matching horse/);
+  assert.doesNotMatch(result, />Ash<|>Moss</);
+  assert.match(render('custom', { gender: 'Male' }, 'will'), /No horses match/);
+  assert.doesNotMatch(render('custom'), /data-music-group="trail" open/);
+});
+
 test('Custom layout groups favorites, custom memberships and unfiled horses with escaped folder names', () => {
   const owned = horses.map((h, i) => ({
     ...h,
@@ -742,7 +800,11 @@ test('Custom layout groups favorites, custom memberships and unfiled horses with
   assert.match(page, /data-music-group="favorites" open>/);
   assert.doesNotMatch(page, /data-music-group="(?:trail|unfiled)" open>/);
   assert.match(page, /&lt;Trail &amp; Friends&gt;/);
-  assert.match(page, /data-horse-folder-new/);
+  assert.doesNotMatch(page, /data-horse-folder-new/);
+  const toolbar = stablePage('all', populated).split('id="horse-search"')[1].split('id="horse-grid-size"')[0];
+  assert.match(toolbar, /data-music-toggle-all aria-label="Expand groups" title="Expand groups"><svg/);
+  assert.match(toolbar, /data-horse-folder-new aria-label="New folder" title="New folder"><svg/);
+  assert.doesNotMatch(stablePage('sold', populated), /horse-folder-toolbar/);
   assert.match(page, /data-horse-folder-edit="trail"/);
   assert.match(page, /data-horse-folder-delete="trail"/);
   assert.match(page, /<span class="horse-folder-actions"><button[^>]+data-horse-folder-edit="trail"/);
@@ -759,7 +821,7 @@ test('Custom layout groups favorites, custom memberships and unfiled horses with
   const filtered = collectionCards('all', populated, 'Willow', 'custom');
   assert.equal((filtered.match(/class="horse-card"/g) || []).length, 1);
   assert.doesNotMatch(filtered, />Ash<|>Moss</);
-  assert.match(collectionCards('all', { ...state, horses: [] }, '', 'custom'), /New Folder/);
+  assert.match(stablePage('all', { ...state, horses: [] }), /data-horse-folder-new/);
   const empty = collectionCards('all', { ...populated, horses: [] }, '', 'custom');
   assert.equal((empty.match(/No horses in this folder/g) || []).length, 3);
   assert.doesNotMatch(empty, /No horses match|No favorite horses match|Edit this folder to add horses/);

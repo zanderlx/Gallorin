@@ -109,3 +109,18 @@ test('live event volume updates do not affect another event playing the same fil
   assert.equal(effects[0].volume, 0.3);
   assert.equal(effects[1].volume, 0.2);
 });
+
+test('one combo level covers all steps, including later assignments, without changing other events', async t => {
+  const { dir, store, track } = await fixture(t);
+  const steps = Array.from({ length: 12 }, (_, i) => 'effect/foraging-combo-' + (i + 1));
+  const key = 'effect/foraging-combo';
+  await assert.rejects(store.eventVolume(key, 0));
+  await store.assign(track.id, [steps[1], 'effect/button-click'], ['default']);
+  await store.eventVolume(steps[1], 35);
+  assert.equal(effectForEvent(await store.read(), steps[1]).volumePercent, 35);
+  await store.eventVolume(key, 0);
+  await store.assign(track.id, [...steps, 'effect/button-click'], ['default']);
+  const saved = await new MusicLibrary(dir).read();
+  for (const step of steps) assert.equal(effectForEvent(saved, step).volumePercent, 0);
+  assert.equal(effectForEvent(saved, 'effect/button-click').volumePercent, 100);
+});

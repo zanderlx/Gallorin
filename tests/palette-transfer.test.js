@@ -11,7 +11,7 @@ const palette = {
   global: false,
   speciesIds: ['horse'],
   assetSkins: ['skin'],
-  colors: Object.fromEntries(regions.map(region => [region, '#FF8844']))
+  colors: Object.fromEntries(regions.map(region => [region, '#FF7900']))
 };
 const catalog = { species: [{ id: 'horse' }], palettes: [] };
 test('palette documents round-trip all colors, notes, type, scope and metadata without local IDs', () => {

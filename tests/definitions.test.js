@@ -167,7 +167,7 @@ test('Cosmic palettes remain editable but cannot be selected as zone palettes', 
     id: solar.id,
     values: { ...solar, colors: { ...solar.colors, Hair: '#123456' } }
   });
-  assert.equal(store.getCatalog().palettes.find(p => p.id === solar.id).colors.Hair, '#123456');
+  assert.equal(store.getCatalog().palettes.find(p => p.id === solar.id).colors.Hair, '#0F3357');
   await store.action('delete-definition', { kind: 'palettes', id: solar.id });
   const loaded = await new GameStore(directory, catalog, defaults, { rng: () => 0.5 }).init();
   assert.equal(
@@ -283,7 +283,7 @@ test('new species, traits, palettes and atmospheres drive encounters and survive
   assert.equal(store.state.encounters[zone.id][0].species, 'Cloudpony');
   await store.action('search', { locationId: zone.id });
   assert.equal(store.state.encounters[zone.id][0].species, 'Skypony');
-  assert.equal(store.state.encounters[zone.id][0].palette.colors.Hair, '#123456');
+  assert.equal(store.state.encounters[zone.id][0].palette.colors.Hair, '#0F3357');
   const reloaded = await new GameStore(directory, catalog, defaults, { rng: () => 0.5 }).init();
   assert.equal(reloaded.getCatalog().species.at(-1).name, 'Skypony');
   assert.deepEqual(reloaded.state.horses, before);

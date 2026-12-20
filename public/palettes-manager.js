@@ -1,6 +1,8 @@
+import { horseColorName } from './horse-colors.js';
 import { definitionTransferControls } from './definition-transfer-controls.js';
 import { escapeHTML as e, icon } from './ui.js';
 import { regions } from './definitions.js';
+import { bindPalettePreview } from './context-panel.js';
 import { formSignature, formBaseline } from './form-state.js';
 
 export const paletteGroups = entries =>
@@ -13,7 +15,15 @@ export function filterPalettes(entries, query = '', group = '', sort = 'group', 
         (!group || (p.group || 'Custom') === group) &&
         (!scope || (scope === 'global' ? p.global !== false : p.global === false)) &&
         words.every(word =>
-          [p.name, p.group, p.description, ...Object.values(p.colors || {}), ...(p.assetSkins || [])]
+          [
+            p.name,
+            p.group,
+            p.description,
+            ...Object.values(p.colors || {})
+              .filter(c => /^#[0-9a-f]{6}$/i.test(c))
+              .map(horseColorName),
+            ...(p.assetSkins || [])
+          ]
             .join(' ')
             .toLowerCase()
             .includes(word)
@@ -30,7 +40,7 @@ export function paletteCards(entries, showType = true) {
   return entries
     .map(
       p =>
-        `<button type="button" class="panel eye-definition-card mutation-definition-card palette-definition-card" data-action="edit-definition" data-kind="palettes" data-id="${e(p.id)}" aria-label="Edit ${e(p.name)}"><span class="eye-card-name">${e(p.name)}</span><span class="palette-card-swatches" aria-hidden="true">${regions.map(region => `<span data-tooltip="${e(region)} - ${e(/^#[0-9a-f]{6}$/i.test(p.colors?.[region]) ? p.colors[region].toUpperCase() : 'Not set')}" style="background:${/^#[0-9a-f]{6}$/i.test(p.colors?.[region]) ? p.colors[region] : 'transparent'}"></span>`).join('')}</span><span class="mutation-card-meta">${showType ? `<span>${e(p.group || 'Custom')}</span>` : ''}<span>${p.global !== false ? 'Global' : 'Species Linked'}</span></span></button>`
+        `<button type="button" class="panel eye-definition-card mutation-definition-card palette-definition-card" data-action="edit-definition" data-kind="palettes" data-id="${e(p.id)}" aria-label="Edit ${e(p.name)}"><span class="eye-card-name">${e(p.name)}</span><span class="palette-card-swatches" aria-hidden="true">${regions.map(region => `<span data-tooltip="${e(region)} - ${e(/^#[0-9a-f]{6}$/i.test(p.colors?.[region]) ? horseColorName(p.colors[region]) : 'Not set')}" style="background:${/^#[0-9a-f]{6}$/i.test(p.colors?.[region]) ? p.colors[region] : 'transparent'}"></span>`).join('')}</span><span class="mutation-card-meta">${showType ? `<span>${e(p.group || 'Custom')}</span>` : ''}<span>${p.global !== false ? 'Global' : 'Species Linked'}</span></span></button>`
     )
     .join('');
 }
@@ -92,6 +102,7 @@ export function createPaletteEditor(renderEditor) {
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
   prompt.innerHTML = `<div class="dialog-top"><h2 id="palette-save-title">Save Changes?</h2></div><p>You have unsaved palette changes. Save them before closing?</p><div class="form-actions"><button type="button" class="button secondary" data-palette-decision="keep" autofocus>Keep Editing</button><button type="button" class="button danger" data-palette-decision="discard">Discard Changes</button><button type="button" class="button primary" data-palette-decision="save">Save</button></div>`;
   document.body.append(dialog, prompt);
+  let disposePreview;
   function requestClose() {
     const form = dialog.querySelector('form');
     if (!form || formSignature(form) === formBaseline(form)) dialog.close();
@@ -109,7 +120,10 @@ export function createPaletteEditor(renderEditor) {
     requestClose();
   });
   dialog.addEventListener('close', () => {
-    if (!dialog.open) dialog.replaceChildren();
+    if (!dialog.open) {
+      disposePreview?.();
+      dialog.replaceChildren();
+    }
   });
   dialog.addEventListener('click', event => {
     if (event.target.closest('[data-palette-close]')) return requestClose();
@@ -125,7 +139,8 @@ export function createPaletteEditor(renderEditor) {
   });
   return {
     dialog,
-    open(draft) {
+    open(draft, preferences) {
+      disposePreview?.();
       const template = document.createElement('template');
       // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
       template.innerHTML = renderEditor(draft);
@@ -148,6 +163,7 @@ export function createPaletteEditor(renderEditor) {
       dialog.append(form);
       dialog.scrollTop = 0;
       if (!dialog.open) dialog.showModal();
+      disposePreview = bindPalettePreview(dialog, form, draft?.id ? 'edit' : 'create', preferences);
       form.elements.name.focus();
     }
   };

@@ -26,7 +26,7 @@ test('zone palette browser uses eligible palettes and read-only grouped color ca
   );
   const grouped = String(zonePaletteResults(filterPalettes(options), ['Gold']));
   assert.ok(grouped.indexOf('<h3>Carnival</h3>') < grouped.indexOf('<h3>Christmas</h3>'));
-  assert.match(grouped, /data-tooltip="Hair - #ABC123"/);
+  assert.match(grouped, /data-tooltip="Hair - SpringYellowishGreen"/);
   assert.match(grouped, /aria-label="Include Gold" checked/);
   assert.doesNotMatch(grouped, /Species Linked|Global/);
   assert.doesNotMatch(grouped, /data-action=|edit-definition|type="color"/);
@@ -81,7 +81,7 @@ test('palette browsing preserves named zone selections and does not mark the for
   assert.notEqual(formSignature(form), baseline);
   controls['#zone-palette-type'].value = '';
   controls['#zone-palette-sort'].value = 'name';
-  controls['#zone-palette-search'].value = 'abc123';
+  controls['#zone-palette-search'].value = 'springyellow';
   updateZonePalettes(form, catalog);
   assert.match(results.innerHTML, /Include Gold" checked/);
   controls['#zone-palette-search'].value = 'missing';

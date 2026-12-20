@@ -1,3 +1,4 @@
+import { horseColorName } from './horse-colors.js';
 import { profileLayout } from './profile-layout.js';
 import { horseGenderIcon } from './gender-icon.js';
 import { horseSalePrice } from './sale-pricing.js';
@@ -34,7 +35,7 @@ export function profileContent(horse, state, { importPreview = false, catalog, o
   )
     .map(
       ([name, color]) =>
-        `<div><span style="background:${color}" title="${color}"></span><small>${e(name)}</small><code>${color}</code></div>`
+        `<div><span style="background:${color}" title="${horseColorName(color)}"></span><small>${e(name)}</small><code>${horseColorName(color)}</code></div>`
     )
     .join('')}</div>`;
   const traits = `${horseTraits(horse)}`;

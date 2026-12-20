@@ -134,3 +134,14 @@ test('inventory groups rarity and harvest families and searches names without ch
   assert.match(page, /definition-sort-controls/);
   assert.match(page, /inventory-search/);
 });
+
+test('cards show configured prices and keep deletion available when a sale is unavailable', () => {
+  const inventory = [{ id: 'apple', name: 'Apples', type: 'food', count: 4 }];
+  const page = common => inventoryPage('inventory/food', { inventory, settings: { itemSalePrices: { common } } });
+  assert.match(page(7), /7 gold each/);
+  assert.match(page(0), /0 gold each/);
+  assert.doesNotMatch(page(7), /inventory-section"/);
+  assert.match(page(-1), /Sale unavailable/);
+  assert.match(page(-1), /data-inventory-operation="sell"[^>]*disabled/);
+  assert.doesNotMatch(page(-1), /data-inventory-operation="delete"[^>]*disabled/);
+});

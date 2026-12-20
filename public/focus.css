@@ -4,6 +4,8 @@
 }
 
 /* Keep the ring inside clipped lists and scrolling tab strips. */
+#sidebar nav summary:focus-visible,
+#sidebar .nav-section-link:focus-visible,
 :is(.definition-list-item, .species-tabs button, .inventory-tabs a, .location-tabs a, .nav-items a):focus-visible {
   outline-offset: -2px;
 }

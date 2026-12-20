@@ -4,6 +4,7 @@ import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { GameStore } from '../src/store.js';
+import { harvestItems } from '../public/harvest-rewards.js';
 import { foodSalePrice, itemSalePrices } from '../public/item-sales.js';
 import { economyPage, economyHistory } from '../public/economy-settings.js';
 import { inventoryPage } from '../public/inventory.js';
@@ -24,7 +25,7 @@ async function fixture(t) {
 }
 test('food defaults to type and food sale prices validate', () => {
   assert.match(inventoryPage('inventory/food', { inventory: [] }), /value="type" selected/);
-  for (const [rarity, price] of Object.entries({ common: 1, rare: 5, epic: 15 }))
+  for (const [rarity, price] of Object.entries({ common: 5, rare: 15, epic: 25 }))
     assert.equal(foodSalePrice({ type: 'food', rarity }), price);
   assert.throws(() => foodSalePrice({ type: 'gear' }));
   for (const value of [-1, 1.5, Infinity, '5', 1000001])
@@ -36,14 +37,14 @@ test('food sales persist quantity, gold, history and custom prices together', as
   await store.action('sell-food', { id: 'apple', count: 4 });
   await store.action('sell-food', { id: 'green-apple', count: 3 });
   await store.action('sell-food', { id: 'pink-apple', count: 1 });
-  assert.equal(store.state.gold, gold + 4 + 15 + 15);
+  assert.equal(store.state.gold, gold + 4 * 5 + 3 * 15 + 25);
   assert.equal(store.state.inventory.find(item => item.id === 'apple').count, 6);
   assert.ok(!store.state.inventory.some(item => item.id === 'green-apple'));
   assert.equal(store.state.transactions.filter(t => t.type === 'Food sold').length, 3);
   await store.action('item-sale-settings', { prices: { common: 2, rare: 6, epic: 20 } });
   await store.action('sell-food', { id: 'apple', count: 1 });
   const reopened = await new GameStore(directory, catalog, defaults).init();
-  assert.equal(reopened.state.gold, gold + 36);
+  assert.equal(reopened.state.gold, gold + 92);
   assert.equal(reopened.state.settings.itemSalePrices.epic, 20);
   assert.equal(reopened.state.inventory.find(item => item.id === 'lasso').count, 5);
   const balance = reopened.state.gold;
@@ -90,4 +91,68 @@ test('economy starts collapsed, separates gold and paginates food and horse hist
   const history = String(economyHistory(state, 3));
   assert.equal((history.match(/<tr>/g) || []).length, 4);
   assert.match(history, /Page 3 of 3/);
+});
+
+test('gear sales and deletion persist without affecting another category', async t => {
+  const { store, directory } = await fixture(t);
+  const gold = store.state.gold;
+  const lasso = { id: 'lasso', itemType: 'gear' };
+  await assert.rejects(store.action('sell-item', { ...lasso, count: 1, unitPrice: 1 }), /price changed/);
+  await assert.rejects(store.action('delete-item', { ...lasso, itemType: 'food', count: 1 }));
+  await store.action('sell-item', { ...lasso, count: 2, unitPrice: 5 });
+  await store.action('delete-item', { ...lasso, count: 3 });
+  const { state } = await new GameStore(directory, catalog, defaults).init();
+  assert.equal(state.gold, gold + 10);
+  assert.equal(
+    state.inventory.some(item => item.id === lasso.id),
+    false
+  );
+  assert.equal(state.inventory.find(item => item.id === 'apple').count, 10);
+  assert.equal(state.transactions.filter(t => t.type === 'Item sold').length, 1);
+  assert.match(String(economyHistory(state)), /Lassos ×2.*Gear/);
+});
+
+test('all harvest variants show and pay the correct unit price', async t => {
+  const { store } = await fixture(t);
+  const expected = {
+    apple: 5,
+    'green-apple': 15,
+    'pink-apple': 25,
+    carrot: 5,
+    'white-carrot': 15,
+    'purple-carrot': 25,
+    pansy: 5,
+    daylily: 5,
+    'vibrant-daylily': 15,
+    'bright-pansy': 15,
+    peach: 5,
+    'white-peach': 25,
+    strawberry: 5,
+    mint: 15,
+    pineberry: 25
+  };
+  store.state.inventory = harvestItems.map(({ id, name, rarity }) => ({ id, name, rarity, type: 'food', count: 2 }));
+  for (const [id, unitPrice] of Object.entries(expected)) {
+    const item = store.state.inventory.find(entry => entry.id === id);
+    assert.ok(item, id);
+    const page = inventoryPage('inventory/food', { inventory: [item], settings: store.state.settings });
+    assert.ok(page.includes(`<span class="inventory-price">${unitPrice} gold each</span>`), id);
+    assert.ok(page.includes('<span aria-hidden="true">$</span>Sell'));
+    const before = store.state.gold;
+    await store.action('sell-item', { id, itemType: 'food', count: 2, unitPrice });
+    assert.equal(store.state.gold, before + 2 * unitPrice, id);
+    assert.equal(store.state.transactions.at(-1).unitPrice, unitPrice);
+  }
+});
+
+test('old default prices upgrade while explicit price choices survive reopening', async t => {
+  const { store, directory } = await fixture(t);
+  const old = { common: 1, rare: 5, epic: 15 };
+  store.state.settings.itemSalePrices = old;
+  await store.persist(store.state);
+  const upgraded = await new GameStore(directory, catalog, defaults).init();
+  assert.deepEqual(upgraded.state.settings.itemSalePrices, { common: 5, rare: 15, epic: 25 });
+  await upgraded.action('item-sale-settings', { prices: old });
+  const reopened = await new GameStore(directory, catalog, defaults).init();
+  assert.deepEqual(reopened.state.settings.itemSalePrices, old);
 });

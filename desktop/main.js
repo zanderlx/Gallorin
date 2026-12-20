@@ -361,12 +361,6 @@ async function start() {
     ) {
       event.preventDefault();
       if (!input.isAutoRepeat) main.webContents.reload();
-      return;
-    }
-    if (input.type !== 'keyDown' || input.key !== 'Escape' || input.isAutoRepeat) return;
-    if (main.webContents.getURL().startsWith(origin + '/')) {
-      event.preventDefault();
-      main.webContents.send('desktop-pause');
     }
   });
   await main.loadURL(menuURL);

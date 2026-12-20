@@ -61,6 +61,8 @@
   position: sticky;
   top: 95px;
   align-self: start;
+}
+.species-list-column .library-list-panel:has(#definition-no-results[hidden]) {
   padding-right: 0;
 }
 .species-list-column .definition-list {
@@ -516,11 +518,6 @@ svg.gender-symbol.gender-female {
 #main .horse-card .favorite.is-favorite .icon {
   fill: #e94d7999;
 }
-.sidebar-foot {
-  justify-content: center;
-  text-align: center;
-  text-transform: uppercase;
-}
 .gold-balance {
   flex-direction: row;
   flex-wrap: nowrap;
@@ -540,8 +537,7 @@ svg.gender-symbol.gender-female {
 }
 .theme-grid {
   display: grid;
-  grid-auto-rows: 1fr;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(225px, 100%), 1fr));
   gap: 15px;
 }
 .theme-card {
@@ -571,9 +567,44 @@ svg.gender-symbol.gender-female {
   font-size: 14px;
   color: var(--gold);
 }
-.theme-card .theme-current-label[aria-hidden='true'] {
-  visibility: hidden;
+.theme-option:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--panel-deep);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
+.theme-option .theme-card {
+  width: 100%;
+  flex: 1;
+  overflow-wrap: anywhere;
+  gap: 8px;
+  cursor: pointer;
+}
+.theme-option .theme-card:hover {
+  border-color: var(--gold);
+}
+.theme-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+}
+.theme-picker .zone-field {
+  max-width: 420px;
+  margin-bottom: var(--card-gap);
+}
+.theme-editor .color-inputs {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  align-items: center;
+}
+.theme-editor .color-editor-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+}
+
 .theme-swatches {
   display: flex;
   gap: 4px;
@@ -717,9 +748,11 @@ h4,
   overflow: hidden;
   padding: 0;
 }
+#topbar .keeper-avatar:hover {
+  border-color: var(--gold);
+}
 .keeper-avatar[aria-current='page'] {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--gold);
 }
 .keeper-avatar svg {
   width: 100%;
@@ -807,11 +840,6 @@ h4,
 select:not(nav select),
 option:not(nav option) {
   text-transform: none;
-}
-.brand-logo {
-  width: 43px;
-  height: 43px;
-  flex-shrink: 0;
 }
 .profile-id-footer {
   padding: 0 24px 20px;
@@ -2663,8 +2691,11 @@ select:not([multiple]) {
   white-space: nowrap;
 }
 
+dialog.palette-definition-dialog {
+  width: min(864px, calc(100vw - 32px));
+}
 .palette-definition-dialog .eye-name-rarity {
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(230px, 1.1fr);
   align-items: start;
 }
 .palette-variance-field small {

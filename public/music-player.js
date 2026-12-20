@@ -1,6 +1,12 @@
 import { bindPlayerLayout } from './music-player-layout.js';
 import { limits, formatLimit } from './limits.js';
-import { soundEffectGroups, isSoundEffect, newCosmicEncounters, effectForEvent } from './music-effects.js';
+import {
+  volumeEvents,
+  soundEffectGroups,
+  isSoundEffect,
+  newCosmicEncounters,
+  effectForEvent
+} from './music-effects.js';
 import { createAudioPreferenceStore } from './audio-preference-store.js';
 import { revealPlayingSong } from './music-navigation.js';
 import { createAudioSettings } from './audio-settings.js';
@@ -141,8 +147,9 @@ export function createMusicPlayer({ notify, getLocations }) {
   }
   async function select() {
     if (!loaded) return;
+    const byId = new Map(musicTracks(library).map(t => [t.id, t]));
     const tracks = selectedPlaylist(library, context).map(id => {
-      const track = musicTracks(library).find(t => t.id === id) || builtin;
+      const track = byId.get(id) || builtin;
       return { ...track, url: location.origin + '/api/music/media/' + track.id };
     });
     await transport.command({
@@ -281,6 +288,11 @@ export function createMusicPlayer({ notify, getLocations }) {
         context = musicContext(location.hash.slice(1), library) || context;
         await select();
       },
+      async addSongs(playlist, ids) {
+        library = await api('/api/music/playlist-add', { playlist, ids });
+        const state = await transport.state();
+        if (state.playlistKey !== 'library') await select();
+      },
       async importFiles(files, kind = 'music') {
         for (const file of files) {
           if (!file.name.toLowerCase().endsWith('.mp3') || file.size > limits.trackBytes)
@@ -307,13 +319,14 @@ export function createMusicPlayer({ notify, getLocations }) {
           await playEffect(id, playlistContext?.startsWith('effect/') ? playlistContext : undefined);
           return;
         }
+        const byId = new Map(musicTracks(library).map(t => [t.id, t]));
         const ids = playlistContext
           ? selectedPlaylist(library, playlistContext)
           : musicTracks(library)
               .filter(t => !isSoundEffect(t))
               .map(t => t.id);
         const tracks = ids.map(songId => {
-          const track = musicTracks(library).find(t => t.id === songId);
+          const track = byId.get(songId);
           return { ...track, url: location.origin + '/api/music/media/' + track.id };
         });
         if (playlistContext) context = playlistContext;
@@ -338,9 +351,11 @@ export function createMusicPlayer({ notify, getLocations }) {
       },
       async setEventVolume(event, volumePercent) {
         library = await api('/api/music/event-volume', { event, volumePercent });
-        const track = effectForEvent(library, event);
-        if (track)
-          await transport.command({ type: 'effect-level', id: track.id, eventId: event, value: volumePercent / 100 });
+        for (const eventId of volumeEvents(event)) {
+          const track = effectForEvent(library, eventId);
+          if (track)
+            await transport.command({ type: 'effect-level', id: track.id, eventId, value: volumePercent / 100 });
+        }
         await refresh();
       },
       async setEventSound(event, oldId, newId) {

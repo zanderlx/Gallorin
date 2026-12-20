@@ -1,3 +1,4 @@
+import { normalizePaletteColors, closestHorseColor } from './horse-colors.js';
 import { rarityTier, systemID, validateThresholds, defaultSpeciesTiers } from './spawn-config.js';
 import { withCosmicEyes, cosmicEyeColors } from './cosmic-types.js';
 import { mutatedPalettes } from './mutated-palettes.js';
@@ -306,6 +307,7 @@ export function normalizeCatalog(source) {
     systemId: p.systemId || p.id,
     behaviorTags: p.behaviorTags || []
   }));
+  catalog.palettes.forEach(normalizePaletteColors);
   catalog.palettes = catalog.palettes.map(p => ({
     ...p,
     group: p.group === 'Other' ? 'Developer' : p.group,
@@ -342,8 +344,11 @@ export function catalogFor(original, state) {
     if (
       !catalog.palettes.some(p => p.id === palette.id || p.name.toLowerCase() === palette.name.toLowerCase()) &&
       !state.deletedBuiltinPalettes?.includes(palette.id)
-    )
-      catalog.palettes.push(structuredClone(palette));
+    ) {
+      const copy = structuredClone(palette);
+      normalizePaletteColors(copy);
+      catalog.palettes.push(copy);
+    }
   for (const theme of defaultThemes)
     if (!catalog.siteThemes.some(t => t.id === theme.id) && !state.deletedWebsiteThemes?.includes(theme.id))
       catalog.siteThemes.push(structuredClone(theme));
@@ -375,7 +380,7 @@ export function draftDefinition(kind) {
     traits: Object.fromEntries(traitCategories.map(k => [k, []])),
     colors:
       kind === 'palettes'
-        ? Object.fromEntries(regions.map(r => [r, '#d6b4df']))
+        ? Object.fromEntries(regions.map(r => [r, closestHorseColor('#d6b4df')]))
         : kind === 'siteThemes'
           ? { ...defaultThemes[1].colors }
           : ['#8a689e'],
@@ -479,7 +484,7 @@ export function validateDefinition(kind, input) {
     if (input.global !== undefined && typeof input.global !== 'boolean')
       throw new Error('Choose whether the palette is global.');
     result.global = input.global ?? !result.speciesIds.length;
-    result.colors = Object.fromEntries(regions.map(r => [r, color(input.colors?.[r])]));
+    result.colors = Object.fromEntries(regions.map(r => [r, closestHorseColor(color(input.colors?.[r]))]));
     Object.assign(result, { group: text('group', 80, true), complete: true });
   }
   if (kind === 'eyes') {
