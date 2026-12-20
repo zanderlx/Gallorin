@@ -383,7 +383,9 @@ test('collection search, sorting and favorites work with complete saved records'
   assert.match(card(collected[1], populated, 'stable'), /aria-pressed="true"/);
   assert.doesNotMatch(profileContent(collected[1], populated), /data-action="favorite"/);
   const page = stablePage('all', populated);
-  assert.match(page, />My Horses<\/h1>/);
+  assert.match(page, />My Horses<\/h1><span class="muted">3 total<\/span>/);
+  assert.match(stablePage('all', { ...state, horses: [] }), />0 total<\/span>/);
+  assert.match(sidebar('stable/all', populated, new Set(['Stables']), catalog), />My Horses<\/span><\/a>/);
   assert.match(page, /data-action="import-horse"/);
   assert.ok(page.indexOf('data-action="import-horse"') < page.indexOf('collection-toolbar'));
   assert.match(page, /id="horse-grid-size"/);

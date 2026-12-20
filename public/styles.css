@@ -652,12 +652,6 @@ details[open] > summary .chevron {
   font-size: 8px;
   color: #ddbd7e;
 }
-.count {
-  font-size: 11px;
-  border: 1px solid #5f4d39;
-  padding: 0 5px;
-  border-radius: 3px;
-}
 .event-dot {
   width: 5px;
   height: 5px;
