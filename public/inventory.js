@@ -102,10 +102,10 @@ function card(item, category, settings) {
         <span class="inventory-item-count" aria-label="Count: ${item.count}">×${number(item.count)}</span>
       </div>
       ${category === 'all' || item.rarity ? html`<span class="inventory-item-meta">${category === 'all' ? html`<span class="inventory-item-type">${inventorySections.find(([path]) => path === 'inventory/' + item.type)?.[1] || item.type}</span>` : ''}${category === 'all' && item.rarity ? ' · ' : ''}${item.rarity ? html`<span class="inventory-item-rarity">${title(item.rarity)}</span>` : ''}</span>` : ''}
-      <span class="inventory-price">${raw(icon('coin'))}${price === null ? 'Sale unavailable' : number(price) + ' gold each'}</span>
+      <span class="inventory-price">${price === null ? 'Sale unavailable' : number(price) + ' gold each'}</span>
     </div>
     <div class="inventory-item-actions">
-      <button type="button" class="button secondary compact-action" data-inventory-operation="sell" ${identity} aria-label="Sell ${item.name}" ${price === null ? raw('disabled') : ''}>${raw(icon('coin'))}Sell</button>
+      <button type="button" class="button secondary compact-action" data-inventory-operation="sell" ${identity} aria-label="Sell ${item.name}" ${price === null ? raw('disabled') : ''}><span aria-hidden="true">$</span>Sell</button>
       <button type="button" class="button compact-action inventory-delete" data-inventory-operation="delete" ${identity} aria-label="Delete ${item.name}">${raw(icon('trash'))}Delete</button>
     </div>
   </article>`;

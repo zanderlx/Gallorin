@@ -119,6 +119,17 @@ export class GameStore {
       };
       await this.persist(this.state, false);
     }
+    // Older saves copied the bundled prices even when the player never edited them.
+    const prices = this.state.settings.itemSalePrices;
+    if (
+      existingSave &&
+      !this.state.settings.customItemSalePrices &&
+      prices?.common === 1 &&
+      prices.rare === 5 &&
+      prices.epic === 15 &&
+      Object.keys(prices).length === 3
+    )
+      delete this.state.settings.itemSalePrices;
     this.state.settings = withLocalDefaults(this.defaults, this.state.settings);
     delete this.state.settings.websiteThemeMode;
     if (this.state.library?.siteThemes)
@@ -541,6 +552,7 @@ export class GameStore {
         }
       } else if (type === 'item-sale-settings') {
         next.settings.itemSalePrices = itemSalePrices({ itemSalePrices: payload.prices });
+        next.settings.customItemSalePrices = true;
       } else if (['sell-food', 'sell-item', 'delete-item'].includes(type)) {
         const itemType = type === 'sell-food' ? 'food' : payload.itemType;
         const index = (next.inventory || []).findIndex(item => item.id === payload.id && item.type === itemType);
