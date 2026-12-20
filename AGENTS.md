@@ -1,73 +1,83 @@
-# Project workflow preferences
+# Gallorin project instructions
 
-- Make separate local commits with clear messages for specific requested changes. Do not push unless the user explicitly asks to push.
-- Check available account usage before substantial work, at meaningful milestones, and before finishing, when the usage-limit tool is available. Report remaining five-hour and weekly percentages; do not guess unavailable limits or exact future token costs.
-- Keep work in small, reviewable units. If remaining allowance becomes too low to finish a unit with validation, leave its implementation as a concrete plan for the next session and finish/commit completed units first.
-- Preserve player saves and backups; automated tests use isolated temporary directories.
-- Before each requested push that includes app changes, update the release version in package.json and the README to reflect those app changes. The sidebar reads package.json automatically; verify its Gallorin version label matches the release. Use major.minor.patch version numbers, and never push without the user's explicit request.
+## Project preferences
 
-# Changelog and release consistency
+- Keep work small and reviewable. Follow explicit user direction when it changes a convention. Report unrelated issues separately and leave them untouched.
+- For recommendations, brainstorming, mockups or audits, provide the requested proposal or preview and wait for approval before changing the app. Prioritize audit findings.
 
-- CHANGELOG.md is the canonical in-game history and GitHub release-note source. Before every requested push that includes app changes, update its current entry with meaningful app changes and verify package.json, package-lock.json, README, banner, and runtime version agree.
-- Gallorin v1.0.0, The Symphony of the Wilds, is published. Subsequent releases follow major.minor.patch versioning; do not create a new release version for every small commit.
-- Legacy milestones use 0.1.0â€“0.7.0 in the changelog; original Aetherion version labels are retained only as historical mapping. Never rewrite old source tags or invent historical dates.
-- Before publishing, finalize the current Unreleased date with scripts/release-notes.js --finalize YYYY-MM-DD using the user's local date, then run npm run release:check. Generate release-specific notes from the changelog; do not hardcode or copy the full history into each release.
-- Gallorin release tags use gallorin-v followed by major.minor.patch. Never push or publish without explicit user authorization.
-- Before releases, verify both the main-menu footer and in-game sidebar footer show Gallorin v<current package version> | Changelog and both links open the same versioned history. The desktop smoke test checks these labels automatically.
+## Session startup and usage
 
-# Mandatory personal review checkpoint
+- Check the current branch, recent commits, staged and unstaged changes, and untracked files. Confirm the task's release scope against the repository and the user's latest decisions. Treat old handoff notes as context and verify what remains.
+- When the usage-limit tool is available, check before substantial work, at meaningful milestones and before finishing. Report remaining five-hour and weekly percentages. Never guess unavailable limits or exact future token costs.
+- If the remaining allowance is too low to finish and validate another unit, finish and commit completed units first. Leave a concrete plan for the next session.
 
-- For every requested push, use this sequence: (1) review pending commits and excluded local data; (2) determine whether app changes warrant a semantic version update; (3) update README features, banner, CHANGELOG.md, and version sources only for app changes; (4) run release validation and tests; (5) commit any final preparation changes and push only with user authorization.
-- Always stop after step 3 for the user's personal review. Wait for explicit approval of the prepared version and documentation before step 4 or any push. A request to "push" starts preparation but does not waive this checkpoint.
-- Local preparation commits are allowed before review. Do not publish a tag, GitHub release, or installer unless the user explicitly requests a release.
-- Repeat the review checkpoint if later changes materially alter the approved version or release scope.
+## Concurrent development
 
-- Display full major.minor.patch versions on the README banner and runtime labels. Use patch increments for subsequent small fix releases; a feature release can include fixes and start at patch 0.
-- Named major/minor releases use Gallorin v<version>: <release name>. Patch releases have no changelog/release codename: use Gallorin v<version>, with the workflow run titled Release gallorin-v<version> (derived from the pushed tag). Keep any summary as prose below the changelog heading, not a title.
-- Keep README desktop-first and concise: installer play/updating, npm run desktop for local testing, first-time dependency setup, optional browser play, and brief feature/storage information. Keep release-specific changes and version comparisons in CHANGELOG.md, not README; the README links to that history. Minor cosmetic adjustments such as close-button styling do not need their own README or changelog entries.
+- Assume other sessions may be active. Preserve unrelated work, including staged changes. Never discard, overwrite, stage or commit another task's edits.
+- Recheck for overlapping changes before committing. Stage only your files or individual hunks, inspect the exact proposed commit and preserve the rest of the index. If edits cannot be separated safely, stop and coordinate.
+- Preserve commit history unless the user explicitly requests reorganization.
 
-# Enforced deployment workflow
+## Implementation and code quality
 
-- Use one `dev/gallorin-<version>` branch and one pull request into main per app release. Workflow-only changes go through a maintenance PR when main protection requires it. Never bypass main protection or required validation.
-- PR validation runs unit tests and release consistency checks. Tagged releases verify installer and manifest integrity and run packaged smoke tests in both motion modes.
-- Keep smoke data isolated in temporary directories. Retain failure diagnostics.
-- Preserve the mandatory personal documentation/version review checkpoint above. PR templates do not replace explicit user approval.
-- Releases must use a tag whose commit is merged into main. The release environment requires zanderlx approval after validation and before publication.
-- Before approving publication, ask the user to review the validated installer artifact (saves, imports, playback, and updates). Never approve the release environment on the user's behalf.
-- Do not weaken repository protections or release approvals to resolve a failing deployment.
+- Build HTML through `public/ui.js` helpers. Existing `TODO(html-template)` exemptions await migration. Do not add new ones.
+- Before **every** commit, run `npm run lint`, `npm run format:check`, `npm run typecheck` and relevant tests. Fix the cause of failures. Never weaken a rule or skip a check to get green. Report unrelated blockers without modifying another session's work.
 
-# App-only release documentation
+## Gameplay and save integrity
 
-- README describes the current app, its features, and how to play; it does not include release-change summaries. Only player-facing app changes belong in CHANGELOG.md and GitHub release notes.
-- CI, tests, branch protection, deployment workflows, and contributor/process documentation do not warrant an app version bump, release tag, installer release, or in-app changelog entry on their own.
-- Keep infrastructure-only changes in PR descriptions, commit messages, and dedicated development documentation such as docs/deployment.md. Do not add them as app features in README.
-- For infrastructure-only pushes, preserve the published app version and release documentation. The personal review checkpoint still applies to the proposed changes before pushing.
+- Preserve player saves and backups. Keep older saves usable when adding items, progression or new systems. Test loading older data, defaults or migrations, saving and reloading with isolated fixtures.
+- Verify new content through normal player interactions. Check affected systems together and cover regressions in existing paths. For example, trace a harvest from Garden to Inventory, then through selling or taming where applicable.
+- For new horses, verify actual spawning through the normal spawn logic, rarity, appearance, taming and collection. A definition or forced preview alone is insufficient.
+- For economy changes, check purchases, sales, balances, quantities, insufficient funds and persistence. For timers, check elapsed time, closing and reopening the game, and save restoration.
 
-# Visual design and UI consistency
+## Visual design and user experience
 
-- Before creating or changing anything user-facing, read the root [DESIGN.md](DESIGN.md). This includes generated views, new features, navigation, dialogs, empty states, gameplay controls and desktop screens. Apply it even when the request does not mention design.
-- Inspect a comparable screen and its rendered states first. Reuse existing UI helpers, components, and tokens from `public/design.css`. Check `public/themes.css` before adding colors or overrides. Preserve intentional artwork and gameplay exceptions.
-- Keep navigation simple and copy functional. Avoid extra category headings, decorative dividers and flavor text. Design for resizable desktop windows with the same actions and keyboard access at every supported size.
-- For visual changes, follow the verification section of DESIGN.md and the isolation and audio rules below. Gallorin uses a dark interface throughout. Check affected views in Gallorin Original and an alternate dark palette, including relevant interaction states. Report the sizes, themes and checks covered, plus any limits.
-- Follow explicit user direction when it changes a convention. Update DESIGN.md alongside approved, reusable design changes. Report unrelated inconsistencies separately and leave them untouched. For an audit, prioritize findings and wait for approval before changing the app.
+- Before any user-facing work, read the root [DESIGN.md](DESIGN.md), even if design was not mentioned. This includes generated views, features, navigation, dialogs, empty states, gameplay controls and desktop screens.
+- Inspect a comparable rendered screen and its states first. Review the entire interaction for unnecessary clicks, scrolling, permanent controls and wasted space. Give each feature a clear visual identity consistent with Gallorin.
+- Reuse existing UI helpers, components and tokens from `public/design.css`. Check `public/themes.css` before adding colors or overrides. Preserve intentional artwork and gameplay exceptions. Update DESIGN.md alongside approved, reusable design changes.
+- Keep navigation simple and copy functional. Avoid extra category headings, decorative dividers and flavor text. Preserve alignment when contextual panels open or close. Keep actions and keyboard access available at every supported size. Preserve visible keyboard focus on controls when removing unwanted outlines or text selection.
+- Follow DESIGN.md verification and the isolation and audio rules below. Inspect rendered changes in Gallorin Original and an alternate dark palette at minimum, compact, default, intermediate and maximized window sizes. Check relevant interaction states and resizing. Correct in-scope visual problems before presenting the result.
 
-# Code checks
+## Testing and verification
 
-- Before every commit, run `npm run lint`, `npm run format:check`, and `npm run typecheck`, plus the relevant tests (the required PR check runs the full suite before merging). Fix the cause of a failure; never weaken a rule or skip a check to get green.
-- Build HTML through public/ui.js helpers. Lines marked `TODO(html-template)` are existing exemptions awaiting migration; do not add new ones.
+- Use isolated temporary directories for all automated tests and smoke data. Retain failure diagnostics. Keep automated app checks silent. Apply Electron's `mute-audio` switch and `webContents.setAudioMuted(true)` before loading any page. Never launch audible music or effects for verification.
+- Start with focused tests and visual inspection for UI changes. Expand coverage for shared systems and cross-cutting changes. For local styling or layout fixes, avoid full unit runs and app walkthroughs unless shared behavior is affected or merge checks require them.
+- Run local packaged smoke tests for relevant desktop or integration work or final verification. Avoid repeated installer builds and complete walkthroughs for small edits.
+- Smoke tests skip the splash by default. For splash or startup reveal changes, explicitly use `--test-splash` or `scripts/desktop-smoke.ps1 -TestSplash`. Preserve the player splash.
 
-# Efficient testing
+## Commits and branches
 
-- Keep automated app checks silent: mute Electron audio before loading any page (use both `mute-audio` and `webContents.setAudioMuted(true)`). Do not launch audible music or button effects for verification.
-- For local layout or styling corrections, use focused tests and visual inspection. Do not run the full unit suite or a full app walkthrough unless the change affects shared behavior or it is required before merging.
-- Smoke tests skip the splash by default. When the splash/startup reveal changes, explicitly test it with --test-splash (or scripts/desktop-smoke.ps1 -TestSplash); do not remove the player splash.
-- During local iteration, run focused tests for the changed behavior first. Expand coverage for shared systems and cross-cutting changes.
-- Use focused local tests during iteration. The required PR check runs the full suite before merging. Do not repeatedly rebuild installers or run the complete desktop walkthrough for each small local edit.
-- Run local packaged smoke tests for relevant desktop/integration changes or final verification; run mandatory packaged checks on release tags.
-- Avoid duplicate development-push CI runs: PR validation covers new commits on open PRs. For a task branch without a PR, use manual validation when needed.
+- Make separate local commits with clear messages for distinct requested changes. Group each app release on one `dev/gallorin-<version>` branch with one PR into `main`. Route workflow-only changes through a maintenance PR when main protection requires it.
+- Never push without explicit authorization. Treat pushing, opening a PR, merging, tagging and publishing as distinct actions. Only perform the steps the user authorized. A development push does not authorize a release.
 
-# Branch and PR organization
+## Versioning and documentation
 
-- Group changes for the same release on its versioned development branch. Use focused commits so the single PR stays reviewable.
-- Delete completed task branches after merge (GitHub automatically removes the remote branch); verify local work is preserved before removing the local branch.
-- Unlink completed PR attachments from the Codex chat after merge or closure.
+- Use full `major.minor.patch` versions. Determine the current app version from `package.json` and verify release history against Git and [CHANGELOG.md](CHANGELOG.md). Use patch increments for small fixes. Feature releases can include fixes and start at patch 0. Avoid bumping versions per commit.
+- Use `Gallorin v<version>: <release name>` for named major/minor releases. Patch headings use `Gallorin v<version>` without a codename. Put summary prose below the heading. Patch workflow runs use `Release gallorin-v<version>` derived from the tag.
+- Keep [README.md](README.md) concise and desktop-first. Cover installer play and updates, first-time dependencies, `npm run desktop` for local testing, optional browser play, current features and storage. Link to CHANGELOG.md for release changes and version comparisons.
+- CHANGELOG.md is canonical for in-game history and GitHub release notes. Group meaningful player-facing changes by feature. Minor cosmetics such as close-button styling need no separate README or changelog entry. Generate notes for the specific release from the changelog without hardcoding or copying the entire history.
+- Keep prior releases separate and intact. Archive legacy milestones as 0.1.0–0.7.0 with original Aetherion labels only as historical mapping. Never rewrite old source tags or invent historical dates.
+- Document CI, tests, protections, deployment and contributor processes in commits, PR descriptions or dedicated docs such as [docs/deployment.md](docs/deployment.md). Exclude them from app features, in-game history and release notes. Infrastructure-only work preserves the published version and release docs and warrants no release tag or installer release.
+
+## Mandatory personal review and deployment
+
+For **every requested push**, including infrastructure-only pushes, follow this sequence.
+
+1. Review pending commits, excluded local data and the final proposed diff against current `origin/main`. Verify the base is current or disclose any limitation. Exclude unrelated work, reversions that cancel earlier changes and superseded behavior from release summaries.
+2. Determine whether the app changes warrant a semantic version update. Check that no prior release has been skipped or folded into the new entry.
+3. For app changes, prepare the version in `package.json` and `package-lock.json`, README features and banner, and current CHANGELOG.md entry. Verify full versions agree with runtime labels. The sidebar reads `package.json` automatically. Present the proposed version, included changes, exclusions and documentation for personal review. For infrastructure-only changes, present the proposed scope and exclusions.
+
+   **Stop here.** Wait for explicit user approval before step 4 or any push. A push request or PR template never waives this checkpoint. Repeat review if the version or scope changes materially. Local preparation commits and their mandatory routine checks are allowed before review. Reserve push-specific release validation and tests for step 4.
+4. After approval, run required validation and tests. Before publishing an app release, finalize the current Unreleased date using the user's local date with `node scripts/release-notes.js --finalize YYYY-MM-DD`, then run `npm run release:check`. Verify the main-menu footer and in-game sidebar header beside Home both show `Gallorin v<current package version> | Changelog` and open the same versioned history. Desktop smoke tests check the labels.
+5. Commit any final preparation changes after the usual checks. Recheck the scope and push only the authorized branch.
+
+For authorized PRs and releases, follow [docs/deployment.md](docs/deployment.md) and verify the workflows in effect for the target commit. Pending local workflow edits do not change live CI.
+
+- Avoid duplicate development-push CI runs. PR validation covers new commits on open PRs. Use manual validation when needed for branches without a PR. Require the full unit suite, release consistency checks and all required checks before merging. Never bypass or weaken repository protections, validation or approvals.
+- Only tag a commit merged into `main` using `gallorin-v<major.minor.patch>` with explicit release authorization. Require installer and manifest integrity checks and packaged smoke tests in both motion modes for every release. When the workflow promotes a main build, wait for successful validation of that exact merged commit before tagging and use only its validated installer. When the tag builds the installer, require the packaged checks on the tag.
+- Ask the user to review the validated installer for saves, imports, playback and updates before publication. The release environment requires zanderlx approval after validation. Never approve it on the user's behalf. Never publish a tag, GitHub release or installer without an explicit release request.
+- After merge, verify local work is preserved before deleting completed task branches. GitHub automatically removes the remote branch. Unlink completed PR attachments from the Codex chat after merge or closure.
+
+## Completion and handoff
+
+- Summarize changes, commits, checks and limitations. Distinguish observed behavior in the running app from automated test results and unverified paths. For visual work, report sizes, themes and states checked.
+- When work continues across sessions, record the branch, release scope, relevant decisions, completed work, unresolved issues, outstanding approvals and next steps in the handoff. Use [docs/RESUME-WORK.md](docs/RESUME-WORK.md) for durable handoffs when appropriate. Verify old notes against current work before relying on them.
