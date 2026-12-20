@@ -17,7 +17,7 @@ export function foodSalePrice(item, settings = {}) {
   if (item?.type !== 'food') throw new Error('Only food can be sold.');
   const price = itemSalePrices(settings)[item.rarity || 'common'];
   if (price === undefined) throw new Error('This food rarity has no sale price.');
-  return price;
+  return settings.town?.['sale-' + item.id] ?? price;
 }
 
 const categoryBasePrices = { gear: 5, potions: 8, materials: 2, equipment: 15, pets: 25 };

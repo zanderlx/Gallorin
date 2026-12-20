@@ -30,6 +30,7 @@ function settingForm(state, economy = false, catalog) {
 // Validate before converting values: Number('') would otherwise silently become zero.
 export function validateSettingsNumbers(form) {
   for (const input of form.querySelectorAll('input[type="number"]')) {
+    if (input.dataset?.inheritPrice !== undefined && input.value === '' && input.validity.valid) continue;
     if (input.value.trim() && Number.isFinite(input.valueAsNumber) && input.validity.valid) continue;
     let details = input.closest('details');
     while (details) {
@@ -58,7 +59,7 @@ export function economySettingsPage(state) {
 // Keep label clicks from opening numeric editing; steppers live inside the field.
 export function attachSettingsNumbers(root) {
   for (const input of root.querySelectorAll(
-    ':is(#settings-form,#economy-form,#activities-settings-form,#item-sale-form,#gold-form) input[type="number"]'
+    ':is(#settings-form,#economy-form,#town-settings-form,#activities-settings-form,#item-sale-form,#gold-form) input[type="number"]'
   )) {
     if (input.closest('.settings-number')) continue;
     const label = input.closest('label');
@@ -68,7 +69,8 @@ export function attachSettingsNumbers(root) {
     field.className = 'settings-number';
     input.before(field);
     field.append(input);
-    const fitValue = () => field.style.setProperty('--number-digits', Math.max(3, input.value.length));
+    const fitValue = () =>
+      field.style.setProperty('--number-digits', Math.max(3, input.value.length, input.placeholder?.length || 0));
     fitValue();
     input.addEventListener('input', fitValue);
     const controls = document.createElement('span');

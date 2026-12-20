@@ -9,9 +9,9 @@ const field = (name, label, value, max = 1000000, step = 1, description = '') =>
   html`<label class="setting-row"><span><strong>${label}</strong>${description ? html`<small>${description}</small>` : ''}</span><input name="${name}" type="number" min="0" max="${max}" step="${step}" value="${value}" required></label>`;
 const child = (name, content) =>
   html`<details class="music-playlist" data-playlist><summary>${name}<span class="music-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="economy-section-body">${content}</div></details>`;
-const section = (name, content, hasSubsections = true) =>
+export const section = (name, content, hasSubsections = true) =>
   html`<details class="music-group" data-music-group><summary><h2>${name}</h2>${hasSubsections ? html`<button type="button" class="button secondary" data-music-toggle-folder data-child-label="sections">Expand sections</button>` : ''}<span class="music-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="economy-section-body">${content}</div></details>`;
-const actions = () =>
+export const actions = () =>
   html`<div role="status" class="form-status"></div><div class="form-actions"><button type="submit" class="button primary">Save Settings</button><button type="reset" class="button secondary">Cancel Changes</button><button type="button" class="text-button" data-action="defaults">Load Defaults</button></div>`;
 export function economyPage(state) {
   const modifiers = saleModifiers(state.settings),

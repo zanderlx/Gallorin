@@ -19,6 +19,8 @@ import { palettesManagerPage, createPaletteEditor, updatePaletteGrid } from './p
 import { updateZonePalettes, syncZonePaletteChoice } from './zone-palettes.js';
 import { syncZoneSelectionButtons, setZoneSelection, zoneAllSelected } from './zone-selection.js';
 import { activitySettings } from './foraging-engine.js';
+import { townSettingsPage } from './town-settings-page.js';
+import { townDefaults } from './town-settings.js';
 import { activitiesSettingsPage } from './activities-settings.js';
 import { bindInventory } from './inventory.js';
 import { generalStorePage, bindStore } from './general-store.js';
@@ -322,6 +324,7 @@ function pageContent(pageRoute, pageState = state) {
   else if (route === 'activities/foraging') return foragingPage();
   else if (route === 'stable/breeding') return plannedPage(route, state);
   else if (section === 'stable') return stablePage(page, state, catalog, stableLayout.open);
+  else if (route === 'dev/town') return townSettingsPage(state);
   else if (route === 'dev/activities') return activitiesSettingsPage(state);
   else if (route === 'dev/settings') return settingsPage(state, catalog);
   else if (route === 'dev/economy') return economySettingsPage(state);
@@ -988,7 +991,11 @@ document.addEventListener('click', async event => {
   if (intent === 'defaults') {
     const form = button.closest('form');
     for (const [name, value] of Object.entries(
-      form.id === 'activities-settings-form' ? activitySettings() : defaults
+      form.id === 'activities-settings-form'
+        ? activitySettings()
+        : form.id === 'town-settings-form'
+          ? townDefaults
+          : defaults
     )) {
       const input = form.elements.namedItem(name);
       if (!input) continue;
@@ -1138,6 +1145,7 @@ document.addEventListener('submit', async event => {
       'horse-description-form',
       'horse-notes-form',
       'keeper-form',
+      'town-settings-form',
       'activities-settings-form',
       'spawn-settings-form',
       'gold-form',
@@ -1166,7 +1174,8 @@ document.addEventListener('submit', async event => {
   const submit = form.querySelector('[type="submit"]');
   if (submit) submit.disabled = true;
   try {
-    if (['economy-form', 'settings-form', 'activities-settings-form'].includes(form.id)) validateSettingsNumbers(form);
+    if (['economy-form', 'settings-form', 'town-settings-form', 'activities-settings-form'].includes(form.id))
+      validateSettingsNumbers(form);
     const values = Object.fromEntries(new FormData(form));
     if (form.id === 'rarity-settings-form') {
       await action('rarity-settings', readRaritySettings(form));
@@ -1189,6 +1198,17 @@ document.addEventListener('submit', async event => {
         'traits'
       );
       notify('Traits saved.');
+    } else if (form.id === 'town-settings-form') {
+      await action(
+        'town-settings',
+        Object.fromEntries(
+          Object.entries(values)
+            .filter(([, v]) => v !== '')
+            .map(([key, v]) => [key, Number(v)])
+        )
+      );
+      render();
+      notify('Garden and General Store settings saved.');
     } else if (form.id === 'activities-settings-form') {
       await action('activities-settings', {
         gridSize: Number(form.elements.gridSize.value),

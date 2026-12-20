@@ -1385,14 +1385,18 @@ footer > span:last-child {
   font-size: 15px;
   display: block;
 }
-:is(#settings-form, #activities-settings-form) > .setting-row:first-child {
+:is(#settings-form, #town-settings-form, #activities-settings-form) > .setting-row:first-child {
   padding-top: 0;
 }
-:is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .setting-row strong {
+:is(#settings-form, #economy-form, #town-settings-form, #activities-settings-form, #item-sale-form, #gold-form)
+  .setting-row
+  strong {
   font-size: 17px;
 }
 @media (max-width: 480px) {
-  :is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .setting-row strong {
+  :is(#settings-form, #economy-form, #town-settings-form, #activities-settings-form, #item-sale-form, #gold-form)
+    .setting-row
+    strong {
     font-size: 16px;
   }
 }
@@ -1433,11 +1437,14 @@ footer > span:last-child {
   margin-top: 22px;
   flex-wrap: wrap;
 }
-:is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .form-actions {
+:is(#settings-form, #economy-form, #town-settings-form, #activities-settings-form, #item-sale-form, #gold-form)
+  .form-actions {
   justify-content: flex-end;
   margin-top: 20px;
 }
-:is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form) .form-actions [data-action='defaults'] {
+:is(#settings-form, #economy-form, #town-settings-form, #activities-settings-form, #item-sale-form)
+  .form-actions
+  [data-action='defaults'] {
   order: -1;
   margin-right: auto;
 }
@@ -1950,14 +1957,14 @@ td {
   }
 }
 
-:is(#economy-form, #activities-settings-form) input[type='number'],
+:is(#economy-form, #town-settings-form, #activities-settings-form) input[type='number'],
 #settings-form input[type='number'] {
   appearance: textfield;
   -moz-appearance: textfield;
   text-align: center;
 }
-:is(#economy-form, #activities-settings-form) input[type='number']::-webkit-inner-spin-button,
-:is(#economy-form, #activities-settings-form) input[type='number']::-webkit-outer-spin-button,
+:is(#economy-form, #town-settings-form, #activities-settings-form) input[type='number']::-webkit-inner-spin-button,
+:is(#economy-form, #town-settings-form, #activities-settings-form) input[type='number']::-webkit-outer-spin-button,
 #settings-form input[type='number']::-webkit-inner-spin-button,
 #settings-form input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -2389,7 +2396,9 @@ td {
   .form-actions .button {
     padding: 10px 12px;
   }
-  :is(#settings-form, #economy-form, #activities-settings-form, #item-sale-form, #gold-form) .form-actions > button {
+  :is(#settings-form, #economy-form, #town-settings-form, #activities-settings-form, #item-sale-form, #gold-form)
+    .form-actions
+    > button {
     width: 100%;
     justify-content: center;
     white-space: normal;
@@ -2495,11 +2504,15 @@ nav summary {
   display: inline-flex;
   flex: 0 0 auto;
 }
-:is(#settings-form, :is(#economy-form, #activities-settings-form)) .settings-number input[type='number'] {
+:is(#settings-form, :is(#economy-form, #town-settings-form, #activities-settings-form))
+  .settings-number
+  input[type='number'] {
   width: clamp(88px, calc(var(--number-digits, 3) * 1ch + 54px), 170px);
   padding-right: 12px;
 }
-:is(#settings-form, :is(#economy-form, #activities-settings-form)) .settings-number:focus-within input[type='number'] {
+:is(#settings-form, :is(#economy-form, #town-settings-form, #activities-settings-form))
+  .settings-number:focus-within
+  input[type='number'] {
   padding-right: 40px;
 }
 .settings-number-steps {

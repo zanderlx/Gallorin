@@ -72,6 +72,7 @@ const sectionDefinitions = [
     [
       ['dev/settings', 'Encounter & Stable Settings'],
       ['dev/economy', 'Economy Settings'],
+      ['dev/town', 'Garden & General Store'],
       ['dev/zone-settings', 'Zone Settings'],
       ['dev/horse-updates', 'Horse Overrides']
     ]

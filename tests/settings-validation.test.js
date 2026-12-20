@@ -22,6 +22,14 @@ test('settings accept valid numeric values, including fractional multipliers', (
   for (const value of ['0', '150', '1.5']) assert.doesNotThrow(() => validateSettingsNumbers(form(value)));
 });
 
+test('only valid blank price overrides inherit the current economy price', () => {
+  const fields = form('');
+  fields.input.dataset = { inheritPrice: '' };
+  assert.doesNotThrow(() => validateSettingsNumbers(fields));
+  fields.input.validity.valid = false;
+  assert.throws(() => validateSettingsNumbers(fields));
+});
+
 test('settings reject empty, nonnumeric, infinite and constraint-invalid values before saving', () => {
   for (const [value, valid] of [
     ['', true],

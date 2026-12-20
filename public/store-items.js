@@ -9,7 +9,10 @@ export const storeItems = [
   { id: 'hose', name: 'Hose', type: 'gear', price: 30 },
   { id: 'soap', name: 'Soap', type: 'gear', price: 5 }
 ];
-
+export function purchasePrice(state, item) {
+  return state.settings?.town?.['price-' + item.id] ?? item.price;
+}
+export const freeItemLimit = 1000000;
 export function itemCount(state, id, type) {
   return state.inventory?.find(item => item.id === id && item.type === type)?.count ?? 0;
 }

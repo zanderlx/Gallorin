@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { storeItems } from '../public/store-items.js';
+import { storeItems, purchasePrice, freeItemLimit } from '../public/store-items.js';
 import { tamingOptions } from '../public/taming.js';
 
 export function addItem(state, { id, name, type, count, rarity }) {
@@ -46,7 +46,9 @@ export function checkout(state, items) {
 export function buyItem(state, id, count = 1) {
   const item = storeItems.find(entry => entry.id === id);
   if (!item) throw new Error('Choose an item from the General Store.');
-  const total = item.price * count;
+  const unitPrice = purchasePrice(state, item);
+  if (!unitPrice && count > freeItemLimit) throw new Error('Choose a smaller quantity.');
+  const total = unitPrice * count;
   if (!Number.isSafeInteger(total) || state.gold < total) throw new Error('You don’t have enough gold.');
   addItem(state, { ...item, name: id === 'lasso' ? 'Lassos' : item.name, count });
   state.gold -= total;
@@ -57,7 +59,7 @@ export function buyItem(state, id, count = 1) {
     itemId: id,
     itemName: item.name,
     count,
-    unitPrice: item.price,
+    unitPrice,
     amount: -total,
     at: new Date().toISOString()
   });

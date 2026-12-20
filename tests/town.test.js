@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os';
 import { GameStore } from '../src/store.js';
 import { generalStorePage } from '../public/general-store.js';
 import { gardenPage } from '../public/garden.js';
-import { gardenPlants } from '../public/orchard.js';
+import { gardenPlants, ownedPlots, nextPlot, seeds, cropReward } from '../public/orchard.js';
+import { storeItems } from '../public/store-items.js';
+import { townSettingsPage } from '../public/town-settings-page.js';
 
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url)));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url)));
@@ -16,6 +18,86 @@ async function fixture(t) {
   const reopen = () => new GameStore(directory, catalog, defaults).init();
   return { store: await reopen(), reopen };
 }
+
+test('Town pricing, harvest overrides and running timers survive reload and reset', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const { store, reopen } = await fixture(t);
+  const settings = { freePlots: 6 };
+  for (const [index, item] of storeItems.entries()) settings['price-' + item.id] = index;
+  for (const [index, { crop }] of seeds.entries()) {
+    settings['minutes-' + crop] = (index + 1) / 10;
+    settings['yield-' + crop] = index + 4;
+    settings['sale-' + cropReward(crop).id] = index + 12;
+  }
+  await store.action('town-settings', settings);
+  await store.action('current-gold', { gold: 36 });
+  await store.action('checkout', { items: storeItems.map(({ id }) => ({ id, count: 1 })) });
+  assert.equal(store.state.gold, 0);
+  assert.deepEqual(
+    store.state.transactions.slice(-9).map(row => row.unitPrice),
+    [0, 1, 2, 3, 4, 5, 6, 7, 8]
+  );
+  for (const [i, seed] of seeds.entries()) await store.action('plant-seed', { id: seed.id, plot: i + 1 });
+  await store.action('harvest-all');
+  const loaded = await reopen();
+  assert.deepEqual(loaded.state.settings.town, settings);
+  assert.match(townSettingsPage(loaded.state), /name="yield-carrot"[^>]*value="5"/);
+  for (const [index, { crop }] of seeds.entries()) {
+    t.mock.timers.tick(5999);
+    const id = cropReward(crop).id;
+    const plant = loaded.state.garden.trees[index];
+    await assert.rejects(loaded.action('harvest-plot', { id: plant.id }), /not ready/);
+    t.mock.timers.tick(1);
+    await loaded.action('harvest-plot', { id: plant.id });
+    assert.equal(loaded.state.inventory.find(i => i.id === id).count, index === 0 ? 8 : index + 4);
+    await loaded.action('sell-food', { id, count: 1, unitPrice: index + 12 });
+    assert.equal(loaded.state.transactions.at(-1).amount, index + 12);
+  }
+  await loaded.action('town-settings', {});
+  const reset = await reopen();
+  assert.match(gardenPage(reset.state), /Ready in 14:30/);
+  assert.match(generalStorePage(reset.state), /90g/);
+  await reset.action('sell-food', { id: 'apple', count: 1, unitPrice: 5 });
+  assert.equal(ownedPlots(reset.state).size, 6);
+});
+
+test('Plot allowance changes preserve purchases, including plots inside a later free range', async t => {
+  const { store, reopen } = await fixture(t);
+  const prices = { firstPlotPrice: 27, plotIncrement: 13 };
+  await store.action('current-gold', { gold: 67 });
+  await store.action('town-settings', { ...prices, freePlots: 1 });
+  for (const [plot, price] of [
+    [1, 27],
+    [2, 40]
+  ]) {
+    assert.deepEqual(nextPlot(ownedPlots(store.state), store.state), { index: plot, price });
+    await store.action('buy-plot', { plot });
+  }
+  assert.equal(store.state.gold, 0);
+  await store.action('town-settings', { freePlots: 12 });
+  assert.equal(ownedPlots(store.state).size, 12);
+  await store.action('town-settings', { ...prices, freePlots: 1 });
+  const { state } = await reopen();
+  assert.deepEqual(nextPlot(ownedPlots(state), state), { index: 3, price: 53 });
+});
+test('Invalid town settings leave the save untouched', async t => {
+  const { store } = await fixture(t);
+  const before = store.snapshot();
+  for (const invalid of [
+    { freePlots: 0 },
+    { firstPlotPrice: -1 },
+    { plotIncrement: 1.5 },
+    { 'minutes-apple': 0.01 },
+    { 'yield-berry': 0 },
+    { 'price-soap': true },
+    { 'sale-peach': null },
+    { unknown: 5 },
+    []
+  ]) {
+    await assert.rejects(store.action('town-settings', invalid), /Invalid/);
+    assert.deepEqual(store.snapshot(), before);
+  }
+});
 
 test('Five starter lassos are granted once and only successful wild captures consume them', async t => {
   const { store, reopen } = await fixture(t);

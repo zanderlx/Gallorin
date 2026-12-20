@@ -6,19 +6,40 @@ export function cropReward(crop = 'apple') {
 }
 
 export const plotsPerPage = 12;
-export function nextPlot(owned) {
-  let index = 3;
+export const plotDefaults = { freePlots: 3, firstPlotPrice: 100, plotIncrement: 50 };
+export function freePlots(state) {
+  return state.settings?.town?.freePlots ?? plotDefaults.freePlots;
+}
+export function nextPlot(owned, state) {
+  const { firstPlotPrice, plotIncrement } = { ...plotDefaults, ...state.settings?.town };
+  let index = freePlots(state);
   while (owned.has(index)) index++;
-  return { index, price: 100 + 50 * (owned.size - 3) };
+  return { index, price: firstPlotPrice + plotIncrement * (owned.size - freePlots(state)) };
 }
 export function ownedPlots(state) {
   // Pre-purchase saves keep every occupied plot, even after clearing it.
-  const owned = new Set([0, 1, 2, ...(state.garden?.unlocked ?? [])]);
+  const owned = new Set(state.garden?.unlocked ?? []);
+  for (let i = 0; i < freePlots(state); i++) owned.add(i);
   state.garden?.trees?.forEach((plant, i) => owned.add(plant.plot ?? i + 1));
   return owned;
 }
-export const growthMinutes = 15;
-export const itemsPerHarvest = 3;
+export function growthMinutes(state, crop = 'apple') {
+  return state.settings?.town?.['minutes-' + crop] ?? 15;
+}
+export function itemsPerHarvest(state, crop = 'apple') {
+  return state.settings?.town?.['yield-' + crop] ?? 3;
+}
+export function cropDescription(state, crop) {
+  const minutes = growthMinutes(state, crop);
+  return (
+    itemsPerHarvest(state, crop) +
+    ' ' +
+    cropReward(crop).name.toLowerCase() +
+    ' every ' +
+    minutes +
+    (minutes === 1 ? ' minute' : ' minutes')
+  );
+}
 
 // The original tree is available even in saves that predate the Garden.
 export function gardenPlants(state) {
@@ -38,7 +59,7 @@ export function gardenPlots(state) {
   return plots;
 }
 
-export function secondsToHarvest(tree, now = Date.now()) {
+export function secondsToHarvest(tree, state, now = Date.now()) {
   const start = tree.harvestedAt ?? tree.plantedAt;
-  return start == null ? 0 : Math.max(0, Math.ceil((start + growthMinutes * 60000 - now) / 1000));
+  return start == null ? 0 : Math.max(0, Math.ceil((start + growthMinutes(state, tree.crop) * 60000 - now) / 1000));
 }

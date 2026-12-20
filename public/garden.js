@@ -5,6 +5,7 @@ import {
   nextPlot,
   ownedPlots,
   plotsPerPage,
+  cropDescription,
   itemsPerHarvest,
   growthMinutes,
   secondsToHarvest,
@@ -19,10 +20,10 @@ function statusText(seconds) {
   return `Ready in ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function stage(tree, seconds) {
+function stage(tree, seconds, state) {
   if (!seconds) return 'ripe';
-  if (tree.harvestedAt != null || seconds <= growthMinutes * 20) return 'mature';
-  return seconds > growthMinutes * 40 ? 'seedling' : 'young';
+  if (tree.harvestedAt != null || seconds <= growthMinutes(state, tree.crop) * 20) return 'mature';
+  return seconds > growthMinutes(state, tree.crop) * 40 ? 'seedling' : 'young';
 }
 
 function title(index, tree) {
@@ -33,7 +34,7 @@ function title(index, tree) {
 }
 
 let page = 0;
-function plot(tree, index, owned, next) {
+function plot(tree, index, owned, next, state) {
   if (!owned.has(index)) {
     const available = index === next.index;
     return html`<button type="button" class="orchard-plot" data-slot="${index}" data-plot="" data-lock="${available ? 'next' : 'later'}" ${available ? '' : raw('disabled')}>
@@ -46,8 +47,8 @@ function plot(tree, index, owned, next) {
           <span class="orchard-bed" aria-hidden="true">${raw(icon('plus'))}</span>
           <span class="plot-sign">Plot ${number(index + 1)}<small>Plant a seed</small></span>
         </button>`;
-  const seconds = secondsToHarvest(tree);
-  return html`<button type="button" class="orchard-plot" data-slot="${index}" data-plot="${tree.id}" data-stage="${stage(tree, seconds)}">
+  const seconds = secondsToHarvest(tree, state);
+  return html`<button type="button" class="orchard-plot" data-slot="${index}" data-plot="${tree.id}" data-stage="${stage(tree, seconds, state)}">
     <span class="orchard-tree" data-crop="${tree.crop ?? 'apple'}" aria-hidden="true">${[1, 2, 3].map(() => harvestIcon(cropReward(tree.crop).id))}</span>
     <span class="plot-sign">${title(index, tree)}<small data-tree-status>${statusText(seconds)}</small></span>
   </button>`;
@@ -56,16 +57,16 @@ function plot(tree, index, owned, next) {
 export function gardenPage(state) {
   const trees = gardenPlots(state);
   const owned = ownedPlots(state);
-  const next = nextPlot(owned);
+  const next = nextPlot(owned, state);
   const pages = trees.length / plotsPerPage;
   page = Math.min(page, pages - 1);
   const start = page * plotsPerPage;
-  const ready = trees.filter(tree => tree && !secondsToHarvest(tree)).length;
+  const ready = trees.filter(tree => tree && !secondsToHarvest(tree, state)).length;
   return String(html`<div class="page-heading orchard-heading"><h1>Garden</h1>
     <a class="button secondary" href="#town/store">General Store</a></div>
     <div class="orchard panel">
       <div class="orchard-field">
-        ${trees.slice(start, start + plotsPerPage).map((tree, i) => plot(tree, start + i, owned, next))}
+        ${trees.slice(start, start + plotsPerPage).map((tree, i) => plot(tree, start + i, owned, next, state))}
       </div>
       <div class="orchard-bar">
         <span>${number(owned.size)} plots owned · ${number(trees.filter(Boolean).length)} planted</span>
@@ -73,7 +74,7 @@ export function gardenPage(state) {
       </div>
       <div class="orchard-bar">
         <div><strong data-ready>${number(ready)} ready to harvest</strong>
-        <div>${itemsPerHarvest} items per plot every ${growthMinutes} minutes, even while away.</div></div>
+        <div>Crops grow while you’re away.</div></div>
         <button class="button primary" data-action="harvest-all" ${ready ? '' : raw('disabled')}>Harvest All</button>
       </div>
     </div>
@@ -81,7 +82,7 @@ export function gardenPage(state) {
 }
 
 function purchasePlot(state, index) {
-  const { price } = nextPlot(ownedPlots(state));
+  const { price } = nextPlot(ownedPlots(state), state);
   const enough = state.gold >= price;
   return html`<h2 id="plot-title">Unlock plot ${number(index + 1)}?</h2>
     <p>Pay ${number(price)}g once. This plot stays yours when you change plants.</p>
@@ -90,11 +91,11 @@ function purchasePlot(state, index) {
     <button type="button" class="button primary" data-action="buy-plot" data-slot="${index}" ${enough ? '' : raw('disabled')}>Unlock · ${number(price)}g</button></div>`;
 }
 
-function confirmChange(tree, index, seed) {
+function confirmChange(state, tree, index, seed) {
   const verb = seed ? 'Replace' : 'Remove';
   return html`<h2 id="plot-title">${verb} ${title(index, tree)}?</h2>
     <p>Ripe produce goes to Inventory. Unfinished growth and the original seed will be lost.</p>
-    <p>${seed ? 'This uses 1 ' + seed.name + ' and starts a new ' + growthMinutes + '-minute growing cycle.' : 'The plot stays unlocked.'}</p>
+    <p>${seed ? 'This uses 1 ' + seed.name + ' and starts a new ' + growthMinutes(state, seed.crop) + '-minute growing cycle.' : 'The plot stays unlocked.'}</p>
     <div class="form-actions"><button type="button" class="button secondary" data-back>Keep plant</button>
     <button type="button" class="button danger" data-action="${seed ? 'replace-plant' : 'clear-plot'}" data-slot="${index}" data-plant="${tree.id}" data-id="${seed?.id}">${verb} plant</button></div>`;
 }
@@ -103,20 +104,20 @@ function seedPicker(state, index, replacing = false) {
   return html`<h2 id="plot-title">${replacing ? 'Choose a replacement' : 'Plant a seed'}</h2>
     ${seeds.map(
       item => html`<div class="seed-option">${harvestIcon(item.id)}<span>${item.name} · ${number(itemCount(state, item.id, item.type))} owned
-    <small>${itemsPerHarvest} ${cropReward(item.crop).name.toLowerCase()} every ${growthMinutes} minutes</small></span>
+    <small>${cropDescription(state, item.crop)}</small></span>
     <button type="button" class="button primary" ${replacing ? raw('data-select-seed') : raw('data-action="plant-seed"')} data-slot="${index}" data-id="${item.id}" aria-label="Plant ${item.name}" ${itemCount(state, item.id, item.type) ? '' : raw('disabled')}>${replacing ? 'Choose' : 'Plant'}</button></div>`
     )}
     <a class="button secondary" href="#town/store">Buy seeds</a>`;
 }
 
 function inspectPlant(tree, index, state) {
-  const seconds = secondsToHarvest(tree);
+  const seconds = secondsToHarvest(tree, state);
   const produce = cropReward(tree.crop).name.toLowerCase();
-  const price = foodSalePrice({ type: 'food', rarity: 'common' }, state.settings);
+  const price = foodSalePrice({ ...cropReward(tree.crop), type: 'food' }, state.settings);
   return html`<h2 id="plot-title">${title(index, tree)}</h2>
     <p data-countdown>${statusText(seconds)}</p>
     <p>${tree.plantedAt ? 'Planted ' + new Date(tree.plantedAt).toLocaleString() + '. ' : ''}Sell ${produce} for ${number(price)}g each.</p>
-    <button type="button" class="button primary" data-action="harvest-plot" data-id="${tree.id}" ${seconds ? raw('disabled') : ''}>Harvest ${itemsPerHarvest} ${produce}</button>
+    <button type="button" class="button primary" data-action="harvest-plot" data-id="${tree.id}" ${seconds ? raw('disabled') : ''}>Harvest ${number(itemsPerHarvest(state, tree.crop))} ${produce}</button>
     ${
       index
         ? html`<div class="form-actions"><button type="button" class="button secondary" data-replace>Replace plant</button>
@@ -162,10 +163,11 @@ export function bindGarden(root, state, render) {
           if (!control) return;
           if (control.hasAttribute('data-back')) return selected ? inspect() : dialog.close();
           if (control.hasAttribute('data-replace')) show(seedPicker(state, index, true));
-          if (control.hasAttribute('data-clear')) show(confirmChange(selected, index));
+          if (control.hasAttribute('data-clear')) show(confirmChange(state, selected, index));
           if (control.hasAttribute('data-select-seed'))
             show(
               confirmChange(
+                state,
                 selected,
                 index,
                 seeds.find(seed => seed.id === control.dataset.id)
@@ -178,12 +180,12 @@ export function bindGarden(root, state, render) {
     let ready = 0;
     trees.forEach((tree, index) => {
       if (!tree) return;
-      const seconds = secondsToHarvest(tree);
+      const seconds = secondsToHarvest(tree, state);
       if (!seconds) ready++;
       const button = plots[index - start];
       if (!button) return;
       if (button.dataset.stage !== 'ripe') {
-        button.dataset.stage = stage(tree, seconds);
+        button.dataset.stage = stage(tree, seconds, state);
         button.querySelector('[data-tree-status]').textContent = statusText(seconds);
       }
       if (dialog.open && selected === tree && dialog.querySelector('[data-countdown]')) {

@@ -1,17 +1,17 @@
-import { cropReward, itemsPerHarvest, growthMinutes } from './orchard.js';
+import { cropDescription } from './orchard.js';
 import { html, raw, number, icon, setHTML } from './ui.js';
-import { storeItems, itemCount } from './store-items.js';
+import { storeItems, itemCount, purchasePrice, freeItemLimit } from './store-items.js';
 import { harvestIcon } from './harvest-icons.js';
 import { inventorySalePrice } from './item-sales.js';
 
 const basket = new Map();
-function basketTotal() {
-  return storeItems.reduce((sum, item) => sum + item.price * (basket.get(item.id) || 0), 0);
+function basketTotal(state) {
+  return storeItems.reduce((sum, item) => sum + purchasePrice(state, item) * (basket.get(item.id) || 0), 0);
 }
 
 function product(item, state, selling = false) {
   const count = itemCount(state, item.id, item.type);
-  const price = selling ? inventorySalePrice(item, state.settings) : item.price;
+  const price = selling ? inventorySalePrice(item, state.settings) : purchasePrice(state, item);
   const reserved = !selling && basket.get(item.id);
   return html`<button class="shop-product" data-product="${item.id}" aria-haspopup="dialog">
     <span class="shop-art">${harvestIcon(item.id) || raw(icon('leaf'))}</span>
@@ -53,14 +53,14 @@ function produce(state) {
     : html`<div class="panel shop-empty">${harvestIcon('apple')}<h2>No produce to sell</h2><a class="button secondary" href="#town/garden">Visit the Garden</a></div>`;
 }
 
-function basketLabel() {
+function basketLabel(state) {
   const count = [...basket.values()].reduce((sum, n) => sum + n, 0);
-  return html`${raw(icon('bag'))} Basket (${number(count)}) · ${number(basketTotal())}g`;
+  return html`${raw(icon('bag'))} Basket (${number(count)}) · ${number(basketTotal(state))}g`;
 }
 
 export function generalStorePage(state) {
   return String(html`<div class="page-heading"><h1>General Store</h1>
-    <button class="button secondary" data-basket aria-haspopup="dialog">${basketLabel()}</button></div>
+    <button class="button secondary" data-basket aria-haspopup="dialog">${basketLabel(state)}</button></div>
     <div class="storefront">
       <div class="shop-tabs">
         <button aria-pressed="true" data-counter="buy">Buy</button>
@@ -72,19 +72,18 @@ export function generalStorePage(state) {
     <dialog class="panel inventory-operation shop-dialog" aria-labelledby="shop-title"></dialog>`);
 }
 
-function description(item) {
+function description(item, state) {
   if (item.id === 'lasso') return 'Use one lasso to tame any wild horse.';
-  if (item.crop)
-    return `Grow ${itemsPerHarvest} ${cropReward(item.crop).name.toLowerCase()} every ${growthMinutes} minutes in the Garden.`;
+  if (item.crop) return `Grow ${cropDescription(state, item.crop)} in the Garden.`;
   return 'Horse care item. Bonding is not available yet.';
 }
 
-function purchaseForm(item, owned, price, selling) {
+function purchaseForm(state, item, owned, price, selling) {
   const quantity = selling ? 1 : basket.get(item.id) || 1;
   return html`<form>
     <div class="inventory-operation-heading"><div class="inventory-item-icon">${harvestIcon(item.id) || raw(icon('leaf'))}</div>
       <div><h2 id="shop-title">${item.name}</h2><span class="inventory-price">${number(price)}g each · ${number(owned)} owned</span></div></div>
-    ${selling ? '' : html`<p>${description(item)}</p>`}
+    ${selling ? '' : html`<p>${description(item, state)}</p>`}
     <div class="inventory-quantity"><label class="zone-field">Quantity<input type="number" name="quantity" min="1" step="1" value="${quantity}" required autofocus></label>
     <button type="button" class="button secondary" data-max>${selling ? 'All' : 'Max'}</button></div>
     <p role="status"></p>
@@ -93,13 +92,13 @@ function purchaseForm(item, owned, price, selling) {
 }
 
 function receipt(state) {
-  const total = basketTotal();
+  const total = basketTotal(state);
   const lines = storeItems.filter(item => basket.has(item.id));
   return html`<form><h2 id="shop-title">Shopping basket</h2>
     ${
       lines.length
         ? html`${lines.map(
-            item => html`<div class="basket-line"><button type="button" class="text-button" data-edit="${item.id}">${item.name} × ${number(basket.get(item.id))}</button><strong>${number(basket.get(item.id) * item.price)}g</strong>
+            item => html`<div class="basket-line"><button type="button" class="text-button" data-edit="${item.id}">${item.name} × ${number(basket.get(item.id))}</button><strong>${number(basket.get(item.id) * purchasePrice(state, item))}g</strong>
     <button type="button" class="icon-button" data-remove="${item.id}" aria-label="Remove ${item.name}">${raw(icon('trash'))}</button></div>`
           )}
     <p role="status">Total ${number(total)}g · ${total <= state.gold ? number(state.gold - total) + 'g left' : 'Need ' + number(total - state.gold) + 'g more'}</p>`
@@ -117,7 +116,7 @@ export function bindStore(root, state, { action, render, notify }) {
     busy = false;
 
   function refresh() {
-    setHTML(cart, basketLabel());
+    setHTML(cart, basketLabel(state));
     setHTML(counter, selling ? produce(state) : shelves(state));
     for (const button of root.querySelectorAll('[data-counter]'))
       button.setAttribute('aria-pressed', String((button.dataset.counter === 'sell') === selling));
@@ -157,7 +156,7 @@ export function bindStore(root, state, { action, render, notify }) {
     const form = open(receipt(state));
     form.onsubmit = event => {
       event.preventDefault();
-      if (basket.size && basketTotal() <= state.gold)
+      if (basket.size && basketTotal(state) <= state.gold)
         void trade('checkout', { items: [...basket].map(([id, count]) => ({ id, count })) });
     };
     for (const button of form.querySelectorAll('[data-remove]'))
@@ -176,10 +175,10 @@ export function bindStore(root, state, { action, render, notify }) {
   }
   function choose(item, sale, editing = false) {
     const owned = itemCount(state, item.id, item.type);
-    const price = sale ? inventorySalePrice(item, state.settings) : item.price;
-    const other = sale ? 0 : basketTotal() - (basket.get(item.id) || 0) * price;
-    const max = sale ? owned : Math.max(0, Math.floor((state.gold - other) / price));
-    const form = open(purchaseForm(item, owned, price, sale));
+    const price = sale ? inventorySalePrice(item, state.settings) : purchasePrice(state, item);
+    const other = sale ? 0 : basketTotal(state) - (basket.get(item.id) || 0) * price;
+    const max = sale ? owned : price === 0 ? freeItemLimit : Math.max(0, Math.floor((state.gold - other) / price));
+    const form = open(purchaseForm(state, item, owned, price, sale));
     const quantity = form.elements.namedItem('quantity');
     quantity.max = String(max);
     const update = () => {

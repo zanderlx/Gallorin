@@ -1,4 +1,5 @@
-import { plantSeed, harvestGarden, buyPlot, clearPlot } from './garden.js';
+import { validateTownSettings } from '../public/town-settings.js';
+import { rememberPlots, plantSeed, harvestGarden, buyPlot, clearPlot } from './garden.js';
 import { addItem, buyItem, checkout, payForTaming } from './inventory.js';
 import { migrateHorseColors } from '../public/horse-colors.js';
 import { forageRewards, HARVESTS } from '../public/harvest-rewards.js';
@@ -517,6 +518,10 @@ export class GameStore {
         const rewards = Object.entries(payload.counts).flatMap(([food, count]) => forageRewards(food, count));
         for (const reward of rewards) addItem(next, reward);
         next.foragingReceipts = [...(next.foragingReceipts || []).slice(-63), { id: payload.roundId, rewards }];
+      } else if (type === 'town-settings') {
+        const settings = validateTownSettings(payload);
+        rememberPlots(next);
+        next.settings.town = settings;
       } else if (type === 'activities-settings') {
         if (
           !Number.isInteger(payload.gridSize) ||
