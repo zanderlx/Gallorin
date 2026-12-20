@@ -72,9 +72,10 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '210');
   await click('[data-id="apple-tree-seed"]');
   await go('town/garden');
+  await click('[data-plot=""]');
   await click('[data-action="plant-apple-tree"]');
   await waitFor(() => document.querySelectorAll('[data-tree-status]').length === 2);
-  assert.equal(await run(() => document.querySelectorAll('[data-action="harvest-apple-tree"]:enabled').length), 1);
+  assert.equal(await run(() => document.querySelectorAll('[data-stage="ripe"]').length), 1);
   for (const theme of ['default', 'pastel-rose']) {
     if (theme !== 'default') {
       await go('dev/appearance');
@@ -134,11 +135,29 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         await run(
           () =>
             document.documentElement.scrollWidth === innerWidth &&
-            !!document.querySelector('[data-action="harvest-apple-tree"]:disabled')
+            !!document.querySelector('[data-stage="seedling"]') &&
+            [...document.querySelectorAll('[data-plot]')].every(b => b.scrollWidth <= b.clientWidth + 1)
         )
       );
     }
   }
+  await click('[data-stage="seedling"]');
+  await run(() => {
+    window.originalNow = Date.now;
+    Date.now = () => window.originalNow() + 450000;
+  });
+  await waitFor(() => !!document.querySelector('[data-stage="young"]'));
+  await run(() => {
+    Date.now = () => window.originalNow() + 900000;
+  });
+  await waitFor(() => !!document.querySelector('[data-action="harvest-apple-tree"]:enabled'));
+  await run(() => {
+    Date.now = window.originalNow;
+  });
+  await click('.orchard-dialog .icon-button');
+  await go('town/store');
+  await go('town/garden');
+  await click('[data-plot="permanent"]');
   await click('[data-action="harvest-apple-tree"]');
   await waitFor(() => document.querySelector('.page-heading')?.textContent.includes('3 red apples owned'));
   await go('wilds/aetherion');

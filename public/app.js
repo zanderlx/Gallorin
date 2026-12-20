@@ -1022,13 +1022,12 @@ document.addEventListener('click', async event => {
       profile.close();
       render();
       notify('Removed and saved.');
-    } else if (intent === 'plant-apple-tree' || intent === 'harvest-apple-tree') {
+    } else if (['plant-apple-tree', 'harvest-apple-tree', 'harvest-all'].includes(intent)) {
       await action(intent, { id });
       render();
       const planted = intent === 'plant-apple-tree';
-      const target = planted
-        ? main.querySelector('.garden-trees article:last-child .button')
-        : main.querySelector('.garden-trees button:enabled');
+      const plots = main.querySelectorAll('[data-plot]');
+      const target = planted ? plots[plots.length - 2] : [...plots].find(plot => plot.dataset.plot === id);
       (target || main).focus({ preventScroll: true });
       notify(planted ? 'Apple tree planted.' : 'Apples added to Inventory.');
     } else if (intent === 'buy-item') {

@@ -10,12 +10,14 @@ export function plantAppleTree(state) {
   state.garden.trees.push({ id: randomUUID(), plantedAt: Date.now() });
 }
 
-export function harvestAppleTree(state, id) {
-  const tree = appleTrees(state).find(entry => entry.id === id);
+export function harvestAppleTree(state, id, all = false) {
   const now = Date.now();
-  if (!tree || secondsToHarvest(tree, now) !== 0) throw new Error('This tree is not ready to harvest.');
-  addItem(state, { ...HARVESTS.apple[0], type: 'food', count: applesPerHarvest });
+  const ready = appleTrees(state).filter(tree => (all || tree.id === id) && secondsToHarvest(tree, now) === 0);
+  if (!ready.length) throw new Error('This tree is not ready to harvest.');
+  addItem(state, { ...HARVESTS.apple[0], type: 'food', count: applesPerHarvest * ready.length });
   state.garden ??= {};
-  if (tree.id === 'permanent') state.garden.lastHarvest = now;
-  else tree.harvestedAt = now;
+  for (const tree of ready) {
+    if (tree.id === 'permanent') state.garden.lastHarvest = now;
+    else tree.harvestedAt = now;
+  }
 }

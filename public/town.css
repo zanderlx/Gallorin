@@ -1,0 +1,203 @@
+.orchard.panel {
+  padding: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.orchard-heading .harvest-art {
+  width: 26px;
+  height: 26px;
+}
+.orchard-field {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: end;
+  gap: 24px 6px;
+  position: relative;
+  isolation: isolate;
+  padding: 44px 10px 24px;
+  background: url('/assets/orchard-ground.svg'), linear-gradient(#628646, #345737);
+}
+.orchard-field:before,
+.orchard-field:after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+}
+.orchard-field:before {
+  height: 215px;
+  background:
+    linear-gradient(transparent 65%, #628646),
+    url('/assets/zones/sunlit-meadow.svg') center 43% / cover;
+}
+.orchard-field:after {
+  top: 144px;
+  height: 56px;
+  background:
+    repeating-linear-gradient(90deg, #513825 0 3px, #ad804e 3px 12px, #eac87e 12px 15px, transparent 15px 84px),
+    linear-gradient(
+      transparent 10px,
+      #ddaf72 10px 13px,
+      #97623d 13px 20px,
+      #593925 20px 23px,
+      transparent 23px 34px,
+      #ce9b62 34px 37px,
+      #875a39 37px 44px,
+      #593925 44px 47px,
+      transparent 47px
+    );
+  transform: skewY(-1deg);
+}
+.orchard-plot {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  position: relative;
+  width: min(30%, 270px);
+  height: 282px;
+  border: 0;
+  border-radius: var(--radius-card);
+  cursor: pointer;
+  color: #fff2cb;
+  background: none;
+  padding: 0;
+}
+.orchard-plot[data-plot=''] {
+  height: 150px;
+}
+.orchard-plot[data-stage='seedling']:before {
+  width: 40%;
+}
+.orchard-plot:only-of-type,
+.orchard-plot:first-child:nth-last-child(2),
+.orchard-plot:nth-child(2):last-child {
+  width: min(47%, 304px);
+}
+@container (max-width:670px) {
+  .orchard-plot {
+    width: 47%;
+  }
+}
+.orchard-plot:before {
+  content: '';
+  position: absolute;
+  bottom: 53px;
+  width: 85%;
+  height: 31px;
+  border-radius: 50%;
+  background: #162d21aa;
+  z-index: -1;
+}
+.orchard-tree {
+  width: 100%;
+  max-width: 232px;
+  aspect-ratio: 240/220;
+  background: url('/assets/orchard-tree.svg') center/contain no-repeat;
+  position: relative;
+  transform-origin: center bottom;
+}
+[data-stage='seedling'] .orchard-tree {
+  transform: scale(0.35);
+}
+[data-stage='young'] .orchard-tree {
+  transform: scale(0.67);
+}
+.orchard-tree .harvest-art {
+  position: absolute;
+  width: 19%;
+  height: 21%;
+  left: 12%;
+  top: 31%;
+  filter: drop-shadow(0 2px 2px #341e0e88);
+}
+.orchard-tree img:nth-child(2) {
+  left: 45%;
+  top: 17%;
+}
+.orchard-tree img:nth-child(3) {
+  left: 68%;
+  top: 37%;
+}
+.orchard-plot:not([data-stage='ripe']) img {
+  visibility: hidden;
+}
+.plot-sign {
+  background: linear-gradient(#60402a, #362014);
+  border: 2px solid #bc9156;
+  border-radius: 4px;
+  padding: 5px 9px;
+  line-height: 1.45;
+  font: 600 15px/1.45 var(--font-ui);
+  min-width: 76%;
+}
+.plot-sign small,
+.seed-option small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+.plot-sign small {
+  color: #ffda94;
+}
+.orchard-plot:is(:hover, :focus-visible) .plot-sign {
+  border-color: #fff1b2;
+}
+.orchard-bed {
+  background: repeating-linear-gradient(165deg, #895936 0 9px, #693e25 10px 14px);
+  border: 5px solid #af8252;
+  border-radius: 50%;
+  width: 85%;
+  height: 63px;
+  margin-bottom: 8px;
+  display: grid;
+  place-items: center;
+}
+.orchard-bed .icon {
+  background: #382618;
+  border: 2px solid #f5dc9c;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  padding: 7px;
+}
+.orchard-bar,
+.seed-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.orchard-bar {
+  justify-content: space-between;
+  padding: 18px var(--panel-padding);
+  font-size: var(--label-size);
+  color: var(--muted);
+}
+.orchard-bar strong {
+  color: var(--gold);
+  font-size: 17px;
+}
+.orchard-dialog form > .icon-button {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+.orchard-dialog :is(p, h2) {
+  margin: 0;
+}
+.orchard-dialog h2 {
+  padding-right: 35px;
+}
+.orchard-dialog [data-countdown] {
+  color: var(--gold);
+}
+.seed-option .harvest-art {
+  width: 52px;
+  height: 52px;
+}
+.seed-option span {
+  flex: 1;
+}
+.seed-option small {
+  color: var(--muted);
+}

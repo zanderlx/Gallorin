@@ -111,7 +111,9 @@ test('Garden grows offline, persists each tree and credits each harvest only onc
   assert.equal(appleTrees(loaded.state)[1].plantedAt, tree.plantedAt);
   await assert.rejects(harvest(loaded, tree.id), /not ready/);
   t.mock.timers.tick(900000);
-  await harvest(loaded, tree.id);
+  await loaded.action('harvest-all');
+  assert.equal(loaded.state.inventory.find(item => item.id === 'apple').count, 12);
+  await assert.rejects(loaded.action('harvest-all'), /not ready/);
   assert.equal(appleTrees(loaded.state).length, 2);
 });
 
