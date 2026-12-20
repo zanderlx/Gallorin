@@ -1019,6 +1019,39 @@ option:not(nav option) {
   gap: 10px;
   margin-left: auto;
 }
+/* Keep My Horses search on the player axis, independent of the visible tools. */
+.collection-toolbar:has(.horse-folder-toolbar) {
+  display: flex;
+  flex-flow: row wrap;
+  justify-content: center;
+  row-gap: var(--action-gap);
+}
+.stable-search:has(.horse-folder-toolbar) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 60%, 480px) minmax(0, 1fr);
+  flex: 0 0 100%;
+}
+.stable-collection .stable-search:has(.horse-folder-toolbar) .search-field {
+  grid-column: 2;
+}
+.stable-search .horse-folder-toolbar {
+  width: max-content;
+}
+.collection-toolbar:has(.horse-folder-toolbar) .stable-sort-controls {
+  margin: 0;
+}
+#horse-search {
+  text-overflow: ellipsis;
+}
+@media (max-width: 600px) {
+  .stable-search:has(.horse-folder-toolbar) {
+    grid-template-columns: 0 minmax(0, 1fr) 0;
+  }
+  .stable-search .horse-folder-toolbar {
+    grid-column: 2;
+    justify-self: center;
+  }
+}
 .stable-sort-controls .sort-field {
   white-space: nowrap;
 }

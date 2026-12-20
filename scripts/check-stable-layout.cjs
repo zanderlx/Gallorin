@@ -4,6 +4,7 @@ const { writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
 
 module.exports = async function checkLayout({ win, run, wait, directory, origin }) {
+  console.log('Layout diagnostics:', directory);
   const capture = async name => {
     await new Promise(resolve => setTimeout(resolve, 300));
     await writeFile(join(directory, name + '.png'), (await win.webContents.capturePage()).toPNG());
@@ -44,6 +45,8 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
   win.webContents.debugger.attach();
   await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
   const themes = await visualThemes();
+  const { workAreaSize } = require('electron').screen.getPrimaryDisplay();
+  console.log('Desktop work area:', workAreaSize);
   for (const theme of themes) {
     if (theme !== 'default') {
       await run(() => (location.hash = 'dev/appearance'));
@@ -96,10 +99,16 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
       form.querySelector('.primary').click();
     });
     for (const [width, height] of [
+      [workAreaSize.width, workAreaSize.height],
+      [1920, 1080],
       [1440, 960],
       [1421, 768],
       [1420, 768],
+      [1280, 800],
+      [1201, 768],
       [1200, 768],
+      [1101, 768],
+      [1100, 768],
       [1024, 768],
       [901, 768],
       [900, 640],
@@ -107,7 +116,7 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
     ]) {
       win.setContentSize(width, height);
       await new Promise(resolve => setTimeout(resolve, 150));
-      const searchWidth = await run(() => {
+      const metrics = await run(() => {
         const button = document.querySelector('.stable-filter-button');
         button.focus();
         const search = document.querySelector('#horse-search').getBoundingClientRect();
@@ -119,10 +128,20 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
           document.activeElement !== button
         )
           throw Error('Toolbar layout or focus failed at ' + innerWidth);
-        return search.width;
+        const player = document.querySelector('.music-player').getBoundingClientRect();
+        const icons = [...document.querySelectorAll('.horse-folder-toolbar > button:not([hidden])')];
+        return {
+          width: search.width,
+          offset: (search.left + search.right - innerWidth) / 2,
+          playerOffset: (search.left + search.right - player.left - player.right) / 2,
+          iconWidths: icons.map(icon => icon.getBoundingClientRect().width)
+        };
       });
-      assert.ok(searchWidth >= 220, `${theme} at ${width}px: search width ${searchWidth}px is below 220px`);
-      if ([1440, 1024, 800].includes(width)) await capture(theme + '-' + width);
+      if ([1920, 1440, 1280, 1024, 901, 800].includes(width)) await capture(theme + '-' + width);
+      const context = `${theme} at ${width}px: ${JSON.stringify(metrics)}`;
+      assert.ok(metrics.width >= 220 && metrics.width <= 480, context);
+      assert.ok(Math.abs(metrics.offset) < 1 && Math.abs(metrics.playerOffset) < 1, context);
+      assert.deepEqual(metrics.iconWidths, [44, 44, 44], context);
       if (width === 800) {
         await run(() => document.querySelector('.stable-filter-button').click());
         await capture(theme + '-filters');
