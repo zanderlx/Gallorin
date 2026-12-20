@@ -19,7 +19,7 @@
 .dev-results > div,
 .dev-row,
 .dev-search,
-.dev-scope label {
+.dev-scope > div {
   display: flex;
   align-items: center;
   gap: var(--action-gap);
@@ -96,6 +96,8 @@
   display: none;
 }
 #developer-form.panel {
+  align-self: start;
+  max-height: 100%;
   min-width: 0;
   min-height: 0;
   display: grid;
@@ -114,7 +116,7 @@
   margin: 5px 0 -10px;
 }
 .dev-workspace .dev-tabs button:not(.text-button) {
-  font-size: 14px;
+  font-size: 16px;
   min-height: 38px;
   padding: 6px 10px;
   border-radius: 0;
@@ -136,7 +138,7 @@
 }
 .dev-scroll h3 {
   color: var(--gold);
-  font-size: 19px;
+  font-size: 21px;
   margin: 16px 0 2px;
 }
 .dev-scroll p {
@@ -158,17 +160,27 @@
 .dev-row .setting-row {
   flex: 1;
   min-width: 0;
-  padding: 12px 4px;
+  padding: 10px 4px;
+  line-height: 1.4;
   border: 0;
 }
+.dev-row .setting-row strong,
+.dev-results strong {
+  font-size: 17px;
+}
+.dev-workspace input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+}
 .dev-row .setting-row small {
-  margin-top: 1px;
-  font-size: 13px;
+  margin-top: 2px;
+  font-size: 15px;
 }
 .dev-row .setting-row .dev-meta,
 .dev-results small {
   color: var(--gold);
-  font-size: 12px;
+  font-size: 14px;
 }
 .dev-row [role='alert'] {
   color: var(--status-error);
@@ -201,7 +213,7 @@
   margin: 16px 0;
 }
 .dev-workspace .text-button {
-  font-size: 13px;
+  font-size: 15px;
   min-height: 35px;
 }
 .dev-workspace :focus-visible {

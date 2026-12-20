@@ -143,6 +143,8 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   win.setContentSize(1440, 960);
   await edit('.dev-search input', 'cooldown');
   await snap('results');
+  await click('.dev-scope span');
+  assert.equal(await run(() => document.querySelector('.dev-scope input').checked), false);
   await click('.dev-scope input');
   assert.equal(await run(() => document.querySelectorAll('[data-jump]').length), 0);
   await click('.dev-scope input');
@@ -179,6 +181,27 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   await save();
   assert.equal(await run(() => document.querySelectorAll('[data-jump]').length), 0);
   assert.equal((await state()).settings.searchCooldownSeconds, 90);
+  await click('[data-category=Encounters]');
+  assert.ok(
+    await run(
+      () => document.querySelector('#developer-form').offsetHeight < document.querySelector('.dev-layout').offsetHeight
+    )
+  );
+  const cooldown = '[name=searchCooldownEnabled]';
+  const enabled = () => run(() => document.querySelector('[name=searchCooldownEnabled]').checked);
+  for (const target of ['.setting-row', 'strong', 'small', '.dev-meta']) {
+    await click('[data-field=searchCooldownEnabled] ' + target);
+    assert.equal(await enabled(), true);
+  }
+  await click(cooldown);
+  assert.equal(await enabled(), false);
+  await save();
+  await win.loadURL(origin + '/?toggle#dev/settings');
+  await wait(() => !!document.querySelector('#developer-form'));
+  assert.equal(await enabled(), false);
+  await click('[data-restore=searchCooldownEnabled]');
+  await save();
+  assert.equal((await state()).settings.searchCooldownEnabled, true);
   await click('[data-category=Economy]');
   await click('[data-tab="Item Sales"]');
   await new Promise(resolve => setTimeout(resolve, 400));

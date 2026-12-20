@@ -15,17 +15,16 @@ function settingRow(field, state) {
   const { id, key, label, hint, min, max, step, baseline } = field;
   const value = readDeveloperValue(state, field);
   const toggle = typeof baseline === 'boolean';
-  return html`<div class="dev-row" data-field="${id}">
- <label class="setting-row"><span><strong>${label}</strong>
+  const description = html`<span><strong>${label}</strong>
  ${hint ? html`<small>${hint}</small>` : ''}
  <small class="dev-meta">${baseline === null ? '' : html`Default ${format(baseline)}`}${toggle ? '' : html`${baseline === null ? '' : ' · '}${number(min)}–${number(max)}`}</small>
- <small role="alert" hidden></small></span>
+ <small role="alert" hidden></small></span>`;
+  return html`<div class="dev-row" data-field="${id}">
  ${
    toggle
-     ? html`<input name="${key}" class="toggle" type="checkbox" ${value ? raw('checked') : ''}>`
-     : html`<input name="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value}" ${baseline === '' ? html`data-inherit-price placeholder="${state.settings.itemSalePrices?.common ?? 5}"` : raw('required')}>`
+     ? html`<div class="setting-row">${description}<input name="${key}" aria-label="${label}" class="toggle" type="checkbox" ${value ? raw('checked') : ''}></div>`
+     : html`<label class="setting-row">${description}<input name="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value}" ${baseline === '' ? html`data-inherit-price placeholder="${state.settings.itemSalePrices?.common ?? 5}"` : raw('required')}></label>`
  }
- </label>
  <button type="button" class="text-button" data-restore="${id}" aria-label="Restore ${label} to default" hidden>Restore</button></div>`;
 }
 
@@ -59,7 +58,7 @@ export function developerPage(state, defaults = {}) {
  <form id="developer-form" class="panel" novalidate>
  <div class="dev-tools"><div><h2></h2><button type="button" class="text-button" data-bulk hidden></button></div>
  <div class="dev-tabs" role="group" aria-label="Setting sections"></div>
- <div class="dev-scope" hidden><label><input type="checkbox"> <span></span></label><button class="text-button" type="button" data-clear>Clear search</button></div></div>
+ <div class="dev-scope" hidden><div><input type="checkbox" aria-labelledby="dev-scope-name"> <span id="dev-scope-name"></span></div><button class="text-button" type="button" data-clear>Clear search</button></div></div>
  <div class="dev-scroll">
  <div class="dev-results" hidden></div>
  ${[...panels.values()].map(rows => section(rows, state))}
