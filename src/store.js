@@ -1,4 +1,4 @@
-import { splitHarvest, HARVESTS } from '../public/harvest-rewards.js';
+import { forageRewards, HARVESTS } from '../public/harvest-rewards.js';
 import { copyHorseOverrideField, horseOverrideValue } from '../public/horse-override-markers.js';
 import { horseTraitLimits } from '../public/horse-update-fields.js';
 // @ts-check
@@ -494,7 +494,7 @@ export class GameStore {
         )
           throw new Error('Choose valid forage totals.');
         if (next.foragingReceipts?.some(receipt => receipt.id === payload.roundId)) return this.state;
-        const rewards = Object.entries(payload.counts).flatMap(([food, count]) => splitHarvest(food, count));
+        const rewards = Object.entries(payload.counts).flatMap(([food, count]) => forageRewards(food, count));
         next.inventory ??= [];
         for (const reward of rewards) {
           const item = next.inventory.find(item => item.id === reward.id && item.type === 'food');
@@ -541,7 +541,7 @@ export class GameStore {
         )
           throw new Error('Choose a valid food chain of 3 to 256 items.');
         next.inventory ??= [];
-        for (const reward of splitHarvest(payload.food, payload.count)) {
+        for (const reward of forageRewards(payload.food, payload.count)) {
           const item = next.inventory.find(item => item.id === reward.id && item.type === 'food');
           if (item) {
             if (!Number.isSafeInteger(item.count + reward.count)) throw new Error('Food inventory is full.');
