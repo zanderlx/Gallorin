@@ -26,7 +26,7 @@ export function playlistTools(groups) {
       <option value="default">Game order</option><option value="name">Name A–Z</option>
       <option value="reverse">Name Z–A</option><option value="count">Most songs</option>
     </select></label>
-    <button type="button" class="music-scope-toggle" data-music-toggle-all>Expand groups</button>
+    <button type="button" class="button secondary music-scope-toggle" data-music-toggle-all aria-label="Expand groups" title="Expand groups">${raw(icon('doubleChevron'))}</button>
     </div><p role="status" data-no-audio hidden>No matching playlists. Try another category or search.</p>`;
 }
 

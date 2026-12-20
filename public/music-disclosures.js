@@ -4,24 +4,25 @@ export function bindMusicDisclosures(root, signal, { nativeSummaries = false, vi
   const children = visibleOnly ? '[data-playlist]:not([hidden])' : '[data-playlist]';
   const running = new Map();
   const expanded = details => (details.dataset.expanding ? details.dataset.expanding === 'true' : details.open);
+  function labelToggle(button, label, expanded) {
+    if (button.hasAttribute('aria-label')) {
+      button.setAttribute('aria-label', label);
+      button.title = label;
+    } else button.textContent = label;
+    button.setAttribute('aria-expanded', String(expanded));
+  }
   const refresh = () => {
     const folders = [...root.querySelectorAll(groups)],
       all = folders.every(expanded);
     const global = root.querySelector('[data-music-toggle-all]');
-    if (global) {
-      const label = all ? 'Collapse groups' : 'Expand groups';
-      if (global.hasAttribute('aria-label')) {
-        global.setAttribute('aria-label', label);
-        global.title = label;
-      } else global.textContent = label;
-      global.setAttribute('aria-expanded', String(all));
-    }
+    if (global) labelToggle(global, all ? 'Collapse groups' : 'Expand groups', all);
     for (const folder of folders) {
       const button = folder.querySelector('[data-music-toggle-folder]'),
         allChildren = expanded(folder) && [...folder.querySelectorAll(children)].every(expanded);
       if (button) {
-        button.textContent = allChildren ? 'Collapse playlists' : 'Expand playlists';
-        button.setAttribute('aria-expanded', String(allChildren));
+        const label = allChildren ? 'Collapse playlists' : 'Expand playlists';
+        const name = button.hasAttribute('aria-label') ? folder.querySelector('summary h2')?.textContent.trim() : '';
+        labelToggle(button, name ? `${label} in ${name}` : label, allChildren);
       }
     }
   };
@@ -100,6 +101,11 @@ export function bindMusicDisclosures(root, signal, { nativeSummaries = false, vi
           if (open && !wasOpen) setOpen(folder, true);
         }
         refresh();
+        return;
+      }
+      // A playlist action inside summary must not toggle the disclosure.
+      if (event.target.closest('[data-playlist-add]')) {
+        event.preventDefault();
         return;
       }
       const summary = event.target.closest('summary'),

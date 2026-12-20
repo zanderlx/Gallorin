@@ -34,7 +34,7 @@ test('playlist cards collapse, show duration and counts, and can remove inherite
   assert.ok(html.includes('data-audio-settings'));
 });
 
-test('row controls share the numbered column and song counts sit next to chevrons', () => {
+test('row controls share the numbered column and songs can be added from the playlist header', () => {
   const html = musicManagerPage(
     {
       tracks: [{ id: 'test', name: 'Sample', durationSeconds: 90 }],
@@ -48,7 +48,10 @@ test('row controls share the numbered column and song counts sit next to chevron
   assert.ok(html.includes('music-row-trash'));
   assert.ok(html.includes('data-playlist-context="stable/all"'));
   assert.ok(html.includes('1:30'));
-  assert.match(html, /<h3>My Horses<\/h3><span class="music-playlist-count">1 song<\/span><span class="music-chevron"/);
+  assert.match(
+    html,
+    /<h3>My Horses<\/h3><span class="music-playlist-count">1 song<\/span>\s*<button[^>]*data-playlist-add="stable\/all"[^>]*aria-label="Add songs to My Horses"/
+  );
 });
 
 test('empty playlists show no implicit default rows or reset controls and import lives under All Songs', () => {
@@ -71,8 +74,8 @@ test('music page exposes global folder and per-folder playlist bulk controls', (
   assert.equal((html.match(/data-music-toggle-folder/g) || []).length, 7);
   assert.match(html, /data-music-group="activities"/);
   assert.match(html, /data-playlist="activities\/foraging"/);
-  assert.match(html, /data-music-toggle-all>Expand groups</);
-  assert.match(html, /data-music-toggle-folder>Expand playlists</);
+  assert.match(html, /data-music-toggle-all aria-label="Expand groups"/);
+  assert.match(html, /data-music-toggle-folder aria-label="Expand playlists in General"/);
   assert.ok(html.indexOf('data-music-toggle-all') < html.indexOf('data-music-group'));
 });
 

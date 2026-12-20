@@ -85,6 +85,31 @@ const deadline = setTimeout(() => app.exit(1), 90000);
           assert.equal(await run(async () => Boolean((await (await fetch('/api/export')).json()).catalog)), true);
         }
         if (route === 'music') {
+          await run(() => {
+            const button = document.querySelector('[data-music-group=general] [data-music-toggle-folder]');
+            button.click();
+          });
+          await waitFor(() => !document.querySelector('[data-disclosure-animating]'));
+          assert.equal(
+            await run(() => document.querySelector('[data-music-group=general] [data-music-toggle-folder]').title),
+            'Collapse playlists in General'
+          );
+          await run(() => (document.querySelector('[data-playlist="main-menu"]').open = false));
+          await snap('playlist-header');
+          await run(() => document.querySelector('[data-playlist="default"] [data-playlist-add]').focus());
+          assert.ok(await run(() => document.activeElement.matches('[data-playlist-add]')));
+          for (const type of ['keyDown', 'keyUp'])
+            await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent', {
+              type,
+              key: 'Enter',
+              code: 'Enter',
+              windowsVirtualKeyCode: 13,
+              text: type === 'keyDown' ? '\r' : ''
+            });
+          await waitFor(() => !!document.querySelector('.song-picker[open]'));
+          assert.ok(await run(() => document.querySelector('[data-playlist="default"]').open));
+          await run(() => document.querySelector('.song-picker [data-cancel]').click());
+          await waitFor(() => !document.querySelector('.song-picker'));
           assert.deepEqual(
             await run(() => {
               const sort = document.querySelector('[data-audio-sort]');
@@ -110,10 +135,11 @@ const deadline = setTimeout(() => app.exit(1), 90000);
           await snap('filtered');
           await run(() => {
             const playlist = document.querySelector('[data-playlist="activities/foraging"]');
-            playlist.open = true;
+            playlist.open = false;
             playlist.querySelector('[data-playlist-add]').click();
           });
           await waitFor(() => !!document.querySelector('.song-picker[open]'));
+          assert.equal(await run(() => document.querySelector('[data-playlist="activities/foraging"]').open), false);
           assert.ok(
             await run(() => {
               const box = document.querySelector('.song-picker').getBoundingClientRect();

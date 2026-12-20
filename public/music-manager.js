@@ -28,25 +28,11 @@ function songRows(library, context, tracks) {
 }
 function playlistCard(library, item, tracks) {
   const count = playlistSongs(library, item.id).length;
-  return (
-    '<details class="music-playlist" data-playlist="' +
-    e(item.id) +
-    '"><summary><h3>' +
-    e(item.name) +
-    '</h3><span class="music-playlist-count">' +
-    count +
-    ' song' +
-    (count === 1 ? '' : 's') +
-    '</span>' +
-    chevron +
-    '</summary><div class="music-playlist-body">' +
-    String(
-      html`<div class="playlist-add-bar"><button type="button" class="button secondary compact-action" data-playlist-add="${item.id}" aria-haspopup="dialog" aria-label="Add songs to ${item.name}">Add songs</button></div>`
-    ) +
-    '<div class="music-table-scroll"><table class="music-table"><thead><tr><th scope="col" class="music-order">#</th><th scope="col">Title</th><th scope="col" class="music-artist">Artist</th><th scope="col" class="music-duration">Duration</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
-    songRows(library, item.id, tracks) +
-    '</tbody></table></div></div></details>'
-  );
+  return String(html`<details class="music-playlist" data-playlist="${item.id}">
+    <summary><h3>${item.name}</h3><span class="music-playlist-count">${count} ${count === 1 ? 'song' : 'songs'}</span>
+    <button type="button" class="icon-button playlist-add" data-playlist-add="${item.id}" aria-haspopup="dialog" title="Add songs to ${item.name}" aria-label="Add songs to ${item.name}">${raw(icon('plus'))}</button>
+    ${raw(chevron)}</summary>
+    <div class="music-playlist-body"><div class="music-table-scroll"><table class="music-table"><thead><tr><th scope="col" class="music-order">#</th><th scope="col">Title</th><th scope="col" class="music-artist">Artist</th><th scope="col" class="music-duration">Duration</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${raw(songRows(library, item.id, tracks))}</tbody></table></div></div></details>`);
 }
 export function updateMusicRows(root, state) {
   if (!root) return;
@@ -81,7 +67,9 @@ export function musicManagerPage(library, locations) {
           '><summary><h2>' +
           icon(navigationGroups.find(section => section.title === group.name)?.icon || 'music') +
           e(group.name) +
-          '</h2><button type="button" class="music-scope-toggle" data-music-toggle-folder>Expand playlists</button><span class="music-group-count">' +
+          String(
+            html`</h2><button type="button" class="icon-button music-scope-toggle" data-music-toggle-folder aria-label="Expand playlists in ${group.name}" title="Expand playlists in ${group.name}">${raw(icon('doubleChevron'))}</button><span class="music-group-count">`
+          ) +
           group.items.length +
           ' playlist' +
           (group.items.length === 1 ? '' : 's') +

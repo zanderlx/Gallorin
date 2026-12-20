@@ -819,30 +819,42 @@ body.has-music-player {
 .music-sort-indicator[hidden] {
   display: none;
 }
-.music-scope-toggle {
-  min-height: 35px;
-  padding: 5px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--caption-size);
-  white-space: nowrap;
+.music-manager .music-scope-toggle[aria-expanded='true'] .icon {
+  transform: rotate(180deg);
 }
-.music-scope-toggle:hover {
+.music-manager .music-playlist > summary {
+  padding-block: 10px;
+  gap: 12px;
+}
+.music-manager .music-playlist > summary h3 {
+  overflow-wrap: anywhere;
+}
+.music-manager summary :is(.playlist-add, .music-scope-toggle) {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   color: var(--gold);
-  border-color: var(--gold-soft);
+  border: 1px solid transparent;
+  background: transparent;
 }
-.music-group:not([open]) > summary .music-scope-toggle,
-.music-group[data-expanding='false'] > summary .music-scope-toggle {
+.music-manager summary :is(.playlist-add, .music-scope-toggle):is(:hover, :focus-visible) {
+  border-color: var(--field-border);
+  background: var(--panel-deep);
+}
+.music-manager summary .playlist-add .icon {
+  width: 20px;
+  height: 20px;
+}
+.music-manager .music-group:not([open]) > summary .music-scope-toggle,
+.music-manager .music-group[data-expanding='false'] > summary .music-scope-toggle {
   display: none;
 }
 @media (max-width: 600px) {
   .music-group > summary {
     gap: 10px;
-  }
-  .music-scope-toggle {
-    padding: 4px 7px;
   }
 }
 
@@ -1547,7 +1559,10 @@ body.has-music-player.music-player-compact {
   font-size: var(--field-size);
 }
 .audio-tools .music-scope-toggle {
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  flex: none;
 }
 .music-manager [hidden] {
   display: none;
@@ -1693,11 +1708,6 @@ body.has-music-player.music-player-compact {
   }
 }
 
-.playlist-add-bar {
-  display: flex;
-  justify-content: flex-end;
-  padding: 10px 16px;
-}
 .song-picker[open] {
   display: flex;
   flex-direction: column;
