@@ -1,10 +1,18 @@
 import { storeItems } from './store-items.js';
-import { plotDefaults, seeds, cropReward, growthMinutes, itemsPerHarvest } from './orchard.js';
+import { defaultGardenRows, plotDefaults, seeds, cropReward, growthMinutes, itemsPerHarvest } from './orchard.js';
 
 export const townSections = [
   [
     'Garden Plots',
     [
+      {
+        key: 'gardenRows',
+        label: 'Rows per page',
+        hint: 'Each row holds five plots. Changing pages keeps all plants and purchases.',
+        min: 1,
+        max: 4,
+        value: defaultGardenRows
+      },
       {
         key: 'freePlots',
         label: 'Free Plots',

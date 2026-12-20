@@ -217,7 +217,7 @@ test('Only the next plot can be bought. Unlocks cost more and survive reloading 
   const { store, reopen } = await fixture(t);
   const view = gardenPage(store.state);
   assert.equal((view.match(/data-lock="next"/g) || []).length, 1);
-  assert.equal((view.match(/data-lock="later"/g) || []).length, 8);
+  assert.equal((view.match(/data-lock="later"/g) || []).length, 6);
   assert.match(view, /Unlock · 100g/);
   assert.doesNotMatch(view, /150g/);
   await assert.rejects(store.action('buy-plot', { plot: 3 }), /gold/);
@@ -277,12 +277,34 @@ test('Replacement protects the permanent tree, preserves old plots and only spen
   assert.match(gardenPage(loaded.state), /Unlock · 150g/);
 });
 
-test('Unlocking twelve plots opens another page and Harvest All includes both pages', async t => {
+test('Garden rows persist and reset without moving existing plants', async t => {
+  const { store, reopen } = await fixture(t);
+  const key = 'town.gardenRows';
+  for (const rows of [0, 1.5, 5])
+    await assert.rejects(store.action('developer-settings', { [key]: rows }), /Rows per page/i);
+  await store.action('developer-settings', { [key]: 3, 'town.freePlots': 12 });
+  store.state.inventory.push({ id: 'apple-tree-seed', type: 'materials', count: 1 });
+  await store.action('plant-apple-tree', { plot: 11 });
+  const loaded = await reopen();
+  assert.equal(gardenPage(loaded.state).match(/data-plot=/g).length, 15);
+  assert.match(gardenPage(loaded.state), /Apple Tree · 12/);
+  await loaded.action('developer-settings', { [key]: 2 });
+  const reset = (await reopen()).state;
+  assert.equal(gardenPage(reset).match(/data-plot=/g).length, 10);
+  assert.match(gardenPage(reset), /1 \/ 2/);
+  assert.equal(reset.garden.trees[0].plot, 11);
+});
+
+test('Unlocking ten plots opens another page and Harvest All includes both pages', async t => {
   const { store, reopen } = await fixture(t);
   store.state.inventory.push({ id: 'apple-tree-seed', type: 'materials', count: 6 });
   await store.action('current-gold', { gold: 5000 });
   await assert.rejects(store.action('plant-apple-tree', { plot: 12 }), /empty plot/);
-  for (let plot = 3; plot <= 12; plot++) await store.action('buy-plot', { plot });
+  for (let plot = 3; plot < 9; plot++) await store.action('buy-plot', { plot });
+  assert.doesNotMatch(gardenPage(store.state), /data-turn/);
+  await store.action('buy-plot', { plot: 9 });
+  assert.match(gardenPage(store.state), /1 \/ 2/);
+  for (let plot = 10; plot <= 12; plot++) await store.action('buy-plot', { plot });
   for (const plot of [5, 2, 1, 3, 4, 12]) await store.action('plant-apple-tree', { plot });
   const loaded = await reopen();
   assert.match(gardenPage(loaded.state), /1 \/ 2/);
@@ -333,7 +355,7 @@ test('Garden grows offline, persists each tree and credits each harvest only onc
   t.mock.timers.tick(1000);
   await assert.rejects(store.action('plant-apple-tree', { plot: 0 }), /empty plot/);
   await store.action('plant-apple-tree', { plot: 2 });
-  assert.equal((gardenPage(store.state).match(/data-plot=/g) || []).length, 12);
+  assert.equal((gardenPage(store.state).match(/data-plot=/g) || []).length, 10);
   assert.equal((await reopen()).state.garden.trees[0].plot, 2);
   assert.ok(!store.state.inventory.some(item => item.id === 'apple-tree-seed'));
   const tree = gardenPlants(store.state)[1];

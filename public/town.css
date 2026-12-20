@@ -1,3 +1,7 @@
+#main:has(> .orchard) {
+  max-width: clamp(1550px, 136vh, 1920px);
+  padding-bottom: 20px;
+}
 .orchard.panel {
   padding: 0;
   overflow: hidden;
@@ -44,13 +48,16 @@
 }
 .orchard-field {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   justify-content: center;
   align-items: end;
-  gap: 16px 8px;
+  --tree-width: min(17cqw, clamp(110px, 21vh, 316px));
+  --sign-height: 58px;
+  gap: clamp(12px, 2vh, 30px) 1cqw;
   position: relative;
   isolation: isolate;
-  padding: 24px 14px 20px;
+  --sky: clamp(14px, 10vh - 76px, 68px);
+  padding: var(--sky) 1.5cqw clamp(14px, 3vh, 44px);
   background: url('/assets/orchard-ground.svg'), linear-gradient(#628646, #345737);
 }
 .orchard-field:before,
@@ -61,13 +68,13 @@
   z-index: -1;
 }
 .orchard-field:before {
-  height: 178px;
+  height: calc(var(--tree-width) * 0.75 + var(--sky) + 6px);
   background:
     linear-gradient(transparent 65%, #628646),
     url('/assets/zones/sunlit-meadow.svg') center 43% / cover;
 }
 .orchard-field:after {
-  top: 110px;
+  top: calc(var(--tree-width) * 0.75 + var(--sky) - 46px);
   height: 56px;
   background:
     repeating-linear-gradient(90deg, #513825 0 3px, #ad804e 3px 12px, #eac87e 12px 15px, transparent 15px 84px),
@@ -82,7 +89,8 @@
       #593925 44px 47px,
       transparent 47px
     );
-  transform: skewY(-1deg);
+  transform-origin: top;
+  transform: skewY(-0.6deg) scaleY(0.75);
 }
 .orchard-plot {
   display: grid;
@@ -90,7 +98,7 @@
   align-content: end;
   position: relative;
   width: 100%;
-  height: 238px;
+  height: calc(var(--tree-width) * 11 / 12 + var(--sign-height));
   border: 0;
   border-radius: var(--radius-card);
   cursor: pointer;
@@ -98,18 +106,8 @@
   background: none;
   padding: 0;
 }
-.orchard-plot[data-stage='young'] {
-  height: 191px;
-}
-.orchard-plot[data-stage='seedling'],
-.orchard-plot[data-plot=''] {
-  height: 120px;
-}
 .orchard-plot[data-stage='seedling']:before {
   width: 40%;
-}
-.orchard-plot:first-child {
-  height: 238px;
 }
 .orchard-bar + .orchard-bar {
   padding-top: 0;
@@ -119,9 +117,9 @@
   align-items: center;
   gap: 8px;
 }
-@container (max-width:670px) {
+@container (max-width: 1050px) {
   .orchard-field {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --sign-height: 66px;
   }
   .orchard-plot .plot-sign {
     font-size: 14px;
@@ -161,7 +159,7 @@
 .orchard-plot:before {
   content: '';
   position: absolute;
-  bottom: 53px;
+  bottom: calc(var(--sign-height) - 2px);
   width: 85%;
   height: 31px;
   border-radius: 50%;
@@ -170,7 +168,7 @@
 }
 .orchard-tree {
   width: 100%;
-  max-width: 182px;
+  max-width: var(--tree-width);
   aspect-ratio: 240/220;
   background: url('/assets/orchard-tree.svg') center/contain no-repeat;
   position: relative;
@@ -206,9 +204,12 @@
   border: 2px solid #bc9156;
   border-radius: 4px;
   padding: 5px 9px;
-  line-height: 1.45;
-  font: 600 15px/1.45 var(--font-ui);
-  min-width: 76%;
+  font: 600 15px/1.3 var(--font-ui);
+  min-width: 88%;
+  max-width: 100%;
+  min-height: var(--sign-height);
+  display: grid;
+  align-content: center;
 }
 .plot-sign small,
 .seed-option small {
@@ -275,25 +276,26 @@
   width: 52px;
   height: 52px;
 }
-@container (min-width:970px) {
+@media (max-height: 850px) {
+  #main:has(> .orchard) {
+    padding-top: 10px;
+  }
+  .page-heading.orchard-heading {
+    margin-bottom: 10px;
+  }
   .orchard-field {
-    gap: clamp(16px, 3vh, 42px) 12px;
-    padding: 32px 22px;
+    --tree-width: min(17cqw, clamp(98px, 50vh - 266px, 165px));
+    --sky: 12px;
+    padding-block: 12px;
+    row-gap: 12px;
   }
-  .orchard-field:before {
-    height: clamp(190px, 18vh, 260px);
+  .orchard-bar {
+    padding: 8px 14px;
   }
-  .orchard-field:after {
-    top: clamp(130px, 13vh, 190px);
-  }
-  .orchard-field .orchard-plot {
-    height: clamp(260px, 23vh, 325px);
-  }
-  .orchard-field .orchard-plot:not(:first-child):is([data-plot=''], [data-stage='seedling']) {
-    height: clamp(145px, 14vh, 200px);
-  }
-  .orchard-tree {
-    max-width: clamp(198px, 19vh, 270px);
+}
+@container (min-width: 1180px) {
+  .orchard-field {
+    --sign-height: 68px;
   }
   .orchard-bed {
     height: clamp(62px, 6vh, 90px);
@@ -310,9 +312,6 @@
   }
   .plot-sign small {
     font-size: 16px;
-  }
-  .orchard-plot:before {
-    bottom: 69px;
   }
 }
 .storefront {

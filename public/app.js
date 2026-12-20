@@ -626,10 +626,12 @@ function syncResponsiveMenu() {
   const sidebarWidth = innerWidth <= 1200 ? 240 : 264;
   const tight = !!scene && innerWidth > 900 && scene.getBoundingClientRect().left < sidebarWidth + 16;
   document.body.classList.toggle('foraging-nav-collapsed', tight);
-  // Keep music tables centered on the player with enough space for all columns.
-  const audioDrawer = route === 'dev/music' && innerWidth > 900 && innerWidth < 1300;
-  document.body.classList.toggle('music-nav-collapsed', audioDrawer);
-  const mobile = matchMedia('(max-width: 900px)').matches || tight || audioDrawer;
+  // Leave room for centered tables and all five Garden columns.
+  const drawer =
+    innerWidth > 900 &&
+    ((route === 'dev/music' && innerWidth < 1300) || (route === 'town/garden' && innerWidth < 1150));
+  document.body.classList.toggle('centered-nav-collapsed', drawer);
+  const mobile = matchMedia('(max-width: 900px)').matches || tight || drawer;
   if (!mobile) document.body.classList.remove('nav-open');
   const opened = document.body.classList.contains('nav-open');
   $('#sidebar').inert = mobile && !opened;

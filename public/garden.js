@@ -4,7 +4,7 @@ import {
   gardenPlots,
   nextPlot,
   ownedPlots,
-  plotsPerPage,
+  gardenPageSize,
   cropDescription,
   itemsPerHarvest,
   growthMinutes,
@@ -58,6 +58,7 @@ export function gardenPage(state) {
   const trees = gardenPlots(state);
   const owned = ownedPlots(state);
   const next = nextPlot(owned, state);
+  const plotsPerPage = gardenPageSize(state);
   const pages = trees.length / plotsPerPage;
   page = Math.min(page, pages - 1);
   const start = page * plotsPerPage;
@@ -128,7 +129,7 @@ function inspectPlant(tree, index, state) {
 
 export function bindGarden(root, state, render) {
   const trees = gardenPlots(state);
-  const start = page * plotsPerPage;
+  const start = page * gardenPageSize(state);
   for (const button of root.querySelectorAll('[data-turn]'))
     button.onclick = () => {
       page += Number(button.dataset.turn);

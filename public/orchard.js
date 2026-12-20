@@ -5,7 +5,10 @@ export function cropReward(crop = 'apple') {
   return crop === 'flower' ? HARVESTS.flower.find(item => item.id === 'daylily') : HARVESTS[crop][0];
 }
 
-export const plotsPerPage = 12;
+export const defaultGardenRows = 2;
+export function gardenPageSize(state) {
+  return 5 * (state.settings?.town?.gardenRows ?? defaultGardenRows);
+}
 export const plotDefaults = { freePlots: 3, firstPlotPrice: 100, plotIncrement: 50 };
 export function freePlots(state) {
   return state.settings?.town?.freePlots ?? plotDefaults.freePlots;
@@ -47,6 +50,7 @@ export function gardenPlants(state) {
 }
 
 export function gardenPlots(state) {
+  const plotsPerPage = gardenPageSize(state);
   const trees = gardenPlants(state);
   const owned = ownedPlots(state);
   let highest = 0;

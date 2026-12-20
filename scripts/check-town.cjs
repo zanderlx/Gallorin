@@ -106,7 +106,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
     await click('[data-action="plant-seed"][data-id="' + id + '"]');
   }
   await waitFor(() => document.querySelectorAll('[data-stage]').length === 6);
-  assert.equal(await run(() => document.querySelectorAll('[data-plot]').length), 12);
+  assert.equal(await run(() => document.querySelectorAll('[data-plot]').length), 10);
   await click('[data-plot="permanent"]');
   assert.equal(await run(() => document.querySelectorAll('[data-replace],[data-clear]').length), 0);
   await click('.orchard-dialog .icon-button');
@@ -200,6 +200,11 @@ const deadline = setTimeout(() => app.exit(1), 120000);
       );
     }
   }
+  const plotPositions = () =>
+    [...document.querySelectorAll('.plot-sign')].map(sign => sign.offsetTop + sign.offsetParent.offsetTop);
+  const initialPositions = await run(plotPositions);
+  assert.equal(new Set(initialPositions).size, 2);
+  assert.equal(initialPositions.filter(top => top === initialPositions[0]).length, 5);
   await click('[data-stage="seedling"]');
   await run(() => {
     window.originalNow = Date.now;
@@ -211,6 +216,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   });
   await waitFor(() => !!document.querySelector('[data-action="harvest-plot"]:enabled'));
   await click('.orchard-dialog .icon-button');
+  assert.deepEqual(await run(plotPositions), initialPositions);
   await shot('ripe');
   await run(() => document.querySelector('[data-action="harvest-all"]').scrollIntoView({ block: 'center' }));
   await shot('ripe-bottom');
@@ -278,7 +284,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await waitFor(() => !!document.querySelector('[data-turn="1"]'));
   await click('[data-turn="1"]');
   assert.equal(await run(() => document.querySelector('[data-lock="next"]').dataset.slot), '12');
-  assert.equal(await run(() => document.querySelectorAll('[data-lock="later"]').length), 11);
+  assert.equal(await run(() => document.querySelectorAll('[data-lock="later"]').length), 7);
   await click('[data-turn="-1"]');
   assert.ok(await run(() => !!document.querySelector('[data-plot="permanent"]')));
   clearTimeout(deadline);
