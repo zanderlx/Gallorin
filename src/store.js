@@ -309,6 +309,7 @@ export class GameStore {
     const next = this.snapshot();
     const results = horseRecords(next).map(upgradeHorse);
     const colorsChanged = results.some(result => result.colors);
+    if (colorsChanged) next.horseColorNoticePending = true;
     const prefixes = [
       colorsChanged && 'pre-horse-colors-',
       results.some(result => result.version) && 'pre-horse-version-',
@@ -484,6 +485,14 @@ export class GameStore {
       await this.readConfiguration();
       const next = this.snapshot();
       const catalog = this.getCatalog(next);
+      if (type === 'acknowledge-horse-colors') {
+        if (!next.horseColorNoticePending) return this.state;
+        delete next.horseColorNoticePending;
+        // Keep the pre-migration undo file intact when only dismissing the notice.
+        await this.persist(next, false);
+        this.state = next;
+        return next;
+      }
       if (type === 'complete-forage') {
         if (
           typeof payload.roundId !== 'string' ||

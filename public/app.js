@@ -1475,6 +1475,12 @@ try {
   ({ state, catalog, defaults, appVersion, stableLayout } = await request('/api/state'));
   await navigate({ initializeNavigation: true });
   syncResponsiveMenu();
+  if (state.horseColorNoticePending) {
+    notify('Horse colors matched to the closest presets. A backup was saved.');
+    void request('/api/action', { type: 'acknowledge-horse-colors' }).catch(() =>
+      notify('Could not dismiss the color update notice. It will appear again next time.', true)
+    );
+  }
 } catch (error) {
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
   main.innerHTML = `<section class="panel"><h1>The sanctuary couldn’t open</h1><p>${e(error.message)}</p><p>Check that the local server is running, then reload this page. Existing save files have been preserved.</p><button class="button primary" id="retry-load">Try again</button></section>`;

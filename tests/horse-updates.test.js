@@ -681,9 +681,10 @@ test('unavailable Keratin, Ears and Whiskers rerolls identify the species', asyn
   }
 });
 
-test('saved horse colors migrate once with a backup', async t => {
+test('saved horse colors migrate once with a backup and a notice that survives until acknowledged', async t => {
   const { directory, store } = await fixture(t);
   const state = store.snapshot();
+  assert.equal(state.horseColorNoticePending, undefined);
   state.sold.push({ ...structuredClone(state.horses[0]), id: 'sold' });
   for (const horse of [state.horses[0], state.sold[0], state.encounters.aetherion[0]]) {
     horse.palette.colors.Hair = '#CFB8FB';
@@ -713,7 +714,11 @@ test('saved horse colors migrate once with a backup', async t => {
     assert.equal(originals.maneColor.fields.maneColor, '#BAD2EA');
     assert.equal(originals['color:Hair'].value, '#0F3357');
   }
-  assert.deepEqual((await open()).snapshot(), after);
+  assert.equal(after.horseColorNoticePending, true);
+  const reopened = await open();
+  assert.equal(reopened.snapshot().horseColorNoticePending, true);
+  await reopened.action('acknowledge-horse-colors');
+  assert.equal((await open()).snapshot().horseColorNoticePending, undefined);
   const backups = join(directory, 'backups');
   const files = (await readdir(backups)).filter(file => file.startsWith('pre-horse-colors-'));
   assert.equal(files.length, 1);
