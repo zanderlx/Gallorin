@@ -43,14 +43,14 @@
   font-size: 13px;
 }
 .orchard-field {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   justify-content: center;
   align-items: end;
-  gap: 24px 6px;
+  gap: 16px 8px;
   position: relative;
   isolation: isolate;
-  padding: 44px 10px 24px;
+  padding: 24px 14px 20px;
   background: url('/assets/orchard-ground.svg'), linear-gradient(#628646, #345737);
 }
 .orchard-field:before,
@@ -61,13 +61,13 @@
   z-index: -1;
 }
 .orchard-field:before {
-  height: 215px;
+  height: 178px;
   background:
     linear-gradient(transparent 65%, #628646),
     url('/assets/zones/sunlit-meadow.svg') center 43% / cover;
 }
 .orchard-field:after {
-  top: 144px;
+  top: 110px;
   height: 56px;
   background:
     repeating-linear-gradient(90deg, #513825 0 3px, #ad804e 3px 12px, #eac87e 12px 15px, transparent 15px 84px),
@@ -89,8 +89,8 @@
   justify-items: center;
   align-content: end;
   position: relative;
-  width: min(30%, 270px);
-  height: 282px;
+  width: 100%;
+  height: 238px;
   border: 0;
   border-radius: var(--radius-card);
   cursor: pointer;
@@ -99,20 +99,17 @@
   padding: 0;
 }
 .orchard-plot[data-stage='young'] {
-  height: 218px;
+  height: 191px;
 }
 .orchard-plot[data-stage='seedling'],
 .orchard-plot[data-plot=''] {
-  height: 150px;
+  height: 120px;
 }
 .orchard-plot[data-stage='seedling']:before {
   width: 40%;
 }
-.orchard-field .orchard-plot:first-child {
-  height: 282px;
-}
-.orchard-plot:nth-child(n + 4) .orchard-tree {
-  max-width: 195px;
+.orchard-plot:first-child {
+  height: 238px;
 }
 .orchard-bar + .orchard-bar {
   padding-top: 0;
@@ -123,9 +120,43 @@
   gap: 8px;
 }
 @container (max-width:670px) {
-  .orchard-plot {
-    width: 47%;
+  .orchard-field {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .orchard-plot .plot-sign {
+    font-size: 14px;
+    padding-inline: 3px;
+    width: 100%;
+  }
+  .orchard-plot .plot-sign small {
+    font-size: 13px;
+  }
+  .orchard-bar {
+    flex-wrap: wrap;
+  }
+  .orchard-bar > div:first-child {
+    flex: 1;
+  }
+}
+.orchard-plot[data-lock='later'] {
+  cursor: default;
+}
+.orchard-plot[data-lock='later'] .orchard-bed {
+  background: repeating-linear-gradient(165deg, #435232 0 10px, #39472a 10px 15px);
+  border-color: #75835a;
+}
+.orchard-plot[data-lock='later'] .plot-sign {
+  background: #302d23;
+  border-color: #746344;
+}
+.orchard-plot[data-lock='next'] .plot-sign {
+  border-color: #f4ce71;
+}
+.orchard-plot[data-lock='next'] .icon {
+  color: #ffdb78;
+}
+.orchard-dialog .form-actions {
+  flex-wrap: wrap;
 }
 .orchard-plot:before {
   content: '';
@@ -139,7 +170,7 @@
 }
 .orchard-tree {
   width: 100%;
-  max-width: 232px;
+  max-width: 182px;
   aspect-ratio: 240/220;
   background: url('/assets/orchard-tree.svg') center/contain no-repeat;
   position: relative;
@@ -188,15 +219,16 @@
 .plot-sign small {
   color: #ffda94;
 }
-.orchard-plot:is(:hover, :focus-visible) .plot-sign {
+.orchard-plot:enabled:is(:hover, :focus-visible) .plot-sign {
   border-color: #fff1b2;
 }
 .orchard-bed {
   background: repeating-linear-gradient(165deg, #895936 0 9px, #693e25 10px 14px);
   border: 5px solid #af8252;
   border-radius: 50%;
-  width: 85%;
-  height: 63px;
+  width: 78%;
+  max-width: 215px;
+  height: 49px;
   margin-bottom: 8px;
   display: grid;
   place-items: center;
@@ -205,9 +237,9 @@
   background: #382618;
   border: 2px solid #f5dc9c;
   border-radius: 50%;
-  width: 42px;
-  height: 42px;
-  padding: 7px;
+  width: 34px;
+  height: 34px;
+  padding: 6px;
 }
 .orchard-bar,
 .seed-option {
@@ -242,6 +274,46 @@
 .seed-option .harvest-art {
   width: 52px;
   height: 52px;
+}
+@container (min-width:970px) {
+  .orchard-field {
+    gap: clamp(16px, 3vh, 42px) 12px;
+    padding: 32px 22px;
+  }
+  .orchard-field:before {
+    height: clamp(190px, 18vh, 260px);
+  }
+  .orchard-field:after {
+    top: clamp(130px, 13vh, 190px);
+  }
+  .orchard-field .orchard-plot {
+    height: clamp(260px, 23vh, 325px);
+  }
+  .orchard-field .orchard-plot:not(:first-child):is([data-plot=''], [data-stage='seedling']) {
+    height: clamp(145px, 14vh, 200px);
+  }
+  .orchard-tree {
+    max-width: clamp(198px, 19vh, 270px);
+  }
+  .orchard-bed {
+    height: clamp(62px, 6vh, 90px);
+    max-width: 270px;
+  }
+  .orchard-bed .icon {
+    width: 46px;
+    height: 46px;
+    padding: 9px;
+  }
+  .plot-sign {
+    padding: 8px 12px;
+    font-size: 17px;
+  }
+  .plot-sign small {
+    font-size: 16px;
+  }
+  .orchard-plot:before {
+    bottom: 69px;
+  }
 }
 .storefront {
   container-type: inline-size;

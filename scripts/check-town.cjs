@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 app.commandLine.appendSwitch('mute-audio');
 app.disableHardwareAcceleration();
 app.on('window-all-closed', () => {});
-const deadline = setTimeout(() => app.exit(1), 90000);
+const deadline = setTimeout(() => app.exit(1), 120000);
 (async () => {
   const directory = await mkdtemp(join(tmpdir(), 'gallorin-alignment-'));
   console.log('Diagnostics: ' + directory);
@@ -86,7 +86,16 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   await click('[data-action="plant-seed"][data-id="apple-tree-seed"]');
   await waitFor(() => document.querySelectorAll('[data-tree-status]').length === 2);
   assert.equal(await run(() => document.querySelectorAll('[data-stage="ripe"]').length), 1);
-  await post('current-gold', { gold: 200 });
+  await click('[data-lock="next"]');
+  assert.ok(await run(() => document.activeElement.hasAttribute('data-back')));
+  await click('[data-action="buy-plot"]');
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '60');
+  await click('[data-lock="next"]');
+  assert.ok(await run(() => document.querySelector('[data-action="buy-plot"]').disabled));
+  await click('[data-back]');
+  await post('current-gold', { gold: 650 });
+  for (const plot of [4, 5]) await post('buy-plot', { plot });
+  await post('buy-item', { id: 'flower-seed' });
   const ids = ['carrot-seed', 'flower-seed', 'peach-tree-seed', 'berry-bush-seed'];
   await post('checkout', { items: ids.map(id => ({ id, count: 1 })) });
   await win.loadURL(origin + '/?test=seeds#town/garden');
@@ -96,13 +105,35 @@ const deadline = setTimeout(() => app.exit(1), 90000);
     await click('[data-action="plant-seed"][data-id="' + id + '"]');
   }
   await waitFor(() => document.querySelectorAll('[data-stage]').length === 6);
-  await click('[data-turn="1"]');
-  assert.equal(await run(() => document.querySelectorAll('[data-plot=""]').length), 6);
-  await click('[data-turn="-1"]');
+  assert.equal(await run(() => document.querySelectorAll('[data-plot]').length), 12);
+  await click('[data-plot="permanent"]');
+  assert.equal(await run(() => document.querySelectorAll('[data-replace],[data-clear]').length), 0);
+  await click('.orchard-dialog .icon-button');
+  await click('[data-slot="1"]');
+  await click('[data-clear]');
+  assert.ok(await run(() => document.activeElement.hasAttribute('data-back')));
+  await click('[data-back]');
+  await click('[data-replace]');
+  await click('[data-select-seed][data-id="flower-seed"]');
+  await shot('confirm-replacement');
+  await click('[data-action="replace-plant"]');
+  await waitFor(() => !!document.querySelector('[data-slot="1"] [data-crop="flower"]'));
+  await click('[data-slot="1"]');
+  await click('[data-clear]');
+  await click('[data-action="clear-plot"]');
+  await waitFor(() => !!document.querySelector('[data-slot="1"][data-plot=""]'));
   for (const theme of ['default', 'pastel-rose']) {
     if (theme !== 'default') {
       await go('dev/appearance');
       await click('[data-action="apply-theme"][data-id="pastel-rose"]');
+    }
+    await go('town/garden');
+    for (const [width, height] of [
+      [1280, 860],
+      [2560, 1440]
+    ]) {
+      win.setContentSize(width, height);
+      await shot(theme + width + 'garden');
     }
     for (const [width, height] of [
       [1440, 960],
@@ -237,6 +268,15 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   await waitFor(
     () => !document.querySelector('[data-product="apple"]') && !document.querySelector('.shop-dialog').open
   );
+  await post('current-gold', { gold: 5000 });
+  for (let plot = 6; plot < 12; plot++) await post('buy-plot', { plot });
+  await win.loadURL(origin + '/?test=plots#town/garden');
+  await waitFor(() => !!document.querySelector('[data-turn="1"]'));
+  await click('[data-turn="1"]');
+  assert.equal(await run(() => document.querySelector('[data-lock="next"]').dataset.slot), '12');
+  assert.equal(await run(() => document.querySelectorAll('[data-lock="later"]').length), 11);
+  await click('[data-turn="-1"]');
+  assert.ok(await run(() => !!document.querySelector('[data-plot="permanent"]')));
   clearTimeout(deadline);
   app.exit(0);
 })().catch(err => {

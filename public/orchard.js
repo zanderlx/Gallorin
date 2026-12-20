@@ -5,7 +5,18 @@ export function cropReward(crop = 'apple') {
   return crop === 'flower' ? HARVESTS.flower.find(item => item.id === 'daylily') : HARVESTS[crop][0];
 }
 
-export const plotsPerPage = 6;
+export const plotsPerPage = 12;
+export function nextPlot(owned) {
+  let index = 3;
+  while (owned.has(index)) index++;
+  return { index, price: 100 + 50 * (owned.size - 3) };
+}
+export function ownedPlots(state) {
+  // Pre-purchase saves keep every occupied plot, even after clearing it.
+  const owned = new Set([0, 1, 2, ...(state.garden?.unlocked ?? [])]);
+  state.garden?.trees?.forEach((plant, i) => owned.add(plant.plot ?? i + 1));
+  return owned;
+}
 export const growthMinutes = 15;
 export const itemsPerHarvest = 3;
 
@@ -16,7 +27,11 @@ export function gardenPlants(state) {
 
 export function gardenPlots(state) {
   const trees = gardenPlants(state);
-  const plots = Array((Math.floor(trees.length / plotsPerPage) + 1) * plotsPerPage).fill(null);
+  const owned = ownedPlots(state);
+  let highest = 0;
+  for (const plot of owned) highest = Math.max(highest, plot);
+  const pages = Math.max(Math.ceil((highest + 1) / plotsPerPage), Math.floor(owned.size / plotsPerPage) + 1);
+  const plots = Array(pages * plotsPerPage).fill(null);
   trees.forEach((tree, index) => {
     plots[tree.plot ?? index] = tree;
   });

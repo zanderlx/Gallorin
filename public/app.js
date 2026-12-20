@@ -1023,15 +1023,24 @@ document.addEventListener('click', async event => {
       profile.close();
       render();
       notify('Removed and saved.');
-    } else if (['plant-seed', 'harvest-plot', 'harvest-all'].includes(intent)) {
-      const planted = intent === 'plant-seed';
-      await action(intent, planted ? { id, plot: Number(button.dataset.slot) } : { id });
+    } else if (
+      ['plant-seed', 'buy-plot', 'replace-plant', 'clear-plot', 'harvest-plot', 'harvest-all'].includes(intent)
+    ) {
+      const { slot, plant } = button.dataset;
+      await action(intent, slot === undefined ? { id } : { id, plot: Number(slot), plantId: plant });
       render();
-      const target = planted
-        ? main.querySelector(`[data-slot="${button.dataset.slot}"]`)
-        : [...main.querySelectorAll('[data-plot]')].find(plot => plot.dataset.plot === id);
+      const target =
+        slot !== undefined
+          ? main.querySelector(`[data-slot="${slot}"]`)
+          : [...main.querySelectorAll('[data-plot]')].find(plot => plot.dataset.plot === id);
       (target || main).focus({ preventScroll: true });
-      notify(planted ? 'Seed planted.' : 'Harvest added to Inventory.');
+      const messages = {
+        'buy-plot': 'Plot unlocked.',
+        'clear-plot': 'Plot cleared.',
+        'replace-plant': 'New seed planted.',
+        'plant-seed': 'Seed planted.'
+      };
+      notify(messages[intent] || 'Harvest added to Inventory.');
     } else if (intent === 'apply-theme') {
       await action('website-theme', { id });
       render();

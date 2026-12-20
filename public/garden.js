@@ -2,6 +2,8 @@ import { html, raw, number, setHTML, icon } from './ui.js';
 import { itemCount } from './store-items.js';
 import {
   gardenPlots,
+  nextPlot,
+  ownedPlots,
   plotsPerPage,
   itemsPerHarvest,
   growthMinutes,
@@ -31,7 +33,14 @@ function title(index, tree) {
 }
 
 let page = 0;
-function plot(tree, index) {
+function plot(tree, index, owned, next) {
+  if (!owned.has(index)) {
+    const available = index === next.index;
+    return html`<button type="button" class="orchard-plot" data-slot="${index}" data-plot="" data-lock="${available ? 'next' : 'later'}" ${available ? '' : raw('disabled')}>
+      <span class="orchard-bed" aria-hidden="true">${raw(icon(available ? 'coin' : 'lock'))}</span>
+      <span class="plot-sign">Plot ${number(index + 1)}<small>${available ? 'Unlock · ' + number(next.price) + 'g' : 'Locked'}</small></span>
+    </button>`;
+  }
   if (!tree)
     return html`<button type="button" class="orchard-plot" data-plot="" data-slot="${index}">
           <span class="orchard-bed" aria-hidden="true">${raw(icon('plus'))}</span>
@@ -46,6 +55,8 @@ function plot(tree, index) {
 
 export function gardenPage(state) {
   const trees = gardenPlots(state);
+  const owned = ownedPlots(state);
+  const next = nextPlot(owned);
   const pages = trees.length / plotsPerPage;
   page = Math.min(page, pages - 1);
   const start = page * plotsPerPage;
@@ -54,10 +65,10 @@ export function gardenPage(state) {
     <a class="button secondary" href="#town/store">General Store</a></div>
     <div class="orchard panel">
       <div class="orchard-field">
-        ${trees.slice(start, start + plotsPerPage).map((tree, i) => plot(tree, start + i))}
+        ${trees.slice(start, start + plotsPerPage).map((tree, i) => plot(tree, start + i, owned, next))}
       </div>
       <div class="orchard-bar">
-        <span>${trees.filter(Boolean).length} of ${trees.length} plots planted</span>
+        <span>${number(owned.size)} plots owned · ${number(trees.filter(Boolean).length)} planted</span>
         ${pages > 1 ? html`<div class="orchard-pages"><button class="button secondary compact-action" data-turn="-1" ${page === 0 ? raw('disabled') : ''}>Previous</button> ${page + 1} / ${pages} <button class="button secondary compact-action" data-turn="1" ${page === pages - 1 ? raw('disabled') : ''}>Next</button></div>` : ''}
       </div>
       <div class="orchard-bar">
@@ -69,12 +80,31 @@ export function gardenPage(state) {
     <dialog class="panel inventory-operation orchard-dialog" aria-labelledby="plot-title"></dialog>`);
 }
 
-function seedPicker(state, index) {
-  return html`<h2 id="plot-title">Plant a seed</h2>
+function purchasePlot(state, index) {
+  const { price } = nextPlot(ownedPlots(state));
+  const enough = state.gold >= price;
+  return html`<h2 id="plot-title">Unlock plot ${number(index + 1)}?</h2>
+    <p>Pay ${number(price)}g once. This plot stays yours when you change plants.</p>
+    <p>${enough ? number(state.gold - price) + 'g left after purchase.' : 'You need ' + number(price - state.gold) + 'g more.'}</p>
+    <div class="form-actions"><button type="button" class="button secondary" data-back>Cancel</button>
+    <button type="button" class="button primary" data-action="buy-plot" data-slot="${index}" ${enough ? '' : raw('disabled')}>Unlock · ${number(price)}g</button></div>`;
+}
+
+function confirmChange(tree, index, seed) {
+  const verb = seed ? 'Replace' : 'Remove';
+  return html`<h2 id="plot-title">${verb} ${title(index, tree)}?</h2>
+    <p>Ripe produce goes to Inventory. Unfinished growth and the original seed will be lost.</p>
+    <p>${seed ? 'This uses 1 ' + seed.name + ' and starts a new ' + growthMinutes + '-minute growing cycle.' : 'The plot stays unlocked.'}</p>
+    <div class="form-actions"><button type="button" class="button secondary" data-back>Keep plant</button>
+    <button type="button" class="button danger" data-action="${seed ? 'replace-plant' : 'clear-plot'}" data-slot="${index}" data-plant="${tree.id}" data-id="${seed?.id}">${verb} plant</button></div>`;
+}
+
+function seedPicker(state, index, replacing = false) {
+  return html`<h2 id="plot-title">${replacing ? 'Choose a replacement' : 'Plant a seed'}</h2>
     ${seeds.map(
       item => html`<div class="seed-option">${harvestIcon(item.id)}<span>${item.name} · ${number(itemCount(state, item.id, item.type))} owned
     <small>${itemsPerHarvest} ${cropReward(item.crop).name.toLowerCase()} every ${growthMinutes} minutes</small></span>
-    <button type="button" class="button primary" data-action="plant-seed" data-slot="${index}" data-id="${item.id}" aria-label="Plant ${item.name}" ${itemCount(state, item.id, item.type) ? '' : raw('disabled')}>Plant</button></div>`
+    <button type="button" class="button primary" ${replacing ? raw('data-select-seed') : raw('data-action="plant-seed"')} data-slot="${index}" data-id="${item.id}" aria-label="Plant ${item.name}" ${itemCount(state, item.id, item.type) ? '' : raw('disabled')}>${replacing ? 'Choose' : 'Plant'}</button></div>`
     )}
     <a class="button secondary" href="#town/store">Buy seeds</a>`;
 }
@@ -86,7 +116,13 @@ function inspectPlant(tree, index, state) {
   return html`<h2 id="plot-title">${title(index, tree)}</h2>
     <p data-countdown>${statusText(seconds)}</p>
     <p>${tree.plantedAt ? 'Planted ' + new Date(tree.plantedAt).toLocaleString() + '. ' : ''}Sell ${produce} for ${number(price)}g each.</p>
-    <button type="button" class="button primary" data-action="harvest-plot" data-id="${tree.id}" ${seconds ? raw('disabled') : ''}>Harvest ${itemsPerHarvest} ${produce}</button>`;
+    <button type="button" class="button primary" data-action="harvest-plot" data-id="${tree.id}" ${seconds ? raw('disabled') : ''}>Harvest ${itemsPerHarvest} ${produce}</button>
+    ${
+      index
+        ? html`<div class="form-actions"><button type="button" class="button secondary" data-replace>Replace plant</button>
+    <button type="button" class="text-button" data-clear>Remove plant</button></div>`
+        : ''
+    }`;
 }
 
 export function bindGarden(root, state, render) {
@@ -102,19 +138,41 @@ export function bindGarden(root, state, render) {
   const plots = [...root.querySelectorAll('[data-plot]')];
   const all = root.querySelector('[data-action="harvest-all"]');
   let selected;
-  plots.forEach((button, offset) =>
-    button.addEventListener('click', () => {
-      const index = start + offset;
-      selected = trees[index];
-      setHTML(
-        dialog,
-        html`<form method="dialog">
-      <button class="icon-button" aria-label="Close" autofocus>${raw(icon('close'))}</button>
-      ${selected ? inspectPlant(selected, index, state) : seedPicker(state, index)}
+  function show(content) {
+    setHTML(
+      dialog,
+      html`<form method="dialog">
+      <button class="icon-button" aria-label="Close">${raw(icon('close'))}</button>
+      ${content}
     </form>`
-      );
-      dialog.showModal();
-    })
+    );
+    if (!dialog.open) dialog.showModal();
+    (dialog.querySelector('[data-back]') || dialog.querySelector('.icon-button')).focus();
+  }
+  plots.forEach(
+    (button, offset) =>
+      (button.onclick = () => {
+        const index = start + offset;
+        selected = trees[index];
+        const inspect = () => show(inspectPlant(selected, index, state));
+        if (selected) inspect();
+        else show(button.dataset.lock ? purchasePlot(state, index) : seedPicker(state, index));
+        dialog.onclick = event => {
+          const control = event.target.closest('button');
+          if (!control) return;
+          if (control.hasAttribute('data-back')) return selected ? inspect() : dialog.close();
+          if (control.hasAttribute('data-replace')) show(seedPicker(state, index, true));
+          if (control.hasAttribute('data-clear')) show(confirmChange(selected, index));
+          if (control.hasAttribute('data-select-seed'))
+            show(
+              confirmChange(
+                selected,
+                index,
+                seeds.find(seed => seed.id === control.dataset.id)
+              )
+            );
+        };
+      })
   );
   const timer = setInterval(() => {
     let ready = 0;
@@ -128,7 +186,7 @@ export function bindGarden(root, state, render) {
         button.dataset.stage = stage(tree, seconds);
         button.querySelector('[data-tree-status]').textContent = statusText(seconds);
       }
-      if (dialog.open && selected === tree) {
+      if (dialog.open && selected === tree && dialog.querySelector('[data-countdown]')) {
         dialog.querySelector('[data-countdown]').textContent = statusText(seconds);
         dialog.querySelector('[data-action]').disabled = seconds > 0;
       }
