@@ -766,6 +766,8 @@ main {
   max-width: 1550px;
   align-self: center;
   flex: 1;
+}
+#main:focus {
   outline: none;
 }
 .location-tabs {
