@@ -41,7 +41,7 @@ async function fixture(t) {
     load: () => new GameStore(directory, catalog, defaults).init()
   };
 }
-// Recreates an installation seeded before the bundled additions: 33 palettes and no upgrade marker.
+// Recreates an installation seeded before the bundled additions: 36 palettes and no upgrade marker.
 async function legacy(f, edit = palettes => palettes) {
   const save = await f.json(f.paths.save);
   delete save.paletteAdditionsVersion;
@@ -55,13 +55,13 @@ test('the known additions are exactly the forty-nine complete bundled palettes a
   assert.equal(bundledPaletteAdditionIds.length, 49);
   assert.equal(new Set(bundledPaletteAdditionIds).size, 49);
   for (const id of bundledPaletteAdditionIds) assert.equal(bundled.find(p => p.id === id)?.complete, true, id);
-  assert.equal(bundled.filter(p => p.complete).length, 82);
+  assert.equal(bundled.filter(p => p.complete).length, 85);
   assert.ok(!bundledPaletteAdditionIds.includes(bundled.find(p => p.name === 'Template').id));
 });
 test('fresh installs seed every complete palette, record the upgrade, and later launches leave files untouched', async t => {
   const f = await fixture(t);
   const palettes = await f.json(f.paths.palettes);
-  assert.equal(palettes.length, 82);
+  assert.equal(palettes.length, 85);
   assert.ok(!palettes.some(p => p.name === 'Template'));
   assert.equal((await f.json(f.paths.save)).paletteAdditionsVersion, paletteAdditionsVersion);
   const [save, registry] = await Promise.all([readFile(f.paths.save, 'utf8'), readFile(f.paths.palettes, 'utf8')]);
@@ -200,7 +200,7 @@ test('version 3 preserves customized Frozen and MissingNo and does not reapply e
   assert.deepEqual(await f.json(f.paths.palettes), previous);
 });
 
-test('a 33-palette registry receives the missing additions while every local customization is preserved', async t => {
+test('a 36-palette registry receives the missing additions while every local customization is preserved', async t => {
   const f = await fixture(t);
   const { save, palettes } = await legacy(f, list => {
     const [first] = list,
@@ -221,7 +221,7 @@ test('a 33-palette registry receives the missing additions while every local cus
       }
     ];
   });
-  assert.equal(palettes.length, 34);
+  assert.equal(palettes.length, 37);
   const others = async () =>
     Promise.all(
       ['species', 'eyes', 'mutations', 'personalities', 'spawn-settings', 'index', 'zones/aetherion'].map(name =>
@@ -232,14 +232,14 @@ test('a 33-palette registry receives the missing additions while every local cus
   const store = await f.load();
   assert.deepEqual(await others(), unchanged);
   const upgraded = await f.json(f.paths.palettes);
-  assert.equal(upgraded.length, 83);
-  assert.deepEqual(upgraded.slice(0, 34), palettes);
+  assert.equal(upgraded.length, 86);
+  assert.deepEqual(upgraded.slice(0, palettes.length), palettes);
   for (const id of bundledPaletteAdditionIds)
     assert.deepEqual(
       upgraded.find(p => p.id === id),
       bundled.find(p => p.id === id)
     );
-  assert.equal(store.getCatalog().palettes.length, 83);
+  assert.equal(store.getCatalog().palettes.length, 86);
   assert.equal(store.state.paletteAdditionsVersion, paletteAdditionsVersion);
   assert.equal(store.state.gold, save.gold);
   const backups = (await readdir(join(f.directory, 'backups'))).filter(n => n.startsWith('pre-palette-additions-'));
@@ -290,7 +290,7 @@ test('palettes deleted after the upgrade stay deleted on later launches', async 
   await f.load();
   const reloaded = await f.load();
   assert.ok(!reloaded.getCatalog().palettes.some(p => p.id === lemon.id || p.name === 'Lemon'));
-  assert.equal((await f.json(f.paths.palettes)).length, 81);
+  assert.equal((await f.json(f.paths.palettes)).length, 84);
 });
 test('recorded deletions and ID, name, system ID or species collisions keep local entries and skip the bundled copy', async t => {
   const f = await fixture(t);
@@ -353,9 +353,9 @@ test('a failed upgrade write restores the registry, leaves the save unmarked, an
   assert.deepEqual(await f.json(f.paths.palettes), registry);
   assert.equal((await f.json(f.paths.save)).paletteAdditionsVersion, undefined);
   assert.equal((await f.json(f.paths.save)).configurationRevision, save.configurationRevision);
-  assert.equal(failing.getCatalog().palettes.length, 33);
+  assert.equal(failing.getCatalog().palettes.length, 36);
   await assert.rejects(access(join(f.directory, 'config', 'transaction.json')));
   const retried = await f.load();
-  assert.equal(retried.getCatalog().palettes.length, 82);
+  assert.equal(retried.getCatalog().palettes.length, 85);
   assert.equal(retried.state.paletteAdditionsVersion, paletteAdditionsVersion);
 });

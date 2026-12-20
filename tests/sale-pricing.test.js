@@ -23,13 +23,16 @@ test('sale price counts assigned optional traits and mutations, excluding essent
   assert.equal(quote.total, 395);
   assert.equal(horseSalePrice({ traits: {}, mutations: [] }, settings).total, 300);
 });
-test('all five special multipliers apply after additive bonuses and only once', () => {
+test('all special multipliers apply after additive bonuses and only once', () => {
   for (const [name, multiplier] of [
     ['Solar', 10],
     ['Lunar', 15],
     ['Heavenly', 20],
     ['Void', 25],
-    ['Astral', 30]
+    ['Astral', 30],
+    ['Blood Moon', 30],
+    ['Aurora', 30],
+    ['Prismatic', 30]
   ]) {
     const quote = horseSalePrice({ ...horse, specialSpawn: name, mutations: [...horse.mutations, { name }] }, settings);
     assert.equal(quote.subtotal, 445);

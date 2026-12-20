@@ -28,7 +28,10 @@ const mutationEmojis = {
   Lunar: '🌙',
   Heavenly: '👼',
   Void: '🕳️',
-  Astral: '🌌'
+  Astral: '🌌',
+  'Blood Moon': '🔴',
+  Aurora: '🌠',
+  Prismatic: '🌈'
 };
 Object.assign(mutationEmojis, {
   Alien: '👽',

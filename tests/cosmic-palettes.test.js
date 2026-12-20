@@ -9,13 +9,16 @@ const catalog = catalogFor(
   {}
 );
 
-test('all five Cosmic spawns use their matching palette irrespective of zone palette pool', () => {
+test('all Cosmic spawns use their matching palette irrespective of zone palette pool', () => {
   for (const [roll, name] of [
     [0, 'Solar'],
     [0.0015, 'Lunar'],
     [0.0022, 'Heavenly'],
     [0.0027, 'Void'],
-    [0.0031, 'Astral']
+    [0.0031, 'Astral'],
+    [0.0034, 'Blood Moon'],
+    [0.0036, 'Aurora'],
+    [0.0039, 'Prismatic']
   ]) {
     let first = true;
     const horse = spawnHorse(
@@ -37,19 +40,21 @@ test('all five Cosmic spawns use their matching palette irrespective of zone pal
 });
 
 test('legacy mutation names map case-insensitively and migration is idempotent', () => {
-  const horses = ['Solar', 'Lunar', 'Heavenly', 'Void', 'Astral'].map((name, i) => ({
-    id: String(i),
-    mutations: [i % 2 ? name.toLowerCase() : { name }],
-    palette: { name: 'Old' },
-    paletteId: 'old',
-    skinId: 'old',
-    notes: 'Keep me',
-    soldFor: 123
-  }));
+  const horses = ['Solar', 'Lunar', 'Heavenly', 'Void', 'Astral', 'Blood Moon', 'Aurora', 'Prismatic'].map(
+    (name, i) => ({
+      id: String(i),
+      mutations: [i % 2 ? name.toLowerCase() : { name }],
+      palette: { name: 'Old' },
+      paletteId: 'old',
+      skinId: 'old',
+      notes: 'Keep me',
+      soldFor: 123
+    })
+  );
   const normal = { mutations: ['Mutated'], palette: { name: 'Lunar' } };
   horses.push(normal);
-  assert.equal(synchronizeCosmicPalettes(horses, catalog), 5);
-  for (const horse of horses.slice(0, 5)) {
+  assert.equal(synchronizeCosmicPalettes(horses, catalog), 8);
+  for (const horse of horses.slice(0, 8)) {
     assert.equal(horse.paletteId, cosmicPalette(horse, catalog).id);
     assert.equal(horse.notes, 'Keep me');
     assert.equal(horse.soldFor, 123);

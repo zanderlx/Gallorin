@@ -100,7 +100,7 @@ test('existing saved Cosmic horses use fixed colors in all artwork modes', async
 test('normal spawn and regeneration eye pools exclude all Cosmic artwork entries', async t => {
   const { store } = await fixture(t);
   const catalog = store.getCatalog();
-  assert.equal(catalog.eyes.filter(isCosmicEye).length, 5);
+  assert.equal(catalog.eyes.filter(isCosmicEye).length, 8);
   assert.equal(horseFieldOptions('eye', catalog, store.snapshot()).length, regularEyes(catalog.eyes).length);
   for (const roll of [0, 0.0015, 0.5, 0.999999]) {
     const horse = spawnHorse(

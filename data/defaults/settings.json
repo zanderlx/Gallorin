@@ -15,7 +15,10 @@
     "lunarMultiplier": 15,
     "heavenlyMultiplier": 20,
     "voidMultiplier": 25,
-    "astralMultiplier": 30
+    "astralMultiplier": 30,
+    "bloodMoonMultiplier": 30,
+    "auroraMultiplier": 30,
+    "prismaticMultiplier": 30
   },
   "searchCooldownEnabled": true,
   "searchCooldownSeconds": 90

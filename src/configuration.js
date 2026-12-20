@@ -97,7 +97,7 @@ export class ConfigurationFiles {
       let mutation = catalog.mutations.find(m => m.name === cosmic.name && ['Mutated', 'Cosmic'].includes(m.type));
       if (!mutation) {
         mutation = {
-          id: `cosmic-${cosmic.name.toLowerCase()}`,
+          id: `cosmic-${systemID(cosmic.name)}`,
           name: cosmic.name,
           type: 'Cosmic',
           description: '',
@@ -165,6 +165,20 @@ export class ConfigurationFiles {
     )
       throw new Error('Invalid config/index.json.');
     const catalog = normalizeCatalog(base);
+    const local = await this.json('spawn-settings.json');
+    // Only extend the original five-type registry. Later deletions and zero chances stay intentional.
+    const additions = defaultSpawnSettings.cosmic.slice(5);
+    const upgradeCosmics =
+      Array.isArray(local.cosmic) &&
+      local.cosmic.length === 5 &&
+      defaultSpawnSettings.cosmic.slice(0, 5).every(base => local.cosmic.some(item => item.name === base.name));
+    const cosmicFiles = {};
+    if (upgradeCosmics) {
+      const astral = local.cosmic.find(item => item.name === 'Astral');
+      const total = local.cosmic.reduce((sum, item) => sum + item.chance, 0);
+      const chance = total + additions.length * astral.chance <= 100 ? astral.chance : 0;
+      local.cosmic.push(...additions.map(({ name }) => ({ name, chance })));
+    }
     let needsSpeciesSpellingCleanup = false;
     let needsCosmicEyeCleanup = false;
     for (const kind of registryKinds) {
@@ -177,6 +191,17 @@ export class ConfigurationFiles {
         new Set(entries.map(e => e.id)).size !== entries.length
       )
         throw new Error(`Invalid ${kind}.json registry.`);
+      if (upgradeCosmics && (kind === 'palettes' || kind === 'mutations')) {
+        for (const { name } of additions) {
+          const matches = entry =>
+            entry.name.toLowerCase() === name.toLowerCase() &&
+            (kind === 'palettes' || ['Mutated', 'Cosmic'].includes(entry.type));
+          if (entries.some(matches)) continue;
+          const preset = catalog[kind].find(matches);
+          if (preset) entries.push(preset);
+        }
+        cosmicFiles[`${kind}.json`] = entries;
+      }
       if (kind === 'eyes') {
         const normal = regularEyes(entries);
         needsCosmicEyeCleanup = normal.length !== entries.length;
@@ -205,13 +230,11 @@ export class ConfigurationFiles {
     catalog.eyes = withCosmicEyes(catalog.eyes);
     if (!regularEyes(catalog.eyes).length) throw new Error('Keep at least one normal eye color for spawning.');
     if (!catalog.palettes.some(p => p.complete)) throw new Error('Keep at least one complete palette for spawning.');
-    const settings = validateSpawnSettings(
-      withLocalDefaults(defaultSpawnSettings, await this.json('spawn-settings.json'))
-    );
+    const settings = validateSpawnSettings(withLocalDefaults(defaultSpawnSettings, local));
     for (const cosmic of settings.cosmic)
       if (!cosmic.mutationId)
         cosmic.mutationId = catalog.mutations.find(
-          m => m.name === cosmic.name && ['Cosmic', 'Mutated'].includes(m.type)
+          m => m.name.toLowerCase() === cosmic.name.toLowerCase() && ['Cosmic', 'Mutated'].includes(m.type)
         )?.id;
     for (const cosmic of settings.cosmic)
       if (
@@ -219,6 +242,7 @@ export class ConfigurationFiles {
         !catalog.mutations.some(m => m.id === cosmic.mutationId && ['Mutated', 'Cosmic'].includes(m.type))
       )
         throw new Error(`Cosmic ${cosmic.name} needs a registered Cosmic/Mutated mutation ID.`);
+    if (upgradeCosmics) cosmicFiles['spawn-settings.json'] = { ...local, cosmic: settings.cosmic };
     for (const p of catalog.palettes)
       if ((p.speciesIds || []).some(id => !catalog.species.some(s => s.id === id)))
         throw new Error('A palette refers to an unknown species ID.');
@@ -273,7 +297,15 @@ export class ConfigurationFiles {
       if (error.code !== 'ENOENT') throw error;
       catalog.rarities = structuredClone(defaultRaritySettings);
     }
-    return { catalog, zones, settings, needsPaletteCleanup, needsSpeciesSpellingCleanup, needsCosmicEyeCleanup };
+    return {
+      catalog,
+      zones,
+      settings,
+      cosmicFiles,
+      needsPaletteCleanup,
+      needsSpeciesSpellingCleanup,
+      needsCosmicEyeCleanup
+    };
   }
   documents({ catalog, zones, settings }) {
     const files = Object.fromEntries(registryKinds.map(kind => [`${kind}.json`, catalog[kind]]));

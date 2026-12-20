@@ -1063,6 +1063,63 @@
       }
     },
     {
+      "id": "mutated-palette-blood-moon",
+      "name": "Blood Moon",
+      "group": "Mutated",
+      "natural": false,
+      "complete": true,
+      "description": "Fixed Blood Moon colors across all nine horse regions. Special-spawn rolls and mutation effects are not enabled by selecting this palette.",
+      "colors": {
+        "Coat Top": "#1E040F",
+        "Coat Bottom": "#140002",
+        "Hair": "#0D0D0F",
+        "Hoof": "#E00003",
+        "Nose": "#070707",
+        "Sock": "#070707",
+        "Keratin": "#E00003",
+        "Paint": "#9F0016",
+        "Pattern": "#9F0016"
+      }
+    },
+    {
+      "id": "mutated-palette-aurora",
+      "name": "Aurora",
+      "group": "Mutated",
+      "natural": false,
+      "complete": true,
+      "description": "Fixed Aurora colors across all nine horse regions. Special-spawn rolls and mutation effects are not enabled by selecting this palette.",
+      "colors": {
+        "Coat Top": "#0C103D",
+        "Coat Bottom": "#0C52B9",
+        "Hair": "#BAD2EA",
+        "Hoof": "#9EF2FC",
+        "Nose": "#10617F",
+        "Sock": "#5DD3C7",
+        "Keratin": "#13FFF3",
+        "Paint": "#101D49",
+        "Pattern": "#13FFF3"
+      }
+    },
+    {
+      "id": "mutated-palette-prismatic",
+      "name": "Prismatic",
+      "group": "Mutated",
+      "natural": false,
+      "complete": true,
+      "description": "Fixed Prismatic colors across all nine horse regions. Special-spawn rolls and mutation effects are not enabled by selecting this palette.",
+      "colors": {
+        "Coat Top": "#FFEDF3",
+        "Coat Bottom": "#CFB8FC",
+        "Hair": "#CFB8FC",
+        "Hoof": "#CCE1FF",
+        "Nose": "#FED6D6",
+        "Sock": "#9AC6E1",
+        "Keratin": "#FFFFFF",
+        "Paint": "#CFB8FC",
+        "Pattern": "#CFB8FC"
+      }
+    },
+    {
       "id": "mutated-palette-heavenly",
       "name": "Heavenly",
       "group": "Mutated",
@@ -6680,6 +6737,27 @@
       "type": "Mutated",
       "weight": null,
       "description": "Species' coat becomes textured with a star pattern, along with purple glowing parts."
+    },
+    {
+      "id": "cosmic-blood-moon",
+      "name": "Blood Moon",
+      "type": "Mutated",
+      "weight": null,
+      "description": "Species' coat becomes textured with a star pattern, along with blood-red glowing parts."
+    },
+    {
+      "id": "cosmic-aurora",
+      "name": "Aurora",
+      "type": "Mutated",
+      "weight": null,
+      "description": "Species' coat becomes textured with a star pattern, along with cyan glowing parts."
+    },
+    {
+      "id": "cosmic-prismatic",
+      "name": "Prismatic",
+      "type": "Mutated",
+      "weight": null,
+      "description": "Species' coat becomes textured with a star pattern, along with pastel purple glowing parts."
     }
   ],
   "themes": [

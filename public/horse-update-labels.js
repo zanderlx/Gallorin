@@ -1,5 +1,5 @@
+import { cosmicNames as names } from './cosmic-types.js';
 export function lockedCosmicLabel(horse) {
-  const names = ['Solar', 'Lunar', 'Heavenly', 'Void', 'Astral'];
   return (
     names.find(name => name.toLowerCase() === String(horse.specialSpawn || '').toLowerCase()) ||
     names.find(name =>

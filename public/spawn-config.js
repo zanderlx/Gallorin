@@ -31,7 +31,10 @@ export const defaultSpawnSettings = {
     { name: 'Lunar', chance: 0.1 },
     { name: 'Heavenly', chance: 0.05 },
     { name: 'Void', chance: 0.05 },
-    { name: 'Astral', chance: 0.025 }
+    { name: 'Astral', chance: 0.025 },
+    { name: 'Blood Moon', chance: 0.025 },
+    { name: 'Aurora', chance: 0.025 },
+    { name: 'Prismatic', chance: 0.025 }
   ],
   cosmicSlots: [100, 80, 40, 15],
   wildSlots: [80, 40, 15, 5],
@@ -105,12 +108,12 @@ export function validateSpawnSettings(input) {
   if (s.cosmicSlots[0] !== 100) throw new Error('Cosmic slot 1 must remain guaranteed.');
   if (
     !Array.isArray(s.cosmic) ||
-    s.cosmic.length !== 5 ||
-    new Set(s.cosmic.map(c => c.name)).size !== 5 ||
+    s.cosmic.length !== defaultSpawnSettings.cosmic.length ||
+    new Set(s.cosmic.map(c => c.name)).size !== defaultSpawnSettings.cosmic.length ||
     s.cosmic.some(c => !defaultSpawnSettings.cosmic.some(base => base.name === c.name) || !numeric(c.chance, 0, 100)) ||
     s.cosmic.reduce((n, c) => n + c.chance, 0) > 100
   )
-    throw new Error('Provide five unique Cosmic chances totaling at most 100%.');
+    throw new Error('Provide eight unique Cosmic chances totaling at most 100%.');
   if (
     !Array.isArray(s.sizes) ||
     s.sizes.length !== 11 ||

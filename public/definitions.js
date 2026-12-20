@@ -1,6 +1,6 @@
 import { normalizePaletteColors, closestHorseColor } from './horse-colors.js';
 import { rarityTier, systemID, validateThresholds, defaultSpeciesTiers } from './spawn-config.js';
-import { withCosmicEyes, cosmicEyeColors } from './cosmic-types.js';
+import { withCosmicEyes, cosmicEyeColors, cosmicEyeId } from './cosmic-types.js';
 import { mutatedPalettes } from './mutated-palettes.js';
 import { isUnusedTraitCategory } from './unused-traits.js';
 export const regions = ['Coat Top', 'Coat Bottom', 'Hair', 'Hoof', 'Nose', 'Sock', 'Keratin', 'Paint', 'Pattern'];
@@ -340,6 +340,10 @@ export function catalogFor(original, state) {
   for (const preset of baseAtmospheres.slice(4))
     if (!catalog.atmospheres.some(a => a.id === preset.id) && !state.deletedBuiltinAtmospheres?.includes(preset.id))
       catalog.atmospheres.push(structuredClone(preset));
+  if (state.library)
+    for (const mutation of original.mutations.filter(m => m.id?.startsWith('cosmic-') && m.type === 'Mutated'))
+      if (!catalog.mutations.some(m => m.id === mutation.id || (m.type === mutation.type && m.name === mutation.name)))
+        catalog.mutations.push(structuredClone(mutation));
   for (const palette of mutatedPalettes)
     if (
       !catalog.palettes.some(p => p.id === palette.id || p.name.toLowerCase() === palette.name.toLowerCase()) &&
@@ -498,7 +502,7 @@ export function validateDefinition(kind, input) {
       result.colors = [cosmicEyeColors[input.cosmicType]];
       result.name = input.cosmicType;
       result.rarity = 'Cosmic';
-      result.systemId = `cosmic-eye-${input.cosmicType.toLowerCase()}`;
+      result.systemId = cosmicEyeId(input.cosmicType);
     } else if (result.rarity === 'Cosmic') throw new Error('Cosmic eyes are reserved for Cosmic artwork.');
     result.textureId = text('textureId', 200) || `eye-${systemID(result.name)}`;
     if (!Array.isArray(input.layers ?? []) || (input.layers || []).length > 20)

@@ -329,20 +329,25 @@ export class GameStore {
       .filter(z => z.custom || overrides.has(z.id))
       .map(z => structuredClone(z));
     this.configuration = configuration;
-    if (
+    const upgradeCosmics = Object.keys(configuration.cosmicFiles).length > 0;
+    const cleanup =
       configuration.needsPaletteCleanup ||
       configuration.needsSpeciesSpellingCleanup ||
-      configuration.needsCosmicEyeCleanup
-    ) {
+      configuration.needsCosmicEyeCleanup;
+    if (cleanup || upgradeCosmics) {
       const next = this.snapshot();
       await copyFile(
         this.file,
         join(this.directory, 'backups', `pre-cosmic-zone-cleanup-${Date.now()}-${randomUUID()}.json`)
       );
-      await this.files.commit(configuration, async revision => {
-        next.configurationRevision = revision;
-        await this.persist(next);
-      });
+      await this.files.commit(
+        configuration,
+        async revision => {
+          next.configurationRevision = revision;
+          await this.persist(next);
+        },
+        cleanup ? undefined : configuration.cosmicFiles
+      );
       this.state = next;
     }
     const next = this.snapshot();
