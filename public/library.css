@@ -2691,8 +2691,11 @@ select:not([multiple]) {
   white-space: nowrap;
 }
 
+dialog.palette-definition-dialog {
+  width: min(864px, calc(100vw - 32px));
+}
 .palette-definition-dialog .eye-name-rarity {
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(230px, 1.1fr);
   align-items: start;
 }
 .palette-variance-field small {

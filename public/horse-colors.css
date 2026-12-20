@@ -33,8 +33,8 @@
   overflow-wrap: anywhere;
 }
 dialog.horse-color-picker {
-  width: min(780px, calc(100vw - 32px));
-  padding: 20px;
+  width: min(950px, calc(100vw - 32px));
+  padding: clamp(12px, 6dvh - 26px, 20px) 20px;
   background: var(--panel);
   border-color: var(--card-border);
 }
@@ -42,8 +42,8 @@ dialog.horse-color-picker {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0;
-  margin: 0 0 12px;
+  padding: 0 0 14px;
+  margin: 0 0 16px;
 }
 .horse-color-picker h2 {
   margin: 0;
@@ -56,6 +56,7 @@ dialog.horse-color-picker {
 }
 .horse-color-filters .zone-field {
   min-width: 0;
+  margin: 0;
   display: grid;
   gap: 5px;
 }
@@ -66,8 +67,9 @@ dialog.horse-color-picker {
 .horse-color-options {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(78px, auto));
-  gap: 6px;
+  grid-template-rows: repeat(3, minmax(calc(var(--sample-height) + 44px), auto));
+  --sample-height: clamp(48px, 12dvh - 28px, 86px);
+  gap: 8px;
   margin: 12px 0;
 }
 .horse-color-options button {
@@ -79,7 +81,7 @@ dialog.horse-color-picker {
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  font-size: var(--caption-size);
+  font-size: var(--label-size);
   color: var(--text);
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -92,7 +94,7 @@ dialog.horse-color-picker {
   display: grid;
   place-items: center;
   width: 100%;
-  height: 36px;
+  height: var(--sample-height);
   border-radius: 4px;
 }
 .horse-color-options svg {

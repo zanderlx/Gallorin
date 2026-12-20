@@ -35,7 +35,7 @@ export function openHorseColorPicker(button) {
   const order = dialog.querySelector('[data-sort]');
   const grid = dialog.querySelector('.horse-color-options');
   const [prev, next] = dialog.querySelectorAll('.horse-color-pages button');
-  const size = 12;
+  const size = 18;
   let page = Math.floor(spectrum.findIndex(c => c.hex === input.value) / size);
   function render() {
     const query = search.value.toLowerCase().replaceAll(' ', '');
