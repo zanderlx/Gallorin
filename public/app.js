@@ -1023,15 +1023,15 @@ document.addEventListener('click', async event => {
       profile.close();
       render();
       notify('Removed and saved.');
-    } else if (['plant-apple-tree', 'harvest-apple-tree', 'harvest-all'].includes(intent)) {
-      const planted = intent === 'plant-apple-tree';
-      await action(intent, planted ? { plot: Number(button.dataset.slot) } : { id });
+    } else if (['plant-seed', 'harvest-plot', 'harvest-all'].includes(intent)) {
+      const planted = intent === 'plant-seed';
+      await action(intent, planted ? { id, plot: Number(button.dataset.slot) } : { id });
       render();
       const target = planted
         ? main.querySelector(`[data-slot="${button.dataset.slot}"]`)
         : [...main.querySelectorAll('[data-plot]')].find(plot => plot.dataset.plot === id);
       (target || main).focus({ preventScroll: true });
-      notify(planted ? 'Apple tree planted.' : 'Apples added to Inventory.');
+      notify(planted ? 'Seed planted.' : 'Harvest added to Inventory.');
     } else if (intent === 'apply-theme') {
       await action('website-theme', { id });
       render();

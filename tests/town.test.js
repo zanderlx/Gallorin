@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { GameStore } from '../src/store.js';
 import { generalStorePage } from '../public/general-store.js';
 import { gardenPage } from '../public/garden.js';
-import { appleTrees } from '../public/orchard.js';
+import { gardenPlants } from '../public/orchard.js';
 
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url)));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url)));
@@ -90,6 +90,31 @@ test('Filling six plots opens another page and Harvest All includes both pages',
   assert.equal(loaded.state.inventory.find(item => item.id === 'apple').count, 21);
 });
 
+test('Five seed varieties regrow into existing food stacks and can be sold', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const { store, reopen } = await fixture(t);
+  const ids = ['apple-tree-seed', 'carrot-seed', 'flower-seed', 'peach-tree-seed', 'berry-bush-seed'];
+  await store.action('current-gold', { gold: 250 });
+  await store.action('checkout', { items: ids.map(id => ({ id, count: 1 })) });
+  await assert.rejects(store.action('plant-seed', { id: 'lasso', plot: 1 }), /seed/);
+  for (const [index, id] of ids.entries()) await store.action('plant-seed', { id, plot: index + 1 });
+  assert.equal(store.state.inventory.length, 1);
+  const loaded = await reopen();
+  const id = loaded.state.garden.trees[1].id;
+  await assert.rejects(loaded.action('harvest-plot', { id }), /not ready/);
+  t.mock.timers.tick(900000);
+  await loaded.action('harvest-plot', { id });
+  await loaded.action('harvest-all');
+  const food = () =>
+    Object.fromEntries(loaded.state.inventory.filter(i => i.type === 'food').map(i => [i.id, i.count]));
+  assert.deepEqual(food(), { apple: 6, carrot: 3, daylily: 3, peach: 3, strawberry: 3 });
+  await loaded.action('sell-food', { id: 'peach', count: 3 });
+  assert.equal(loaded.state.gold, 15);
+  t.mock.timers.tick(900000);
+  await loaded.action('harvest-all');
+  assert.deepEqual(food(), { apple: 12, carrot: 6, daylily: 6, peach: 3, strawberry: 6 });
+});
+
 test('Garden grows offline, persists each tree and credits each harvest only once', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const { store, reopen } = await fixture(t);
@@ -109,7 +134,7 @@ test('Garden grows offline, persists each tree and credits each harvest only onc
   assert.equal((gardenPage(store.state).match(/data-plot=/g) || []).length, 6);
   assert.equal((await reopen()).state.garden.trees[0].plot, 5);
   assert.ok(!store.state.inventory.some(item => item.id === 'apple-tree-seed'));
-  const tree = appleTrees(store.state)[1];
+  const tree = gardenPlants(store.state)[1];
   assert.equal(tree.plantedAt, Date.now());
   assert.match(gardenPage(store.state), /Ready in 15:00/);
   t.mock.timers.tick(899000);
@@ -123,13 +148,13 @@ test('Garden grows offline, persists each tree and credits each harvest only onc
   t.mock.timers.tick(1000);
   await harvest(loaded, tree.id);
   assert.equal(loaded.state.inventory.find(item => item.id === 'apple').count, 6);
-  assert.equal(appleTrees(loaded.state)[1].plantedAt, tree.plantedAt);
+  assert.equal(gardenPlants(loaded.state)[1].plantedAt, tree.plantedAt);
   await assert.rejects(harvest(loaded, tree.id), /not ready/);
   t.mock.timers.tick(900000);
   await loaded.action('harvest-all');
   assert.equal(loaded.state.inventory.find(item => item.id === 'apple').count, 12);
   await assert.rejects(loaded.action('harvest-all'), /not ready/);
-  assert.equal(appleTrees(loaded.state).length, 2);
+  assert.equal(gardenPlants(loaded.state).length, 2);
 });
 
 test('Checkout rejects invalid lines atomically and calculates prices on the server', async t => {

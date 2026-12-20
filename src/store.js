@@ -1,4 +1,4 @@
-import { plantAppleTree, harvestAppleTree } from './garden.js';
+import { plantSeed, harvestGarden } from './garden.js';
 import { addItem, buyItem, checkout, payForTaming } from './inventory.js';
 import { migrateHorseColors } from '../public/horse-colors.js';
 import { forageRewards, HARVESTS } from '../public/harvest-rewards.js';
@@ -552,10 +552,10 @@ export class GameStore {
         )
           throw new Error('Choose a valid food chain of 3 to 256 items.');
         for (const reward of forageRewards(payload.food, payload.count)) addItem(next, reward);
-      } else if (type === 'plant-apple-tree') {
-        plantAppleTree(next, payload.plot);
-      } else if (type === 'harvest-apple-tree' || type === 'harvest-all') {
-        harvestAppleTree(next, payload.id, type === 'harvest-all');
+      } else if (type === 'plant-seed' || type === 'plant-apple-tree') {
+        plantSeed(next, payload.plot, type === 'plant-apple-tree' ? 'apple-tree-seed' : payload.id);
+      } else if (['harvest-plot', 'harvest-apple-tree', 'harvest-all'].includes(type)) {
+        harvestGarden(next, payload.id, type === 'harvest-all');
       } else if (type === 'checkout') {
         checkout(next, payload.items);
       } else if (type === 'buy-item') {

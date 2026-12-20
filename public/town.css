@@ -3,9 +3,44 @@
   overflow: hidden;
   container-type: inline-size;
 }
-.orchard-heading .harvest-art {
-  width: 26px;
-  height: 26px;
+.orchard-tree[data-crop='berry'] {
+  background-image: url('/assets/berry-bush.svg');
+}
+.orchard-tree:is([data-crop='carrot'], [data-crop='flower']) {
+  background-image: url('/assets/vegetable-bed.svg');
+}
+.orchard-tree[data-crop='berry'] img.harvest-art {
+  margin-top: 20%;
+}
+.orchard-tree:is([data-crop='carrot'], [data-crop='flower']) img.harvest-art {
+  margin-top: 16%;
+  width: 23%;
+  height: 25%;
+}
+.orchard-tree:is([data-crop='carrot'], [data-crop='flower']) img:nth-child(2) {
+  left: 39%;
+}
+.orchard-tree[data-crop='carrot'] img.harvest-art {
+  margin-top: 0;
+  top: 66%;
+  transform: rotate(-40deg);
+  clip-path: inset(0 0 14% 0 round 35%);
+}
+.orchard-tree[data-crop='carrot'] img:nth-child(2) {
+  top: 55%;
+}
+.orchard-tree[data-crop='carrot'] img:nth-child(3) {
+  left: 64%;
+}
+.orchard-tree[data-crop='peach'] {
+  background-size: 92%;
+  background-position: bottom;
+}
+.orchard-dialog .seed-option {
+  padding-block: 4px;
+}
+.orchard-dialog .seed-option small {
+  font-size: 13px;
 }
 .orchard-field {
   display: flex;
@@ -63,13 +98,17 @@
   background: none;
   padding: 0;
 }
+.orchard-plot[data-stage='young'] {
+  height: 218px;
+}
+.orchard-plot[data-stage='seedling'],
 .orchard-plot[data-plot=''] {
   height: 150px;
 }
 .orchard-plot[data-stage='seedling']:before {
   width: 40%;
 }
-.orchard-plot:first-child {
+.orchard-field .orchard-plot:first-child {
   height: 282px;
 }
 .orchard-plot:nth-child(n + 4) .orchard-tree {

@@ -1,15 +1,21 @@
+import { HARVESTS } from './harvest-rewards.js';
+import { storeItems } from './store-items.js';
+export const seeds = storeItems.filter(item => item.crop);
+export function cropReward(crop = 'apple') {
+  return crop === 'flower' ? HARVESTS.flower.find(item => item.id === 'daylily') : HARVESTS[crop][0];
+}
+
 export const plotsPerPage = 6;
 export const growthMinutes = 15;
-export const applesPerHarvest = 3;
-export const seedId = 'apple-tree-seed';
+export const itemsPerHarvest = 3;
 
 // The original tree is available even in saves that predate the Garden.
-export function appleTrees(state) {
+export function gardenPlants(state) {
   return [{ id: 'permanent', harvestedAt: state.garden?.lastHarvest }, ...(state.garden?.trees ?? [])];
 }
 
 export function gardenPlots(state) {
-  const trees = appleTrees(state);
+  const trees = gardenPlants(state);
   const plots = Array((Math.floor(trees.length / plotsPerPage) + 1) * plotsPerPage).fill(null);
   trees.forEach((tree, index) => {
     plots[tree.plot ?? index] = tree;

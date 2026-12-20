@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220">
+<defs><linearGradient id="leaves" x2=".15" y2="1"><stop stop-color="#98bf66"/><stop offset="1" stop-color="#214d37"/></linearGradient>
+<path id="clump" d="M-47 9Q-64-16-33-32Q-24-61 9-46Q44-53 43-18Q68-7 46 23Q28 50 3 35Q-38 50-47 9" fill="url(#leaves)" stroke="#214934" stroke-width="3"/></defs>
+<use href="#clump" x="120" y="108"/><use href="#clump" x="66" y="141"/><use href="#clump" x="173" y="144"/><use href="#clump" x="120" y="169"/>
+<path d="M95 153q-27 0-27-20q22 0 27 20m8-2q-5-22 21-26q1 23-21 26m50 16q18-30 34-15q-7 14-34 15" fill="#a5c36b"/>
+</svg>

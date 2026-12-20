@@ -1,6 +1,14 @@
 import { html, raw, number, setHTML, icon } from './ui.js';
-import { itemCount, storeItems } from './store-items.js';
-import { gardenPlots, plotsPerPage, applesPerHarvest, growthMinutes, secondsToHarvest, seedId } from './orchard.js';
+import { itemCount } from './store-items.js';
+import {
+  gardenPlots,
+  plotsPerPage,
+  itemsPerHarvest,
+  growthMinutes,
+  secondsToHarvest,
+  seeds,
+  cropReward
+} from './orchard.js';
 import { harvestIcon } from './harvest-icons.js';
 import { foodSalePrice } from './item-sales.js';
 
@@ -15,8 +23,11 @@ function stage(tree, seconds) {
   return seconds > growthMinutes * 40 ? 'seedling' : 'young';
 }
 
-function title(index) {
-  return index ? 'Apple Tree ' + number(index) : 'Permanent Apple Tree';
+function title(index, tree) {
+  if (!index) return 'Permanent Apple Tree';
+  return (
+    seeds.find(seed => seed.crop === (tree.crop ?? 'apple')).name.replace(/ Seed$/, '') + ' · ' + number(index + 1)
+  );
 }
 
 let page = 0;
@@ -28,8 +39,8 @@ function plot(tree, index) {
         </button>`;
   const seconds = secondsToHarvest(tree);
   return html`<button type="button" class="orchard-plot" data-slot="${index}" data-plot="${tree.id}" data-stage="${stage(tree, seconds)}">
-    <span class="orchard-tree" aria-hidden="true">${[1, 2, 3].map(() => harvestIcon('apple'))}</span>
-    <span class="plot-sign">${title(index)}<small data-tree-status>${statusText(seconds)}</small></span>
+    <span class="orchard-tree" data-crop="${tree.crop ?? 'apple'}" aria-hidden="true">${[1, 2, 3].map(() => harvestIcon(cropReward(tree.crop).id))}</span>
+    <span class="plot-sign">${title(index, tree)}<small data-tree-status>${statusText(seconds)}</small></span>
   </button>`;
 }
 
@@ -39,20 +50,19 @@ export function gardenPage(state) {
   page = Math.min(page, pages - 1);
   const start = page * plotsPerPage;
   const ready = trees.filter(tree => tree && !secondsToHarvest(tree)).length;
-  const seeds = itemCount(state, seedId, 'materials');
   return String(html`<div class="page-heading orchard-heading"><h1>Garden</h1>
-    <a class="button secondary" href="#inventory/food">${harvestIcon('apple')}${number(itemCount(state, 'apple', 'food'))} red apples owned</a></div>
+    <a class="button secondary" href="#town/store">General Store</a></div>
     <div class="orchard panel">
       <div class="orchard-field">
         ${trees.slice(start, start + plotsPerPage).map((tree, i) => plot(tree, start + i))}
       </div>
       <div class="orchard-bar">
-        <span>${number(seeds)} apple tree seeds</span>
+        <span>${trees.filter(Boolean).length} of ${trees.length} plots planted</span>
         ${pages > 1 ? html`<div class="orchard-pages"><button class="button secondary compact-action" data-turn="-1" ${page === 0 ? raw('disabled') : ''}>Previous</button> ${page + 1} / ${pages} <button class="button secondary compact-action" data-turn="1" ${page === pages - 1 ? raw('disabled') : ''}>Next</button></div>` : ''}
       </div>
       <div class="orchard-bar">
         <div><strong data-ready>${number(ready)} ready to harvest</strong>
-        <div>${applesPerHarvest} apples per tree every ${growthMinutes} minutes, even while away.</div></div>
+        <div>${itemsPerHarvest} items per plot every ${growthMinutes} minutes, even while away.</div></div>
         <button class="button primary" data-action="harvest-all" ${ready ? '' : raw('disabled')}>Harvest All</button>
       </div>
     </div>
@@ -60,23 +70,23 @@ export function gardenPage(state) {
 }
 
 function seedPicker(state, index) {
-  const seeds = storeItems.filter(item => item.crop && (item.id === seedId || itemCount(state, item.id, item.type)));
   return html`<h2 id="plot-title">Plant a seed</h2>
     ${seeds.map(
       item => html`<div class="seed-option">${harvestIcon(item.id)}<span>${item.name} · ${number(itemCount(state, item.id, item.type))} owned
-    <small>${item.id === seedId ? 'First harvest in ' + growthMinutes + ' minutes' : 'Not yet plantable'}</small></span>
-    ${item.id === seedId && itemCount(state, item.id, item.type) ? html`<button type="button" class="button primary" data-action="plant-apple-tree" data-slot="${index}">Plant</button>` : ''}</div>`
+    <small>${itemsPerHarvest} ${cropReward(item.crop).name.toLowerCase()} every ${growthMinutes} minutes</small></span>
+    <button type="button" class="button primary" data-action="plant-seed" data-slot="${index}" data-id="${item.id}" aria-label="Plant ${item.name}" ${itemCount(state, item.id, item.type) ? '' : raw('disabled')}>Plant</button></div>`
     )}
     <a class="button secondary" href="#town/store">Buy seeds</a>`;
 }
 
-function inspectTree(tree, index, state) {
+function inspectPlant(tree, index, state) {
   const seconds = secondsToHarvest(tree);
+  const produce = cropReward(tree.crop).name.toLowerCase();
   const price = foodSalePrice({ type: 'food', rarity: 'common' }, state.settings);
-  return html`<h2 id="plot-title">${title(index)}</h2>
+  return html`<h2 id="plot-title">${title(index, tree)}</h2>
     <p data-countdown>${statusText(seconds)}</p>
-    <p>${tree.plantedAt ? 'Planted ' + new Date(tree.plantedAt).toLocaleString() + '. ' : ''}Pick ${applesPerHarvest} red apples for taming or sell them for ${number(price)}g each.</p>
-    <button type="button" class="button primary" data-action="harvest-apple-tree" data-id="${tree.id}" ${seconds ? raw('disabled') : ''}>Harvest ${applesPerHarvest} apples</button>`;
+    <p>${tree.plantedAt ? 'Planted ' + new Date(tree.plantedAt).toLocaleString() + '. ' : ''}Sell ${produce} for ${number(price)}g each.</p>
+    <button type="button" class="button primary" data-action="harvest-plot" data-id="${tree.id}" ${seconds ? raw('disabled') : ''}>Harvest ${itemsPerHarvest} ${produce}</button>`;
 }
 
 export function bindGarden(root, state, render) {
@@ -100,7 +110,7 @@ export function bindGarden(root, state, render) {
         dialog,
         html`<form method="dialog">
       <button class="icon-button" aria-label="Close" autofocus>${raw(icon('close'))}</button>
-      ${selected ? inspectTree(selected, index, state) : seedPicker(state, index)}
+      ${selected ? inspectPlant(selected, index, state) : seedPicker(state, index)}
     </form>`
       );
       dialog.showModal();

@@ -1,3 +1,4 @@
+import { cropReward, itemsPerHarvest, growthMinutes } from './orchard.js';
 import { html, raw, number, icon, setHTML } from './ui.js';
 import { storeItems, itemCount } from './store-items.js';
 import { harvestIcon } from './harvest-icons.js';
@@ -73,8 +74,8 @@ export function generalStorePage(state) {
 
 function description(item) {
   if (item.id === 'lasso') return 'Use one lasso to tame any wild horse.';
-  if (item.crop === 'apple') return 'Plant in the Garden for three apples every 15 minutes.';
-  if (item.crop) return 'This seed cannot be planted yet.';
+  if (item.crop)
+    return `Grow ${itemsPerHarvest} ${cropReward(item.crop).name.toLowerCase()} every ${growthMinutes} minutes in the Garden.`;
   return 'Horse care item. Bonding is not available yet.';
 }
 

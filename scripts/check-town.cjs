@@ -82,9 +82,23 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   assert.ok(await run(() => document.querySelector('[data-product="lasso"]').textContent.includes('6 owned')));
   await go('town/garden');
   await click('[data-plot=""]');
-  await click('[data-action="plant-apple-tree"]');
+  await shot('seed-picker');
+  await click('[data-action="plant-seed"][data-id="apple-tree-seed"]');
   await waitFor(() => document.querySelectorAll('[data-tree-status]').length === 2);
   assert.equal(await run(() => document.querySelectorAll('[data-stage="ripe"]').length), 1);
+  await post('current-gold', { gold: 200 });
+  const ids = ['carrot-seed', 'flower-seed', 'peach-tree-seed', 'berry-bush-seed'];
+  await post('checkout', { items: ids.map(id => ({ id, count: 1 })) });
+  await win.loadURL(origin + '/?test=seeds#town/garden');
+  await waitFor(() => !!document.querySelector('[data-plot=""]'));
+  for (const id of ids) {
+    await click('[data-plot=""]');
+    await click('[data-action="plant-seed"][data-id="' + id + '"]');
+  }
+  await waitFor(() => document.querySelectorAll('[data-stage]').length === 6);
+  await click('[data-turn="1"]');
+  assert.equal(await run(() => document.querySelectorAll('[data-plot=""]').length), 6);
+  await click('[data-turn="-1"]');
   for (const theme of ['default', 'pastel-rose']) {
     if (theme !== 'default') {
       await go('dev/appearance');
@@ -161,16 +175,26 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   await run(() => {
     Date.now = () => window.originalNow() + 900000;
   });
-  await waitFor(() => !!document.querySelector('[data-action="harvest-apple-tree"]:enabled'));
+  await waitFor(() => !!document.querySelector('[data-action="harvest-plot"]:enabled'));
+  await click('.orchard-dialog .icon-button');
+  await shot('ripe');
+  await run(() => document.querySelector('[data-action="harvest-all"]').scrollIntoView({ block: 'center' }));
+  await shot('ripe-bottom');
+  assert.ok(
+    await run(
+      () =>
+        document.querySelector('[data-action="harvest-all"]').getBoundingClientRect().bottom <=
+        document.querySelector('.music-player').getBoundingClientRect().top
+    )
+  );
   await run(() => {
     Date.now = window.originalNow;
   });
-  await click('.orchard-dialog .icon-button');
   await go('town/store');
   await go('town/garden');
   await click('[data-plot="permanent"]');
-  await click('[data-action="harvest-apple-tree"]');
-  await waitFor(() => document.querySelector('.page-heading')?.textContent.includes('3 red apples owned'));
+  await click('[data-action="harvest-plot"]');
+  await waitFor(() => document.querySelector('[data-action="harvest-all"]')?.disabled);
   await go('wilds/aetherion');
   await click('.horse-card-open');
   await click('[data-method="apples"]');

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220">
+<defs>
+<linearGradient id="soil" x2="0" y2="1"><stop stop-color="#bd8352"/><stop offset="1" stop-color="#603c29"/></linearGradient>
+<g id="sprout" stroke="#26492e" stroke-width="3" stroke-linejoin="round">
+<path d="M0 0Q-7-18-17-33M1-1Q2-18 19-37M0-6V-48" fill="none"/>
+<path fill="#79a447" d="M-6-16Q-38-17-34-48Q-5-47-6-16M8-23Q8-45 35-48Q35-23 8-23"/>
+<path fill="#b9cd5c" d="M0-33Q-22-52 1-79Q21-56 0-33"/>
+</g></defs>
+<ellipse cx="120" cy="184" rx="110" ry="31" fill="url(#soil)" stroke="#543623" stroke-width="5"/>
+<path d="M25 178Q115 151 216 177M35 194Q120 166 204 195" fill="none" stroke="#653d25" stroke-width="6"/>
+<use href="#sprout" x="120" y="162"/><use href="#sprout" x="58" y="188"/><use href="#sprout" x="181" y="189"/>
+</svg>
