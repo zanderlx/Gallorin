@@ -17,31 +17,43 @@ export function foragingPage() {
   return String(html`<section class="foraging" aria-label="Wilds Foraging game"><button type="button" class="button primary" data-foraging-finish hidden>Finish Foraging</button>
       <div class="foraging-layout"><div class="foraging-scene"><h1>Wilds Foraging</h1>
         <div class="foraging-clock"><output class="foraging-seconds">60s</output><div class="foraging-timer" role="progressbar" aria-label="Time remaining" aria-valuemin="0" aria-valuemax="60" aria-valuenow="60"><div class="foraging-timer-fill"></div></div></div>
-        <div class="foraging-board" aria-label="Food grid" aria-describedby="foraging-status"><div class="foraging-tiles"></div><svg class="foraging-path" viewBox="0 0 100 100" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" /></svg><div class="foraging-dialog" role="dialog" aria-modal="false" aria-labelledby="foraging-dialog-title"><h2 id="foraging-dialog-title">Wilds Foraging</h2><div data-foraging-dialog-body></div><div class="foraging-dialog-actions"><button type="button" class="button primary" data-foraging-start>Start Foraging</button><button type="button" class="button secondary" data-foraging-exit hidden>Exit</button></div></div></div>
+        <div class="foraging-board" aria-label="Food grid" aria-describedby="foraging-status"><div class="foraging-tiles"></div><svg class="foraging-path" viewBox="0 0 100 100" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" /></svg><div class="foraging-dialog" role="dialog" aria-modal="false" aria-labelledby="foraging-dialog-title"><h2 id="foraging-dialog-title">Wilds Foraging</h2><div data-foraging-dialog-body></div><div class="foraging-dialog-actions"><button type="button" class="button primary" data-foraging-start>Start Foraging</button><button type="button" class="button secondary" data-foraging-restart hidden>Start Over</button><button type="button" class="button secondary" data-foraging-exit hidden>Exit</button></div></div></div>
         <div class="foraging-dashboard is-pending" aria-label="Collected this round" aria-hidden="true"><div aria-hidden="true"><span>&nbsp;</span><strong>&nbsp;</strong></div></div>
       </div></div><p id="foraging-status" class="foraging-sr" role="status"></p>
 
     </section>`);
 }
 
-export function bindForaging(root, { complete, notify, playEffect, settings: savedSettings = {} }) {
+export function bindForaging(
+  root,
+  { complete, notify, playEffect, settings: savedSettings = {}, getSettings = () => savedSettings }
+) {
+  const game = root.querySelector('.foraging');
+  const restartButton = root.querySelector('[data-foraging-restart]');
+  let returnAction;
   const boardElement = root.querySelector('.foraging-board');
   const tiles = root.querySelector('.foraging-tiles');
   const line = root.querySelector('polyline');
-  const settings = activitySettings(savedSettings);
-  const SIZE = settings.gridSize;
+  let settings, SIZE;
   const dialog = root.querySelector('.foraging-dialog');
   const dialogBody = root.querySelector('[data-foraging-dialog-body]');
   const startButton = root.querySelector('[data-foraging-start]');
   const exitButton = root.querySelector('[data-foraging-exit]');
   const finishButton = root.querySelector('[data-foraging-finish]');
   let foods = [];
-  boardElement.style.setProperty('--grid-size', SIZE);
-  root.querySelector('.foraging-clock').hidden = settings.noTimer;
-  finishButton.hidden = !settings.noTimer;
+
   const status = root.querySelector('#foraging-status');
   const timer = root.querySelector('.foraging-timer');
   const fill = root.querySelector('.foraging-timer-fill');
+  function loadSettings() {
+    settings = activitySettings(getSettings());
+    SIZE = settings.gridSize;
+    boardElement.style.setProperty('--grid-size', SIZE);
+    root.querySelector('.foraging-clock').hidden = settings.noTimer;
+    finishButton.hidden = !settings.noTimer;
+    timer.setAttribute('aria-valuemax', String(settings.totalSeconds));
+  }
+  loadSettings();
   const controller = new AbortController();
   const options = { signal: controller.signal };
   let board = [],
@@ -105,6 +117,7 @@ export function bindForaging(root, { complete, notify, playEffect, settings: sav
     );
   }
   async function drop(removed = [], redeal = false) {
+    const droppingRound = roundId;
     const opening = !board.length || redeal;
     phase = opening ? 'intro' : 'falling';
     const result = redeal
@@ -142,7 +155,7 @@ export function bindForaging(root, { complete, notify, playEffect, settings: sav
         );
       });
     await Promise.all(animations.map(animation => animation.finished.catch(() => {})));
-    if (disposed) return;
+    if (disposed || droppingRound !== roundId) return;
     animations.forEach(animation => animation.cancel());
     animations = [];
     if (ensurePlayable(board, Math.random, SIZE)) {
@@ -230,16 +243,19 @@ export function bindForaging(root, { complete, notify, playEffect, settings: sav
     if (!['playing', 'intro', 'falling'].includes(phase)) return;
     paused = !paused;
     finishButton.disabled = paused;
+    restartButton.hidden = !paused;
     dialog.hidden = !paused;
     if (paused) {
       clearPath();
       animations.forEach(animation => animation.pause());
       dialog.querySelector('h2').textContent = 'Foraging paused';
-      dialogBody.replaceChildren();
+      cancelAnimationFrame(frame);
+      dialogBody.textContent = 'Finish the round to keep your harvest. Starting over discards it.';
       startButton.textContent = 'Resume';
       startButton.focus({ preventScroll: true });
     } else {
       last = now;
+      frame = requestAnimationFrame(tick);
       animations.forEach(animation => animation.play());
     }
   }
@@ -247,6 +263,7 @@ export function bindForaging(root, { complete, notify, playEffect, settings: sav
     'keydown',
     event => {
       if (
+        !game.isConnected ||
         event.key !== 'Escape' ||
         event.repeat ||
         event.defaultPrevented ||
@@ -258,6 +275,14 @@ export function bindForaging(root, { complete, notify, playEffect, settings: sav
     options
   );
   function start() {
+    if (paused) {
+      animations.forEach(animation => animation.cancel());
+      paused = false;
+      restartButton.hidden = true;
+      finishButton.disabled = false;
+      frame = requestAnimationFrame(tick);
+    }
+    loadSettings();
     exitButton.hidden = true;
     boardElement.append(dialog);
     dialog.classList.remove('is-completion');
@@ -285,7 +310,7 @@ export function bindForaging(root, { complete, notify, playEffect, settings: sav
     if (paused || !['playing', 'retry'].includes(phase)) return;
     phase = 'saving';
     clearPath();
-    root.querySelector('.foraging').append(dialog);
+    game.append(dialog);
     dialog.classList.add('is-completion');
     dialog.querySelector('h2').textContent = 'Wilds Foraging Rewards';
     dialog.hidden = false;
@@ -353,10 +378,18 @@ export function bindForaging(root, { complete, notify, playEffect, settings: sav
     options
   );
   showRules();
+  function chooseAction(action) {
+    if (game.isConnected) action();
+    else {
+      returnAction = action;
+      location.hash = 'activities/foraging';
+    }
+  }
+  restartButton.addEventListener('click', () => chooseAction(start), options);
   startButton.addEventListener(
     'click',
     () => {
-      if (paused) togglePause();
+      if (paused) chooseAction(togglePause);
       else if (phase === 'retry') void finish();
       else start();
     },
@@ -364,14 +397,37 @@ export function bindForaging(root, { complete, notify, playEffect, settings: sav
   );
   finishButton.addEventListener('click', finish, options);
   dialog.hidden = false;
-  timer.setAttribute('aria-valuemax', String(settings.totalSeconds));
   paintTimer();
   frame = requestAnimationFrame(tick);
-  return () => {
-    disposed = true;
-    dialog.hidden = true;
-    controller.abort();
-    cancelAnimationFrame(frame);
-    animations.forEach(animation => animation.cancel());
+  return {
+    pause() {
+      if (!paused && game.isConnected) togglePause();
+    },
+    suspend() {
+      this.pause();
+      if (!paused) return false;
+      // Keep the live board and its paused animations off the page while the controls stay available.
+      if (game.isConnected) {
+        game.remove();
+        dialog.classList.add('is-away');
+        root.before(dialog);
+      }
+      return true;
+    },
+    restore() {
+      root.replaceChildren(game);
+      boardElement.append(dialog);
+      dialog.classList.remove('is-away');
+      const action = returnAction;
+      returnAction = undefined;
+      action?.();
+    },
+    dispose() {
+      disposed = true;
+      dialog.remove();
+      controller.abort();
+      cancelAnimationFrame(frame);
+      animations.forEach(animation => animation.cancel());
+    }
   };
 }

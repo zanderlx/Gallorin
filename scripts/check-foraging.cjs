@@ -124,18 +124,14 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   assert.equal(await run(() => document.querySelector('.foraging-timer-fill').style.clipPath), frozen);
   await escape();
   assert.equal(await run(() => document.querySelector('.foraging-dialog').hidden), true);
-  async function checkLayouts(check) {
+  async function checkLayouts(check, extraSizes = []) {
     for (const theme of ['pastel-rose', 'default']) {
       await win.webContents.executeJavaScript(`(async () => {
       const { defaultThemes } = await import('/definitions.js');
       const { applyWebsiteTheme } = await import('/library-editor.js');
       applyWebsiteTheme({ siteThemes: defaultThemes }, { settings: { websiteTheme: '${theme}' } });
     })()`);
-      for (const [width, height] of [
-        [800, 640],
-        [1024, 768],
-        [1440, 960]
-      ]) {
+      for (const [width, height] of [[800, 640], ...extraSizes, [1024, 768], [1440, 960]]) {
         win.setContentSize(width, height);
         await new Promise(resolve => setTimeout(resolve, 350));
         await check(theme, width);
@@ -220,6 +216,71 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
   assert.equal(await run(() => document.querySelector('.foraging-bonus')), null);
   await writeFile(join(directory, 'foraging-wide.png'), (await win.webContents.capturePage()).toPNG());
+  const savedRounds = () =>
+    run(async () => {
+      const { state } = await (await fetch('/api/state')).json();
+      return { inventory: state.inventory, receipts: state.foragingReceipts };
+    });
+  const beforeCompletion = await savedRounds();
+  const boardState = () =>
+    run(() => ({
+      foods: [...document.querySelectorAll('.foraging-tile')].map(tile => tile.dataset.food),
+      timer: document.querySelector('.foraging-timer-fill').style.clipPath,
+      counts: [...document.querySelectorAll('[data-foraging-count]')].map(count => count.textContent)
+    }));
+  await escape();
+  const pausedBoard = await boardState();
+  await run(() => {
+    location.hash = 'stable/all';
+  });
+  await wait(
+    () => !!document.querySelector('.foraging-dialog.is-away') && !!document.querySelector('#collection-grid')
+  );
+  await escape();
+  assert.equal(await run(() => document.querySelector('[data-foraging-start]').textContent), 'Resume');
+  await run(() => {
+    location.hash = 'inventory/food';
+  });
+  await wait(() => !!document.querySelector('.inventory-tabs'));
+  await checkLayouts(
+    async (theme, width) => {
+      assert.ok(
+        await run(() => {
+          const panel = document.querySelector('.foraging-dialog.is-away');
+          return (
+            panel.scrollWidth <= panel.clientWidth &&
+            panel.querySelector('[data-foraging-restart]').getClientRects().length > 0
+          );
+        })
+      );
+      await writeFile(
+        join(directory, `paused-away-${theme}-${width}.png`),
+        (await win.webContents.capturePage()).toPNG()
+      );
+    },
+    [
+      [900, 700],
+      [901, 700],
+      [1200, 800],
+      [1201, 800]
+    ]
+  );
+  win.setSize(1280, 1000);
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert.deepEqual(await savedRounds(), beforeCompletion);
+  await run(() => {
+    location.hash = 'activities/foraging';
+  });
+  await wait(() => !!document.querySelector('.foraging-board .foraging-dialog:not([hidden])'));
+  assert.deepEqual(await boardState(), pausedBoard);
+  assert.equal(await run(() => document.activeElement.textContent), 'Resume');
+  await run(() => {
+    location.hash = 'stable/all';
+  });
+  await wait(() => !!document.querySelector('.foraging-dialog.is-away'));
+  await run(() => document.querySelector('[data-foraging-start]').click());
+  await wait(() => !!document.querySelector('.foraging-dialog[hidden]') && !!document.querySelector('.foraging'));
+  assert.deepEqual((await boardState()).counts, pausedBoard.counts);
   // Advance the monotonic clock, rather than waiting a minute, to exercise real game-over code.
   await run(() => {
     const now = performance.now.bind(performance);
@@ -287,8 +348,9 @@ const deadline = setTimeout(() => app.exit(1), 60000);
       return animations.length === 100 && animations.every(animation => animation.playState === 'paused');
     })
   );
-  await escape();
+  await run(() => document.querySelector('[data-foraging-restart]').click());
   await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
+  assert.equal(await run(() => document.querySelector('.foraging-tiles').getAnimations({ subtree: true }).length), 0);
   win.setSize(420, 900);
   await new Promise(resolve => setTimeout(resolve, 250));
   assert.ok(await run(() => document.documentElement.scrollWidth <= innerWidth));
@@ -306,6 +368,26 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     ),
     1
   );
+  const completed = await savedRounds();
+  await run(() => document.querySelector('.is-away [data-foraging-restart]').click());
+  await wait(() => !!document.querySelector('.foraging-board') && document.querySelector('.foraging-dialog').hidden);
+  assert.ok((await boardState()).counts.every(count => count === '0'));
+  assert.deepEqual(await savedRounds(), completed);
+  await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
+  await run(() => {
+    const now = performance.now.bind(performance);
+    performance.now = () => now() + 61000;
+    document
+      .querySelector('.foraging-board')
+      .dispatchEvent(new PointerEvent('pointerdown', { button: 0, isPrimary: true }));
+    performance.now = now;
+  });
+  await wait(() => document.querySelector('[data-foraging-start]').textContent === 'Play Again');
+  await run(() => {
+    location.hash = 'inventory/food';
+  });
+  await wait(() => !document.querySelector('.foraging-dialog'));
+  assert.deepEqual((await savedRounds()).inventory, completed.inventory);
   // Exercise failure recovery and keyboard input using an isolated deterministic board.
   await run(async () => {
     const { foragingPage, bindForaging } = await import('/foraging.js');
@@ -315,7 +397,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     const random = Math.random;
     Math.random = () => 0.99999;
     window.foragingTest = { failures: 0, saved: 0 };
-    window.foragingTest.dispose = bindForaging(root, {
+    window.foragingTest.game = bindForaging(root, {
       settings: { foodCount: 1, noTimer: true },
       complete: async counts => {
         if (!window.foragingTest.failures) throw Error('Test save failure');
@@ -348,18 +430,33 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   await pointerCapture();
   await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
   assert.equal(await run(() => window.foragingTest.saved), 0);
+  await escape();
+  await run(() => {
+    const random = Math.random;
+    Math.random = () => 0.99999;
+    try {
+      document.querySelector('[data-foraging-restart]').click();
+    } finally {
+      Math.random = random;
+    }
+  });
+  await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
+  assert.ok((await boardState()).counts.every(count => count === '0'));
+  assert.equal(await run(() => window.foragingTest.failures), 0);
+  await pointerCapture();
+  await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
   await run(() => document.querySelector('[data-foraging-finish]').click());
   await wait(() => window.foragingTest.failures === 1);
   assert.equal(await run(() => document.querySelector('[data-foraging-start]').textContent), 'Retry');
   await run(() => document.querySelector('[data-foraging-start]').click());
   await wait(() => window.foragingTest.saved === 3);
-  await run(() => window.foragingTest.dispose());
+  await run(() => window.foragingTest.game.dispose());
   await run(async () => {
     const { foragingPage, bindForaging } = await import('/foraging.js');
     const { setHTML, raw } = await import('/ui.js');
     const root = document.querySelector('#main');
     setHTML(root, raw(foragingPage()));
-    window.foragingTest.dispose = bindForaging(root, {
+    window.foragingTest.game = bindForaging(root, {
       settings: { gridSize: 6, foodCount: 2, noTimer: true, secondsPerItem: 0.25, totalSeconds: 90 },
       complete: async () => [],
       notify: () => {}
@@ -394,7 +491,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   assert.match(emptySize.text, /No ingredients collected/);
   await new Promise(resolve => setTimeout(resolve, 150));
   await writeFile(join(directory, 'empty-harvest.png'), (await win.webContents.capturePage()).toPNG());
-  await run(() => window.foragingTest.dispose());
+  await run(() => window.foragingTest.game.dispose());
   win.setSize(1280, 1000);
   await run(async () => {
     const { activitiesSettingsPage } = await import('/activities-settings.js');
@@ -438,7 +535,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
       return window.stalemateTest.animate.apply(this, args);
     };
     Math.random = () => 0.99999;
-    window.stalemateTest.dispose = bindForaging(root, {
+    window.stalemateTest.game = bindForaging(root, {
       settings: { gridSize: 4, secondsPerItem: 0 },
       playEffect: event => window.forageSounds.push(event),
       complete: async () => [],
@@ -501,7 +598,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   await run(() => {
     Math.random = window.stalemateTest.random;
     Element.prototype.animate = window.stalemateTest.animate;
-    window.stalemateTest.dispose();
+    window.stalemateTest.game.dispose();
   });
   win.setSize(1280, 1000);
   await run(async () => {
@@ -510,7 +607,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     const { setHTML, raw } = await import('/ui.js');
     const root = document.querySelector('#main');
     setHTML(root, raw(foragingPage()));
-    window.fullHarvestDispose = bindForaging(root, {
+    window.fullHarvest = bindForaging(root, {
       settings: { noTimer: true },
       complete: async () => harvestItems.map(item => ({ ...item, count: 123 })),
       notify: message => {
@@ -575,7 +672,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   assert.equal(await run(() => document.querySelector('.foraging-dashboard').classList.contains('is-pending')), true);
   await run(() => document.querySelector('[data-foraging-start]').click());
   await wait(() => document.querySelector('#foraging-status').textContent.startsWith('Find a matching'));
-  await run(() => window.fullHarvestDispose());
+  await run(() => window.fullHarvest.dispose());
   win.setSize(1600, 1200);
   await run(async () => {
     const { harvestItems } = await import('/harvest-rewards.js');

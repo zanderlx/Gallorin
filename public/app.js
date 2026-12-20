@@ -93,7 +93,7 @@ let state,
   appVersion,
   busy = false;
 let stableGridColumns = 5;
-let disposeForaging;
+let foraging;
 const forageLayoutObserver = new ResizeObserver(syncResponsiveMenu);
 let selectedSpeciesId,
   speciesTab = 'overview',
@@ -324,18 +324,23 @@ function render() {
   pageCleanup();
   pageCleanup = () => {};
   forageLayoutObserver.disconnect();
-  disposeForaging?.();
-  disposeForaging = undefined;
+  if (foraging && !foraging.suspend()) {
+    foraging.dispose();
+    foraging = undefined;
+  }
   setProvidedHorseArtwork(state.settings.providedHorseArtwork);
   main.classList.toggle('management', /^(stable|inventory|dev)\//.test(route));
   renderChrome();
-  // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-  main.innerHTML = pageContent(route);
+  if (route === 'activities/foraging' && foraging) foraging.restore();
+  else {
+    // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
+    main.innerHTML = pageContent(route);
+  }
   if (route.startsWith('inventory/')) pageCleanup = bindInventory(main, route, state, { action, render, notify });
   if (route === 'dev/economy') pageCleanup = bindEconomy(main, state, { action, render, notify });
-  if (route === 'activities/foraging')
-    disposeForaging = bindForaging(main, {
-      settings: state.settings.activities,
+  if (route === 'activities/foraging' && !foraging)
+    foraging = bindForaging(main, {
+      getSettings: () => state.settings.activities,
       playEffect: event => void musicPlayer.playEvent(event).catch(error => notify(error.message, true)),
       complete: async (counts, roundId) => {
         await action('complete-forage', { counts, roundId });
@@ -377,6 +382,7 @@ function render() {
 }
 async function navigate({ initializeNavigation = false } = {}) {
   const version = ++routeVersion;
+  foraging?.pause();
   route = location.hash.slice(1) || 'wilds/aetherion';
   if (
     route.startsWith('wilds/') &&
@@ -431,7 +437,10 @@ async function navigate({ initializeNavigation = false } = {}) {
     if (version !== routeVersion) return;
     render();
     main.querySelector('.inventory-tabs a[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    main.focus({ preventScroll: true });
+    const resume = main.querySelector(
+      '.foraging-dialog:has([data-foraging-restart]:not([hidden])) [data-foraging-start]'
+    );
+    (resume || main).focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   } catch (error) {
     notify(error.message, true);

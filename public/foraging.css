@@ -271,6 +271,9 @@
 .foraging-dialog li strong {
   color: var(--gold);
 }
+.foraging-dialog button[hidden] {
+  display: none;
+}
 .foraging-dialog button {
   display: block;
   margin: 20px auto 0;
@@ -612,6 +615,38 @@
   }
 }
 
+.foraging-dialog.is-away {
+  position: sticky;
+  top: 75px;
+  left: auto;
+  transform: none;
+  z-index: 9;
+  width: 100%;
+  max-height: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 24px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+  font-size: 14px;
+}
+.foraging-dialog.is-away h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.foraging-dialog.is-away .foraging-dialog-actions {
+  flex-shrink: 0;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .foraging-dialog.is-away {
+    top: 67px;
+  }
+}
 .foraging-dialog-actions {
   display: flex;
   justify-content: center;
