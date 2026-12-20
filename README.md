@@ -1,8 +1,8 @@
 <div align="center">
 
-![Gallorin v1.4.2](docs/assets/gallorin-banner.svg)
+![Gallorin v1.4.3](docs/assets/gallorin-banner.svg)
 
-# Gallorin v1.4.2
+# Gallorin v1.4.3
 
 **Desktop horse collection game · Windows**
 
@@ -24,7 +24,9 @@ Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Chan
 
 ## Features
 
-- Explore zones, check recent sightings, and tame, rename, favorite, sell, import, or export horses.
+- Explore zones and watch for Cosmic horses, including Blood Moon, Aurora, and Prismatic. Tame wild horses with a lasso or three apples by default.
+- Rename, favorite, import, or export horses. Sell horses from your stable.
+- Visit Town to buy supplies at the General Store, grow five crops in the Garden, and sell your harvest. Your plants keep growing while the game is closed.
 - Collect food in timed or untimed Wilds Foraging rounds. Press Escape to pause, then resume or start over when you return.
 - Search Inventory, filter by category, sort by rarity, and choose how many items to sell or delete.
 - Organize My Horses in folders or a single list. Search, filter, and sort within folders, or drag cards in Custom order. Gallorin remembers your grid size and open folders.
@@ -36,7 +38,8 @@ Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Chan
 - Inspect horse traits, mutations, notes, and skill XP. Enable Override Horse Data for section-based editing, rerolls, and restoration of recorded original values.
 - Track original horse owners across trades and profile-name changes, with optional Owner overrides. Mane and tail colors can be overridden separately; hair-color mutations take precedence.
 - Search your music library, import MP3s, and add multiple songs to playlists. Adjust crossfades, music and effect volumes, and individual sound events.
-- Configure search cooldowns, spawning, economy, profiles, and page text. Choose or customize a dark palette in Preferences. Bundled FreeRealms and Friz Quadrata fonts work offline.
+- Search Developer Settings to adjust taming costs, Garden growth and yields, store prices, and more. Review modified values and restore defaults individually or by category.
+- Customize spawning, profiles, and page text. Choose or customize a dark palette in Preferences. Bundled FreeRealms and Friz Quadrata fonts work offline.
 - Keep saves local with exports, automatic backups, and hourly snapshots. Saved preferences override bundled defaults.
 
 Breeding, the remaining Town activities, equipment gameplay, and skill training remain planned.
