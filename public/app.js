@@ -623,8 +623,16 @@ function syncResponsiveMenu() {
 function askToSell(id) {
   confirmation.classList.remove('eye-delete-confirm');
   const horse = findHorse(id);
-  // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-  confirmation.innerHTML = `<div class="dialog-top"><button class="icon-button" data-action="cancel-sell" aria-label="Cancel sale">${icon('close')}</button></div><h2 id="confirm-title">Sell ${e(horse.name || horse.species)}?</h2><p>You’ll receive <strong>${number(horseSalePrice(horse, state.settings).total)} gold</strong>. This horse will leave your care, and its full profile will be kept in your sold-horse history.</p>${saleQuoteBreakdown(horseSalePrice(horse, state.settings))}<div class="form-actions"><button class="button secondary" data-action="cancel-sell" autofocus>Keep this horse</button><button class="button primary" data-action="confirm-sell" data-id="${id}">Sell horse</button></div>`;
+  const quote = horseSalePrice(horse, state.settings);
+  setHTML(
+    confirmation,
+    html`<div class="dialog-top"><button class="icon-button" data-action="cancel-sell" aria-label="Cancel sale">${raw(icon('close'))}</button></div>
+    <h2 id="confirm-title">Sell ${horse.name || horse.species}?</h2>
+    <p>You’ll receive <strong>${number(quote.total)} gold</strong>. This horse will leave your care, and its full profile will be kept in your sold-horse history.</p>
+    ${raw(saleQuoteBreakdown(quote))}
+    <div class="form-actions"><button class="button secondary" data-action="cancel-sell" autofocus>Keep this horse</button>
+    <button class="button primary" data-action="confirm-sell" data-id="${id}">Sell horse</button></div>`
+  );
   confirmation.showModal();
 }
 function updateAvatarPreview() {
@@ -868,7 +876,7 @@ document.addEventListener('click', async event => {
   }
   if (intent === 'import-horse') return horseTransfers.importHorse();
   if (intent === 'export-horse') return horseTransfers.exportHorse(id);
-  if (intent === 'catch') return horseDialogs.open(id, 'catch');
+  if (intent === 'catch') return horseDialogs.open(profile.dataset.horseId, 'catch', button.dataset.method);
   if (intent === 'edit-horse-text') {
     const form = profile.querySelector('#' + button.dataset.form);
     if (!form) return;
@@ -1270,6 +1278,8 @@ document.addEventListener('submit', async event => {
       notify('Zone saved.');
     } else if (form.id === 'settings-form') {
       await action('settings', {
+        lassoTamingEnabled: form.elements.lassoTamingEnabled.checked,
+        appleTamingEnabled: form.elements.appleTamingEnabled.checked,
         searchCooldownEnabled: form.elements.searchCooldownEnabled.checked,
         searchCooldownSeconds: Number(values.searchCooldownSeconds),
         horsesPerSearch: Number(values.horsesPerSearch ?? state.settings.horsesPerSearch),

@@ -354,7 +354,17 @@ test('simplified horse previews place gender before name and keep taming in the 
     assert.match(preview, new RegExp(`gender-${gender.toLowerCase()}`));
     assert.ok(preview.indexOf('class="gender ') < preview.indexOf('<h3>'));
     assert.doesNotMatch(preview, /horse-meta|palette-line|card-actions|art-caption|eyebrow/);
-    assert.match(profileContent(horse, state), /data-action="catch"[^>]*>.* Tame<\/button>/);
+    const profile = profileContent(horse, state);
+    assert.match(profile, /data-method="lasso"[^>]*disabled/);
+    assert.match(profile, /data-method="apples"[^>]*disabled/);
+    assert.match(profile, /Tame with 1 lasso/);
+    assert.match(profile, /Tame with 3 apples/);
+    const free = profileContent(horse, {
+      ...state,
+      settings: { ...state.settings, lassoTamingEnabled: false, appleTamingEnabled: false }
+    });
+    assert.match(free, /data-method="free"[^>]*>.* Tame<\/button>/);
+    assert.doesNotMatch(free, /Tame with/);
   }
 });
 test('horse profile escapes names and preserves source traits and all nine color regions', () => {

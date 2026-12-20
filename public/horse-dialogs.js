@@ -1,11 +1,11 @@
-import { horseSalePrice } from './sale-pricing.js';
-import { escapeHTML as e, number } from './ui.js';
+import { html, setHTML } from './ui.js';
+import { tamingCost } from './taming.js';
 
 export function createHorseDialogs({ getState, findHorse, save, onSaved, notify }) {
   let dialog,
     current,
     saving = false;
-  function open(id, kind) {
+  function open(id, kind, method) {
     const horse = findHorse(id);
     if (!horse || !['catch', 'rename'].includes(kind)) return;
     if (kind === 'rename' && !getState().horses.some(h => h.id === id)) return;
@@ -25,12 +25,12 @@ export function createHorseDialogs({ getState, findHorse, save, onSaved, notify 
       dialog.addEventListener('submit', async event => {
         event.preventDefault();
         if (saving) return;
-        const { id, kind } = current;
+        const { id, kind, method } = current;
         const value = new FormData(event.target).get('value');
         saving = true;
         dialog.querySelectorAll('button').forEach(button => (button.disabled = true));
         try {
-          await save(kind === 'catch' ? 'catch' : 'rename', { id, name: value });
+          await save(kind, { id, name: value, method });
           dialog.close();
           await onSaved(id, kind);
           notify(kind === 'catch' ? 'Your companion is saved in My Horses.' : 'Horse updated.');
@@ -42,12 +42,22 @@ export function createHorseDialogs({ getState, findHorse, save, onSaved, notify 
         }
       });
     }
-    current = { id, kind };
+    current = { id, kind, method };
     dialog.classList.toggle('catch-name-dialog', kind === 'catch');
     const title = kind === 'catch' ? 'Name Your New Companion?' : 'Rename Horse';
-    const input = `<input class="${kind === 'catch' ? 'default-horse-name' : ''}" aria-label="Horse name" name="value" maxlength="60" value="${e(horse.name || horse.species)}">`;
-    // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
-    dialog.innerHTML = `<form><div class="dialog-top"><h2 id="horse-edit-title">${e(title)}</h2>${kind === 'catch' ? '' : '<button type="button" class="icon-button" data-horse-cancel aria-label="Close">×</button>'}</div><div class="horse-edit-body">${kind === 'catch' ? '<p>Choose a name before saving this horse to your stable</p>' : ''}${input}<p role="status"></p><div class="form-actions"><button type="submit" class="button primary">${kind === 'catch' ? 'Save' : 'Save Changes'}</button><button type="button" class="text-button" data-horse-cancel>Cancel</button>${kind === 'catch' ? `<button type="button" class="button secondary catch-sell" data-action="sell" data-id="${e(horse.id)}">Sell for ${number(horseSalePrice(horse, getState().settings).total)} Gold</button>` : ''}</div></div></form>`;
+    const cost = tamingCost(getState(), method);
+    setHTML(
+      dialog,
+      html`<form><div class="dialog-top"><h2 id="horse-edit-title">${title}</h2>
+      ${kind === 'catch' ? '' : html`<button type="button" class="icon-button" data-horse-cancel aria-label="Close">×</button>`}</div>
+      <div class="horse-edit-body">
+        ${kind === 'catch' ? html`<p>${cost ? 'Saving uses ' + cost + '.' : 'Choose a name before saving this horse to your stable.'}</p>` : ''}
+        <input class="${kind === 'catch' ? 'default-horse-name' : ''}" aria-label="Horse name" name="value" maxlength="60" value="${horse.name || horse.species}">
+        <p role="status"></p><div class="form-actions">
+        <button type="submit" class="button primary">${kind === 'catch' ? 'Save' : 'Save Changes'}</button>
+        <button type="button" class="text-button" data-horse-cancel>Cancel</button>
+      </div></div></form>`
+    );
     dialog.showModal();
     dialog.querySelector('input,select').focus();
   }

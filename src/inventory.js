@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { storeItems } from '../public/store-items.js';
+import { tamingOptions } from '../public/taming.js';
 
 export function addItem(state, { id, name, type, count, rarity }) {
   state.inventory ??= [];
@@ -20,11 +21,21 @@ export function takeItem(state, id, type, count) {
   if (!stack.count) state.inventory.splice(index, 1);
 }
 
+export function payForTaming(state, method) {
+  const options = tamingOptions(state);
+  if (!options.length && (method === undefined || method === 'free')) return;
+  // Existing clients send just the horse ID. They still need to spend a lasso.
+  const option = options.find(entry => entry.id === (method === undefined ? 'lasso' : method));
+  if (!option) throw new Error('Choose an enabled taming method.');
+  if (!option.available) throw new Error('You need ' + option.label + ' to tame this horse.');
+  for (const item of option.payment) takeItem(state, item.id, item.type, item.count);
+}
+
 export function buyItem(state, id) {
   const item = storeItems.find(entry => entry.id === id);
   if (!item) throw new Error('Choose an item from the General Store.');
   if (state.gold < item.price) throw new Error('You don’t have enough gold.');
-  addItem(state, { ...item, count: 1 });
+  addItem(state, { ...item, name: id === 'lasso' ? 'Lassos' : item.name, count: 1 });
   state.gold -= item.price;
   state.transactions.push({
     id: randomUUID(),

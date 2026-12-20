@@ -62,12 +62,13 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   };
   await go('town/store');
   assert.equal(await run(() => document.querySelectorAll('.store-buy:disabled').length), 9);
+  await post('save-profile', { name: 'Keeper', about: 'i<3horses', avatarSeed: 11 });
   await post('current-gold', { gold: 300 });
   await win.loadURL(origin + '/?test=town#town/store');
   await waitFor(() => !!document.querySelector('.store-buy:enabled'));
   await run(() => document.querySelector('.store-buy').focus());
   await click('.store-buy');
-  await waitFor(() => document.querySelector('.inventory-item-count')?.textContent === '1 owned');
+  await waitFor(() => document.querySelector('.inventory-item-count')?.textContent === '6 owned');
   assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '210');
   await click('[data-id="apple-tree-seed"]');
   await go('town/garden');
@@ -107,6 +108,26 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         )
       );
       await shot(key + 'end');
+      await go('dev/settings');
+      await waitFor(() => !!document.querySelector('[name="appleTamingEnabled"]'));
+      await run(() => document.querySelector('[name="appleTamingEnabled"]').scrollIntoView({ block: 'center' }));
+      await shot(key + 'settings');
+      await go('wilds/aetherion');
+      await waitFor(() => !!document.querySelector('.horse-card-open'));
+      await click('.horse-card-open');
+      assert.ok(await run(() => !!document.querySelector('[data-method="apples"]:disabled')));
+      await run(() => document.querySelector('[data-method="lasso"]').focus());
+      assert.ok(
+        await run(
+          () =>
+            [...document.querySelectorAll('.taming-choice')].length === 2 &&
+            [...document.querySelectorAll('.taming-choice button')].every(
+              b => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().bottom < innerHeight
+            )
+        )
+      );
+      await shot(key + 'tame');
+      await click('[data-action="close-profile"]');
       await go('town/garden');
       await shot(key + 'garden');
       assert.ok(
@@ -120,6 +141,37 @@ const deadline = setTimeout(() => app.exit(1), 90000);
   }
   await click('[data-action="harvest-apple-tree"]');
   await waitFor(() => document.querySelector('.page-heading')?.textContent.includes('3 red apples owned'));
+  await go('wilds/aetherion');
+  await click('.horse-card-open');
+  await click('[data-method="apples"]');
+  await shot('apples');
+  await click('[data-horse-cancel]');
+  await click('[data-method="apples"]');
+  await click('.catch-name-dialog [type="submit"]');
+  await waitFor(() => !document.querySelector('#profile').open);
+  await click('.horse-card-open');
+  assert.ok(await run(() => !!document.querySelector('[data-method="apples"]:disabled')));
+  await click('[data-method="lasso"]');
+  assert.ok(await run(() => !document.querySelector('.catch-name-dialog [data-action="sell"]')));
+  await click('.catch-name-dialog [type="submit"]');
+  await waitFor(() => !document.querySelector('#profile').open);
+  await go('stable/all');
+  await click('.horse-card-open');
+  await click('#profile [data-action="sell"]');
+  assert.ok(await run(() => document.activeElement.dataset.action === 'cancel-sell'));
+  await click('[data-action="confirm-sell"]');
+  await waitFor(() => !document.querySelector('#profile').open);
+  await go('wilds/aetherion');
+  await click('.horse-card-open');
+  assert.ok(await run(() => document.querySelector('.taming-choice').textContent.includes('5 owned')));
+  await click('[data-action="close-profile"]');
+  await go('dev/settings');
+  await click('[name="lassoTamingEnabled"]');
+  await click('[name="appleTamingEnabled"]');
+  await click('#settings-form [type="submit"]');
+  await go('wilds/aetherion');
+  await click('.horse-card-open');
+  await waitFor(() => !!document.querySelector('[data-method="free"]'));
   clearTimeout(deadline);
   app.exit(0);
 })().catch(err => {

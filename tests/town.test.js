@@ -17,6 +17,67 @@ async function fixture(t) {
   return { store: await reopen(), reopen };
 }
 
+test('Five starter lassos are granted once and only successful wild captures consume them', async t => {
+  const { store, reopen } = await fixture(t);
+  assert.deepEqual(store.state.inventory, [{ id: 'lasso', name: 'Lassos', type: 'gear', count: 5 }]);
+  await store.action('visit', { locationId: 'aetherion' });
+  const id = store.state.encounters.aetherion[0].id;
+  const before = store.snapshot();
+  for (const method of ['free', 'invalid', 'apples']) await assert.rejects(store.action('catch', { id, method }));
+  await assert.rejects(store.action('catch', { id, method: 'lasso', name: 'x'.repeat(61) }));
+  assert.deepEqual(store.snapshot(), before);
+  const results = await Promise.allSettled([
+    store.action('catch', { id, method: 'lasso' }),
+    store.action('catch', { id, method: 'lasso' })
+  ]);
+  assert.deepEqual(
+    results.map(r => r.status),
+    ['fulfilled', 'rejected']
+  );
+  assert.equal(store.state.inventory[0].count, 4);
+  await store.action('sell', { id });
+  assert.equal(store.state.inventory[0].count, 4);
+  await store.action('delete-item', { id: 'lasso', itemType: 'gear', count: 4 });
+  const loaded = await reopen();
+  assert.deepEqual(loaded.state.inventory, []);
+  const wild = loaded.state.encounters.aetherion[0];
+  await assert.rejects(loaded.action('catch', { id: wild.id }), /1 lasso/);
+  await assert.rejects(loaded.action('sell', { id: wild.id, method: 'lasso' }), /My Horses/);
+  await loaded.action('harvest-apple-tree', { id: 'permanent' });
+  await loaded.action('catch', { id: wild.id, method: 'apples' });
+  assert.deepEqual((await reopen()).state.inventory, []);
+});
+
+test('Taming switches persist, combine apple varieties common first, and restore free taming together', async t => {
+  const { store, reopen } = await fixture(t);
+  await store.action('visit', { locationId: 'aetherion' });
+  const [a, b, c] = store.state.encounters.aetherion;
+  store.state.inventory.push(
+    ...['pink-apple', 'green-apple', 'apple'].map(id => ({ id, type: 'food', name: id, count: 2 }))
+  );
+  const settings = changes => store.action('settings', { ...store.state.settings, ...changes });
+  await assert.rejects(settings({ appleTamingEnabled: 1 }), /Taming settings/);
+  await settings({ lassoTamingEnabled: false });
+  await assert.rejects(store.action('catch', { id: a.id, method: 'lasso' }), /enabled/);
+  await store.action('catch', { id: a.id, method: 'apples' });
+  assert.deepEqual(
+    store.state.inventory.map(item => [item.id, item.count]),
+    [
+      ['lasso', 5],
+      ['pink-apple', 2],
+      ['green-apple', 1]
+    ]
+  );
+  await store.action('catch', { id: b.id, method: 'apples' });
+  assert.equal(store.state.inventory.length, 1);
+  await settings({ lassoTamingEnabled: true, appleTamingEnabled: false });
+  await assert.rejects(store.action('catch', { id: c.id, method: 'apples' }), /enabled/);
+  await settings({ lassoTamingEnabled: false });
+  const loaded = await reopen();
+  await loaded.action('catch', { id: c.id, method: 'free' });
+  assert.deepEqual(loaded.state.inventory, store.state.inventory);
+});
+
 test('Garden grows offline, persists each tree and credits each harvest only once', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const { store, reopen } = await fixture(t);
@@ -56,6 +117,7 @@ test('Garden grows offline, persists each tree and credits each harvest only onc
 
 test('General Store sells one item at its listed price and persists purchases', async t => {
   const { store, reopen } = await fixture(t);
+  await store.action('delete-item', { id: 'lasso', itemType: 'gear', count: 5 });
   const prices = {
     lasso: 90,
     'apple-tree-seed': 50,

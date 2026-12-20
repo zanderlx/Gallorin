@@ -21,7 +21,7 @@ const deadline = setTimeout(() => app.exit(1), 45000);
   const defaults = JSON.parse(await readFile(resolve(__dirname, '../data/defaults/settings.json'), 'utf8'));
   const store = await new GameStore(process.env.HORSE_DATA_DIR, catalog, defaults).init();
   let roll = 0;
-  const sample = withInventorySamples(store.snapshot(), () => (roll += 0.15));
+  const sample = withInventorySamples({ ...store.snapshot(), inventory: [] }, () => (roll += 0.15));
   if (process.argv.includes('--rosewater')) sample.settings.websiteTheme = 'pastel-rose';
   await store.persist(sample);
   await app.whenReady();

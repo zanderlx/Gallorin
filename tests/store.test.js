@@ -223,6 +223,7 @@ test('zone and horse deletion persist without awarding gold or removing unrelate
   const first = store.state.encounters.aetherion[0].id;
   await store.action('catch', { id: first });
   const second = store.state.encounters.aetherion[1].id;
+  await store.action('catch', { id: second });
   await store.action('sell', { id: second });
   const gold = store.state.gold;
   await store.action('save-zone', {
@@ -575,22 +576,17 @@ test('legacy horses receive separate persisted skills without overwriting existi
   assert.ok((await readdir(join(directory, 'backups'))).some(n => n.startsWith('pre-horse-skills-')));
 });
 
-test('selling directly from a wild encounter credits its quote without adding it to the stable', async t => {
+test('selling a wild encounter is rejected without spending items, crediting gold or replacing it', async t => {
   const { store } = await fixture(t);
   await store.action('visit', { locationId: 'aetherion' });
-  const horse = store.state.encounters.aetherion[0];
-  const before = store.state.gold;
-  await store.action('sell', { id: horse.id });
-  assert.equal(store.state.horses.length, 0);
-  const sold = store.state.sold.find(h => h.id === horse.id);
-  assert.ok(sold);
-  assert.equal(store.state.gold, before + sold.salePricing.total);
-  assert.ok(!store.state.encounters.aetherion.some(h => h.id === horse.id));
-  await assert.rejects(store.action('sell', { id: horse.id }));
-  assert.equal(store.state.gold, before + sold.salePricing.total);
+  const id = store.state.encounters.aetherion[0].id;
+  const before = store.snapshot();
+  await assert.rejects(store.action('sell', { id }), /My Horses/);
+  await assert.rejects(store.action('sell', { id, method: 'lasso' }), /My Horses/);
+  assert.deepEqual(store.snapshot(), before);
 });
 
-test('taming and selling refill only their slot; reload and visit preserve all other encounters', async t => {
+test('taming refills only its slot and selling a stable horse leaves the clearing unchanged', async t => {
   const { store, directory } = await fixture(t);
   await store.action('visit', { locationId: 'aetherion' });
   const original = structuredClone(store.state.encounters.aetherion);
@@ -602,7 +598,10 @@ test('taming and selling refill only their slot; reload and visit preserve all o
   assert.deepEqual(caught[2], original[2]);
   assert.notEqual(caught[1].id, original[1].id);
   assert.equal(store.state.searches.aetherion, searches);
+  await store.action('catch', { id: caught[0].id });
+  const beforeSale = structuredClone(store.state.encounters.aetherion);
   await store.action('sell', { id: caught[0].id });
+  assert.deepEqual(store.state.encounters.aetherion, beforeSale);
   const sold = structuredClone(store.state.encounters.aetherion);
   assert.notEqual(sold[0].id, caught[0].id);
   assert.deepEqual(sold[1], caught[1]);
@@ -614,7 +613,7 @@ test('taming and selling refill only their slot; reload and visit preserve all o
   assert.ok(loaded.state.encounters.aetherion.every(h => !sold.some(old => old.id === h.id)));
 });
 
-test('search cooldown persists and blocks zone bypasses while capture/sale replacements keep zones filled', async t => {
+test('search cooldown persists and blocks zone bypasses while capture replacements keep zones filled', async t => {
   const { directory, store } = await fixture(t);
   await store.action('settings', { ...store.state.settings, searchCooldownEnabled: true, searchCooldownSeconds: 90 });
   await store.action('search', { locationId: 'aetherion' });
@@ -630,7 +629,10 @@ test('search cooldown persists and blocks zone bypasses while capture/sale repla
     ids.slice(1)
   );
   assert.ok(!ids.includes(store.state.encounters.aetherion[0].id));
-  for (const id of ids.slice(1)) await store.action('sell', { id });
+  for (const id of ids.slice(1)) {
+    await store.action('catch', { id });
+    await store.action('sell', { id });
+  }
   assert.equal(store.state.encounters.aetherion.length, 3);
   assert.ok(store.state.encounters.aetherion.every(h => !ids.includes(h.id)));
   assert.ok(store.state.searchAvailableAt > Date.now());
@@ -859,9 +861,10 @@ test('completed rounds split totals once, persist variants and safely retry', as
   const { directory, store } = await fixture(t);
   const counts = Object.fromEntries(Object.keys(HARVESTS).map(food => [food, 1000]));
   await store.action('complete-forage', { roundId: 'round-one', counts });
-  assert.equal(store.state.inventory.length, 15);
+  const food = store.state.inventory.filter(item => item.type === 'food');
+  assert.equal(food.length, 15);
   assert.equal(
-    store.state.inventory.reduce((sum, item) => sum + item.count, 0),
+    food.reduce((sum, item) => sum + item.count, 0),
     500
   );
   for (const options of Object.values(HARVESTS))

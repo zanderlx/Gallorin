@@ -1,5 +1,5 @@
 import { plantAppleTree, harvestAppleTree } from './garden.js';
-import { addItem, buyItem } from './inventory.js';
+import { addItem, buyItem, payForTaming } from './inventory.js';
 import { migrateHorseColors } from '../public/horse-colors.js';
 import { forageRewards, HARVESTS } from '../public/harvest-rewards.js';
 import { copyHorseOverrideField, horseOverrideValue } from '../public/horse-override-markers.js';
@@ -114,7 +114,7 @@ export class GameStore {
         settings: structuredClone(this.defaults),
         horses: [],
         sold: [],
-        inventory: [],
+        inventory: [{ id: 'lasso', name: 'Lassos', type: 'gear', count: 5 }],
         transactions: [],
         encounters: {},
         searches: {},
@@ -631,51 +631,29 @@ export class GameStore {
           if (type === 'search' && next.settings.searchCooldownEnabled)
             next.searchAvailableAt = Date.now() + next.settings.searchCooldownSeconds * 1000;
         }
-      } else if (type === 'catch' || type === 'sell') {
-        let horse = next.horses.find(h => h.id === payload.id);
-        const isCollected = !!horse;
-        if (!horse)
-          horse = Object.values(next.encounters)
-            .flat()
-            .find(h => h.id === payload.id);
+      } else if (type === 'catch') {
+        if (next.horses.some(h => h.id === payload.id)) throw new Error('This horse is already in your stable.');
+        const horse = Object.values(next.encounters)
+          .flat()
+          .find(h => h.id === payload.id);
         if (!horse) throw new Error('This horse has already left the clearing.');
-        if (type === 'catch') {
-          if (isCollected) throw new Error('This horse is already in your stable.');
-          if (!next.settings.ignoreStableLimit && next.horses.length >= next.settings.stableCapacity)
-            throw new Error('Your stable is full. Adjust capacity in Game Settings.');
-          const caughtAt = new Date().toISOString();
-          next.horses.push({
-            ...horse,
-            originalOwner: { id: next.keeperId, name: next.keeper?.name || 'Horsekeeper' },
-            birthday: localCalendarDate(caughtAt),
-            personalityDescription: horse.personalityDescription ?? horse.personality.description ?? '',
-            name: payload.name === undefined ? horse.name : validateHorseName(payload.name),
-            caughtAt
-          });
-        } else {
-          next.horses = next.horses.filter(h => h.id !== horse.id);
-          for (const folder of next.horseFolders || []) folder.horseIds = folder.horseIds.filter(id => id !== horse.id);
-          const salePricing = horseSalePrice(horse, next.settings);
-          if (!Number.isSafeInteger(next.gold + salePricing.total))
-            throw new Error('This sale would exceed the supported gold balance.');
-          next.sold.push({ ...horse, soldAt: new Date().toISOString(), soldFor: salePricing.total, salePricing });
-          next.gold += salePricing.total;
-          next.transactions.push({
-            id: randomUUID(),
-            type: 'Horse sold',
-            horseId: horse.id,
-            horseName: horse.name,
-            species: horse.species,
-            amount: salePricing.total,
-            salePricing,
-            at: new Date().toISOString()
-          });
-        }
+        if (!next.settings.ignoreStableLimit && next.horses.length >= next.settings.stableCapacity)
+          throw new Error('Your stable is full. Adjust capacity in Game Settings.');
+        payForTaming(next, payload.method);
+        const caughtAt = new Date().toISOString();
+        next.horses.push({
+          ...horse,
+          originalOwner: { id: next.keeperId, name: next.keeper?.name || 'Horsekeeper' },
+          birthday: localCalendarDate(caughtAt),
+          personalityDescription: horse.personalityDescription ?? horse.personality.description ?? '',
+          name: payload.name === undefined ? horse.name : validateHorseName(payload.name),
+          caughtAt
+        });
         for (const key of Object.keys(next.encounters)) {
           const index = next.encounters[key].findIndex(h => h.id === horse.id);
           if (index < 0) continue;
           const location = locationsFor(catalog, next).find(l => l.id === key && l.enabled);
-          // Replace only the removed slot, atomically with its capture or sale.
+          // Replace only the removed slot, atomically with its capture.
           if (location)
             next.encounters[key].splice(
               index,
@@ -684,6 +662,26 @@ export class GameStore {
             );
           else next.encounters[key].splice(index, 1);
         }
+      } else if (type === 'sell') {
+        const horse = next.horses.find(h => h.id === payload.id);
+        if (!horse) throw new Error('Tame the horse and save it to My Horses before selling.');
+        next.horses = next.horses.filter(h => h.id !== horse.id);
+        for (const folder of next.horseFolders || []) folder.horseIds = folder.horseIds.filter(id => id !== horse.id);
+        const salePricing = horseSalePrice(horse, next.settings);
+        if (!Number.isSafeInteger(next.gold + salePricing.total))
+          throw new Error('This sale would exceed the supported gold balance.');
+        next.sold.push({ ...horse, soldAt: new Date().toISOString(), soldFor: salePricing.total, salePricing });
+        next.gold += salePricing.total;
+        next.transactions.push({
+          id: randomUUID(),
+          type: 'Horse sold',
+          horseId: horse.id,
+          horseName: horse.name,
+          species: horse.species,
+          amount: salePricing.total,
+          salePricing,
+          at: new Date().toISOString()
+        });
       } else if (type === 'import-horse') {
         if (JSON.stringify(payload).length > limits.horseFileBytes)
           throw new Error(`Horse files must be ${formatLimit(limits.horseFileBytes)} or smaller.`);
@@ -885,6 +883,11 @@ export class GameStore {
         if (typeof payload.ignoreStableLimit !== 'boolean')
           throw new Error('Stable limit override must be true or false.');
         next.settings.ignoreStableLimit = payload.ignoreStableLimit;
+        for (const key of ['lassoTamingEnabled', 'appleTamingEnabled']) {
+          if (payload[key] === undefined) continue;
+          if (typeof payload[key] !== 'boolean') throw new Error('Taming settings must be true or false.');
+          next.settings[key] = payload[key];
+        }
         if (payload.providedHorseArtwork !== undefined) {
           if (typeof payload.providedHorseArtwork !== 'boolean')
             throw new Error('Artwork preference must be a boolean.');
