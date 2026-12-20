@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { appleTrees, applesPerHarvest, secondsToHarvest, seedId } from '../public/orchard.js';
+import { appleTrees, applesPerHarvest, secondsToHarvest, seedId, gardenPlots } from '../public/orchard.js';
 import { HARVESTS } from '../public/harvest-rewards.js';
 import { addItem, takeItem } from './inventory.js';
 
-export function plantAppleTree(state) {
+export function plantAppleTree(state, plot) {
+  const plots = gardenPlots(state);
+  if (plot === undefined) plot = plots.indexOf(null);
+  if (!Number.isInteger(plot) || plots[plot] !== null) throw new Error('Choose an empty plot.');
   takeItem(state, seedId, 'materials', 1);
   state.garden ??= {};
   state.garden.trees ??= [];
-  state.garden.trees.push({ id: randomUUID(), plantedAt: Date.now() });
+  state.garden.trees.push({ id: randomUUID(), plot, plantedAt: Date.now() });
 }
 
 export function harvestAppleTree(state, id, all = false) {

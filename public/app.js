@@ -367,7 +367,7 @@ function render() {
     main.innerHTML = pageContent(route);
   }
   if (route.startsWith('inventory/')) pageCleanup = bindInventory(main, route, state, { action, render, notify });
-  if (route === 'town/garden') pageCleanup = bindGarden(main, state);
+  if (route === 'town/garden') pageCleanup = bindGarden(main, state, render);
   if (route === 'dev/economy') pageCleanup = bindEconomy(main, state, { action, render, notify });
   if (route === 'stable/all' || route === 'dev/colors' || main.querySelector('.encounters'))
     pageCleanup = bindPagePanel(main, route, state, catalog, panelPreferences);
@@ -1023,11 +1023,12 @@ document.addEventListener('click', async event => {
       render();
       notify('Removed and saved.');
     } else if (['plant-apple-tree', 'harvest-apple-tree', 'harvest-all'].includes(intent)) {
-      await action(intent, { id });
-      render();
       const planted = intent === 'plant-apple-tree';
-      const plots = main.querySelectorAll('[data-plot]');
-      const target = planted ? plots[plots.length - 2] : [...plots].find(plot => plot.dataset.plot === id);
+      await action(intent, planted ? { plot: Number(button.dataset.slot) } : { id });
+      render();
+      const target = planted
+        ? main.querySelector(`[data-slot="${button.dataset.slot}"]`)
+        : [...main.querySelectorAll('[data-plot]')].find(plot => plot.dataset.plot === id);
       (target || main).focus({ preventScroll: true });
       notify(planted ? 'Apple tree planted.' : 'Apples added to Inventory.');
     } else if (intent === 'buy-item') {

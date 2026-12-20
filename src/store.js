@@ -553,7 +553,7 @@ export class GameStore {
           throw new Error('Choose a valid food chain of 3 to 256 items.');
         for (const reward of forageRewards(payload.food, payload.count)) addItem(next, reward);
       } else if (type === 'plant-apple-tree') {
-        plantAppleTree(next);
+        plantAppleTree(next, payload.plot);
       } else if (type === 'harvest-apple-tree' || type === 'harvest-all') {
         harvestAppleTree(next, payload.id, type === 'harvest-all');
       } else if (type === 'buy-item') {

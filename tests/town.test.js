@@ -78,6 +78,18 @@ test('Taming switches persist, combine apple varieties common first, and restore
   assert.deepEqual(loaded.state.inventory, store.state.inventory);
 });
 
+test('Filling six plots opens another page and Harvest All includes both pages', async t => {
+  const { store, reopen } = await fixture(t);
+  store.state.inventory.push({ id: 'apple-tree-seed', type: 'materials', count: 6 });
+  await assert.rejects(store.action('plant-apple-tree', { plot: 6 }), /empty plot/);
+  for (const plot of [5, 2, 1, 3, 4, 9]) await store.action('plant-apple-tree', { plot });
+  const loaded = await reopen();
+  assert.match(gardenPage(loaded.state), /1 \/ 2/);
+  for (const tree of loaded.state.garden.trees) tree.plantedAt -= 900000;
+  await loaded.action('harvest-all');
+  assert.equal(loaded.state.inventory.find(item => item.id === 'apple').count, 21);
+});
+
 test('Garden grows offline, persists each tree and credits each harvest only once', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const { store, reopen } = await fixture(t);
@@ -92,7 +104,10 @@ test('Garden grows offline, persists each tree and credits each harvest only onc
   await store.action('current-gold', { gold: 50 });
   await store.action('buy-item', { id: 'apple-tree-seed' });
   t.mock.timers.tick(1000);
-  await store.action('plant-apple-tree');
+  await assert.rejects(store.action('plant-apple-tree', { plot: 0 }), /empty plot/);
+  await store.action('plant-apple-tree', { plot: 5 });
+  assert.equal((gardenPage(store.state).match(/data-plot=/g) || []).length, 6);
+  assert.equal((await reopen()).state.garden.trees[0].plot, 5);
   assert.ok(!store.state.inventory.some(item => item.id === 'apple-tree-seed'));
   const tree = appleTrees(store.state)[1];
   assert.equal(tree.plantedAt, Date.now());

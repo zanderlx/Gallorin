@@ -69,10 +69,19 @@
 .orchard-plot[data-stage='seedling']:before {
   width: 40%;
 }
-.orchard-plot:only-of-type,
-.orchard-plot:first-child:nth-last-child(2),
-.orchard-plot:nth-child(2):last-child {
-  width: min(47%, 304px);
+.orchard-plot:first-child {
+  height: 282px;
+}
+.orchard-plot:nth-child(n + 4) .orchard-tree {
+  max-width: 195px;
+}
+.orchard-bar + .orchard-bar {
+  padding-top: 0;
+}
+.orchard-pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 @container (max-width:670px) {
   .orchard-plot {
