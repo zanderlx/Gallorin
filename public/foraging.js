@@ -1,3 +1,4 @@
+import { foragingComboEvents } from './music-effects.js';
 import { HARVEST_PER_ITEM } from './harvest-rewards.js';
 import { harvestIcon } from './harvest-icons.js';
 import { html, setHTML } from './ui.js';
@@ -23,7 +24,7 @@ export function foragingPage() {
     </section>`);
 }
 
-export function bindForaging(root, { complete, notify, settings: savedSettings = {} }) {
+export function bindForaging(root, { complete, notify, playEffect, settings: savedSettings = {} }) {
   const boardElement = root.querySelector('.foraging-board');
   const tiles = root.querySelector('.foraging-tiles');
   const line = root.querySelector('polyline');
@@ -165,6 +166,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
     try {
       if (disposed) return;
       counts[food] += selected.length;
+      playEffect?.('effect/foraging-barrel');
       root.querySelector(`[data-foraging-count="${food}"]`).textContent = String(counts[food]);
       remaining = rewardTime(remaining, settings.secondsPerItem, settings.totalSeconds);
       paintTimer();
@@ -176,6 +178,12 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
       status.textContent = 'Unable to save this harvest. Try the chain again.';
       notify(error.message, true);
     }
+  }
+  function addTile(point) {
+    const next = extendPath(board, path, cellAt(point), SIZE);
+    const cue = foragingComboEvents[next.length - 1];
+    if (next.length > path.length && cue) playEffect?.(cue.id);
+    path = next;
   }
   function cellAt(event) {
     const rect = boardElement.getBoundingClientRect();
@@ -191,7 +199,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
       event.preventDefault();
       pointer = event.pointerId;
       boardElement.setPointerCapture(pointer);
-      path = extendPath(board, [], cellAt(event), SIZE);
+      addTile(event);
       paintPath();
     },
     options
@@ -200,8 +208,8 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
     'pointermove',
     event => {
       if (phase !== 'playing' || event.pointerId !== pointer) return;
-      for (const point of event.getCoalescedEvents?.() || [event]) path = extendPath(board, path, cellAt(point), SIZE);
-      path = extendPath(board, path, cellAt(event), SIZE);
+      for (const point of event.getCoalescedEvents?.() || []) addTile(point);
+      addTile(event);
       paintPath();
     },
     options
@@ -289,6 +297,7 @@ export function bindForaging(root, { complete, notify, settings: savedSettings =
       const rewards = await complete({ ...counts }, roundId);
       if (disposed) return;
       phase = 'over';
+      playEffect?.('effect/foraging-complete');
       dialog.style.setProperty('--reward-width', `${Math.max(360, Math.min(5, rewards.length) * 146 + 40)}px`);
       dialog.style.setProperty('--completion-rows', String(Math.max(1, Math.ceil(rewards.length / 5))));
       dialog.style.setProperty('--completion-mobile-rows', String(Math.max(1, Math.ceil(rewards.length / 3))));

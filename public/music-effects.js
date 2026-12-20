@@ -1,4 +1,8 @@
 import { isCosmicPalette } from './cosmic-types.js';
+export const foragingComboEvents = Array.from({ length: 12 }, (_, index) => ({
+  id: `effect/foraging-combo-${index + 1}`,
+  name: `Foraging Combo ${index + 1}`
+}));
 export const soundEffectGroups = [
   {
     id: 'events',
@@ -8,6 +12,15 @@ export const soundEffectGroups = [
       { id: 'effect/horse-sold', name: 'Horse Sold' },
       { id: 'effect/respawn-ready', name: 'Horse Respawn Timer Finished' },
       { id: 'effect/button-click', name: 'Button Click' }
+    ]
+  },
+  {
+    id: 'foraging',
+    name: 'Wilds Foraging',
+    items: [
+      ...foragingComboEvents,
+      { id: 'effect/foraging-barrel', name: 'Foraging Match' },
+      { id: 'effect/foraging-complete', name: 'Foraging Complete' }
     ]
   }
 ];

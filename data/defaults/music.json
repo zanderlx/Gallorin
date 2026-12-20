@@ -89,6 +89,111 @@
       "file": "justsomesounds-click-sound-432501.mp3",
       "kind": "effect",
       "durationSeconds": 0.168
+    },
+    {
+      "id": "f84ccfb5-575a-4a2a-9305-96fe8690fa80",
+      "name": "Foraging 1",
+      "file": "foraging-1.mp3",
+      "kind": "music",
+      "durationSeconds": 131.91836734693877
+    },
+    {
+      "id": "ae01a35c-2d74-4b8c-9a15-a412c771be3c",
+      "name": "Universfield Level Passed 142971",
+      "file": "universfield-level-passed-142971.mp3",
+      "kind": "effect",
+      "durationSeconds": 2.1420408163265305
+    },
+    {
+      "id": "0ba93b59-83f4-472a-a39c-d5c804283ffe",
+      "name": "Foraging Barrel",
+      "file": "foraging-barrel.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.3657142857142857
+    },
+    {
+      "id": "763cb4cd-e4d4-4a85-9ca0-a85cb5c92e4c",
+      "name": "Foraging Combo 1",
+      "file": "foraging-combo-1.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.5485714285714286
+    },
+    {
+      "id": "c661dcbf-ff3a-485e-8388-8ce736104a55",
+      "name": "Foraging Combo 2",
+      "file": "foraging-combo-2.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.5746938775510204
+    },
+    {
+      "id": "0e36c75b-0e2b-497b-ad4c-5243bab094ee",
+      "name": "Foraging Combo 3",
+      "file": "foraging-combo-3.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.5224489795918368
+    },
+    {
+      "id": "43468f9a-c036-4bdf-a8c6-4f8e676cda2d",
+      "name": "Foraging Combo 4",
+      "file": "foraging-combo-4.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.5224489795918368
+    },
+    {
+      "id": "9749caae-d5e3-4c55-b4fb-cdcd832ae417",
+      "name": "Foraging Combo 5",
+      "file": "foraging-combo-5.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.5746938775510204
+    },
+    {
+      "id": "bbc1536e-4e63-4b0d-b09d-e1b02f4ea679",
+      "name": "Foraging Combo 6",
+      "file": "foraging-combo-6.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.5746938775510204
+    },
+    {
+      "id": "b3201f52-9416-4441-b961-2d98f6fd9282",
+      "name": "Foraging Combo 7",
+      "file": "foraging-combo-7.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.5224489795918368
+    },
+    {
+      "id": "2ea0d6ff-fe93-4a52-b8e0-810adcb06fe8",
+      "name": "Foraging Combo 8",
+      "file": "foraging-combo-8.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.5485714285714286
+    },
+    {
+      "id": "a66c2454-1a54-4d25-bbd4-274a094123d6",
+      "name": "Foraging Combo 9",
+      "file": "foraging-combo-9.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.47020408163265304
+    },
+    {
+      "id": "5bcf0446-82a1-498b-9710-a6de0b71584e",
+      "name": "Foraging Combo 10",
+      "file": "foraging-combo-10.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.5485714285714286
+    },
+    {
+      "id": "b7bb8ea5-f9fd-42e8-bf29-083a7d3d2092",
+      "name": "Foraging Combo 11",
+      "file": "foraging-combo-11.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.5224489795918368
+    },
+    {
+      "id": "3f2a45f9-45d2-46bb-b642-fa6555c1c163",
+      "name": "Foraging Combo 12",
+      "file": "foraging-combo-12.mp3",
+      "kind": "effect",
+      "durationSeconds": 0.6791836734693878
     }
   ],
   "assignments": {
@@ -116,6 +221,51 @@
     ],
     "effect/button-click": [
       "0ae78e9f-5679-49f8-b2c9-a3829a215640"
+    ],
+    "activities/foraging": [
+      "f84ccfb5-575a-4a2a-9305-96fe8690fa80"
+    ],
+    "effect/foraging-complete": [
+      "ae01a35c-2d74-4b8c-9a15-a412c771be3c"
+    ],
+    "effect/foraging-barrel": [
+      "0ba93b59-83f4-472a-a39c-d5c804283ffe"
+    ],
+    "effect/foraging-combo-1": [
+      "763cb4cd-e4d4-4a85-9ca0-a85cb5c92e4c"
+    ],
+    "effect/foraging-combo-2": [
+      "c661dcbf-ff3a-485e-8388-8ce736104a55"
+    ],
+    "effect/foraging-combo-3": [
+      "0e36c75b-0e2b-497b-ad4c-5243bab094ee"
+    ],
+    "effect/foraging-combo-4": [
+      "43468f9a-c036-4bdf-a8c6-4f8e676cda2d"
+    ],
+    "effect/foraging-combo-5": [
+      "9749caae-d5e3-4c55-b4fb-cdcd832ae417"
+    ],
+    "effect/foraging-combo-6": [
+      "bbc1536e-4e63-4b0d-b09d-e1b02f4ea679"
+    ],
+    "effect/foraging-combo-7": [
+      "b3201f52-9416-4441-b961-2d98f6fd9282"
+    ],
+    "effect/foraging-combo-8": [
+      "2ea0d6ff-fe93-4a52-b8e0-810adcb06fe8"
+    ],
+    "effect/foraging-combo-9": [
+      "a66c2454-1a54-4d25-bbd4-274a094123d6"
+    ],
+    "effect/foraging-combo-10": [
+      "5bcf0446-82a1-498b-9710-a6de0b71584e"
+    ],
+    "effect/foraging-combo-11": [
+      "b7bb8ea5-f9fd-42e8-bf29-083a7d3d2092"
+    ],
+    "effect/foraging-combo-12": [
+      "3f2a45f9-45d2-46bb-b642-fa6555c1c163"
     ]
   },
   "fadeSeconds": 2

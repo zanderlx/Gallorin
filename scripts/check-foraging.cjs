@@ -53,6 +53,19 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   });
   await wait(() => !!document.querySelector('[data-foraging-start]'));
 
+  await wait(() => document.querySelector('[data-song]').textContent === 'Foraging 1');
+  await run(async () => {
+    const { assignments } = await (await fetch('/api/music')).json();
+    window.forageSounds = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      const event = Object.keys(assignments).find(
+        key => key.startsWith('effect/foraging-') && this.src.endsWith('/' + assignments[key][0])
+      );
+      if (event) window.forageSounds.push(event);
+      return play.call(this);
+    };
+  });
   const initialBoard = await run(() => {
     const rect = document.querySelector('.foraging-board').getBoundingClientRect();
     return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
@@ -111,35 +124,40 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   assert.equal(await run(() => document.querySelector('.foraging-timer-fill').style.clipPath), frozen);
   await escape();
   assert.equal(await run(() => document.querySelector('.foraging-dialog').hidden), true);
-  for (const theme of ['pastel-rose', 'default']) {
-    await win.webContents.executeJavaScript(`(async () => {
+  async function checkLayouts(check) {
+    for (const theme of ['pastel-rose', 'default']) {
+      await win.webContents.executeJavaScript(`(async () => {
       const { defaultThemes } = await import('/definitions.js');
       const { applyWebsiteTheme } = await import('/library-editor.js');
       applyWebsiteTheme({ siteThemes: defaultThemes }, { settings: { websiteTheme: '${theme}' } });
     })()`);
-    for (const [width, height] of [
-      [800, 640],
-      [1024, 768],
-      [1440, 960]
-    ]) {
-      win.setContentSize(width, height);
-      await new Promise(resolve => setTimeout(resolve, 350));
-      assert.ok(
-        await run(() => {
-          const outer = document.querySelector('.foraging-timer').getBoundingClientRect();
-          const fill = document.querySelector('.foraging-timer-fill').getBoundingClientRect();
-          return (
-            fill.left > outer.left &&
-            fill.right < outer.right &&
-            fill.top > outer.top &&
-            fill.bottom < outer.bottom &&
-            fill.width > 0
-          );
-        })
-      );
-      await writeFile(join(directory, `${theme}-${width}.png`), (await win.webContents.capturePage()).toPNG());
+      for (const [width, height] of [
+        [800, 640],
+        [1024, 768],
+        [1440, 960]
+      ]) {
+        win.setContentSize(width, height);
+        await new Promise(resolve => setTimeout(resolve, 350));
+        await check(theme, width);
+      }
     }
   }
+  await checkLayouts(async (theme, width) => {
+    assert.ok(
+      await run(() => {
+        const outer = document.querySelector('.foraging-timer').getBoundingClientRect();
+        const fill = document.querySelector('.foraging-timer-fill').getBoundingClientRect();
+        return (
+          fill.left > outer.left &&
+          fill.right < outer.right &&
+          fill.top > outer.top &&
+          fill.bottom < outer.bottom &&
+          fill.width > 0
+        );
+      })
+    );
+    await writeFile(join(directory, `${theme}-${width}.png`), (await win.webContents.capturePage()).toPNG());
+  });
   for (const [width, height] of [
     [1600, 1200],
     [1100, 800],
@@ -216,6 +234,14 @@ const deadline = setTimeout(() => app.exit(1), 60000);
       !document.querySelector('.foraging-dialog').hidden &&
       document.querySelector('[data-foraging-start]').textContent === 'Play Again'
   );
+  await wait(() => window.forageSounds.includes('effect/foraging-complete'));
+  assert.deepEqual(await run(() => window.forageSounds), [
+    'effect/foraging-combo-1',
+    'effect/foraging-combo-2',
+    ...Array.from({ length: 10 }, (_, i) => 'effect/foraging-combo-' + (i + 1)),
+    'effect/foraging-barrel',
+    'effect/foraging-complete'
+  ]);
   assert.equal(await run(() => document.querySelector('.foraging-timer').getAttribute('aria-valuenow')), '0');
   assert.equal(
     await run(() =>
@@ -414,6 +440,7 @@ const deadline = setTimeout(() => app.exit(1), 60000);
     Math.random = () => 0.99999;
     window.stalemateTest.dispose = bindForaging(root, {
       settings: { gridSize: 4, secondsPerItem: 0 },
+      playEffect: event => window.forageSounds.push(event),
       complete: async () => [],
       notify: message => {
         throw Error(message);
@@ -432,9 +459,16 @@ const deadline = setTimeout(() => app.exit(1), 60000);
       return { x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2) };
     })
   );
+  await run(() => {
+    window.forageSounds = [];
+  });
   await input('mouseDown', snake[0]);
   for (const point of snake.slice(1)) await input('mouseMove', point);
   assert.equal(await run(() => document.querySelectorAll('.is-selected').length), 16);
+  assert.deepEqual(
+    await run(() => window.forageSounds),
+    Array.from({ length: 12 }, (_, i) => 'effect/foraging-combo-' + (i + 1))
+  );
   const timeBefore = await run(() => document.querySelector('.foraging-seconds').textContent);
   await run(() => {
     let index = 0;
@@ -557,6 +591,33 @@ const deadline = setTimeout(() => app.exit(1), 60000);
   });
   await new Promise(resolve => setTimeout(resolve, 150));
   await writeFile(join(directory, 'harvest-variants.png'), (await win.webContents.capturePage()).toPNG());
+  await run(() => {
+    location.hash = 'dev/music';
+  });
+  await wait(() => !!document.querySelector('[data-sound-event="effect/foraging-complete"]'));
+  assert.equal(
+    await run(
+      () =>
+        document.querySelectorAll('[data-sound-event^="effect/foraging-"][data-music-track]:not([data-music-track=""])')
+          .length
+    ),
+    14
+  );
+  assert.ok(
+    await run(() => document.querySelector('[data-playlist="activities/foraging"]').textContent.includes('Foraging 1'))
+  );
+  await checkLayouts(async (theme, width) => {
+    await run(() =>
+      document
+        .querySelector('[data-sound-event="effect/foraging-combo-8"]')
+        .scrollIntoView({ block: 'center', behavior: 'instant' })
+    );
+    await new Promise(resolve => setTimeout(resolve, 350));
+    await writeFile(
+      join(directory, `foraging-events-${theme}-${width}.png`),
+      (await win.webContents.capturePage()).toPNG()
+    );
+  });
   win.destroy();
   await backend.closeGameServer();
   clearTimeout(deadline);

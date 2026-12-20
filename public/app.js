@@ -336,6 +336,7 @@ function render() {
   if (route === 'activities/foraging')
     disposeForaging = bindForaging(main, {
       settings: state.settings.activities,
+      playEffect: event => void musicPlayer.playEvent(event).catch(error => notify(error.message, true)),
       complete: async (counts, roundId) => {
         await action('complete-forage', { counts, roundId });
         return state.foragingReceipts.find(receipt => receipt.id === roundId).rewards;
