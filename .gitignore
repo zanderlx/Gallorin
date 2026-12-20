@@ -11,3 +11,35 @@ data/config/
 dist/
 
 data/music/
+
+# Private development notes and local checks
+/AGENTS.md
+/docs/OPEN-QUESTIONS.md
+/docs/PROGRESS.md
+/docs/PROJECT-BRIEF.md
+/docs/RESUME-WORK.md
+/docs/pending-release.md
+/docs/release-review.md
+/scripts/local-*
+.claude/
+.codex/
+.idea/
+.vscode/
+
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+
+# Reports and OS metadata
+coverage/
+playwright-report/
+*.tsbuildinfo
+Thumbs.db
+Desktop.ini
