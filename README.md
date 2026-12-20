@@ -1,8 +1,8 @@
 <div align="center">
 
-![Gallorin v1.4.1](docs/assets/gallorin-banner.svg)
+![Gallorin v1.4.2](docs/assets/gallorin-banner.svg)
 
-# Gallorin v1.4.1
+# Gallorin v1.4.2
 
 **Desktop horse collection game · Windows**
 
@@ -18,25 +18,28 @@
 
 The installer includes everything needed. Players do not need Node.js, Git, npm, or the source folder.
 
+Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Changelog**, and **Preferences**. Use Preferences to manage themes, audio, and saves.
+
 **Future updates:** the installed app checks for published releases. Select the cog beside your profile, then **Check For Updates**, choose **Download**, then **Restart and Install**. You can update inside the app without downloading another installer manually. Saves and personal settings are retained.
 
 ## Features
 
-- Explore zones and tame, rename, favorite, sell, import, and export horses.
-- Play Wilds Foraging to collect food and earn inventory rewards, with configurable rounds and an optional untimed mode.
-- Browse inventory tabs with item quantities, rarities, search, filters, and grouped sorting.
-- My Horses opens in the Custom layout with Favorites expanded. Organize horses in folders, drag cards to save their order or move them between folders, and find horses outside those folders in All Horses.
+- Explore zones, check recent sightings, and tame, rename, favorite, sell, import, or export horses.
+- Collect food in timed or untimed Wilds Foraging rounds. Press Escape to pause, then resume or start over when you return.
+- Search Inventory, filter by category, sort by rarity, and choose how many items to sell or delete.
+- Organize My Horses in folders or a single list. Search, filter, and sort within folders, or drag cards in Custom order. Gallorin remembers your grid size and open folders.
 - View full-body artwork and portraits, with provided SVG artwork enabled by default and optional trait-based artwork.
 - Customize species, categorized traits, palettes, eye colors, personalities, and rarity appearance through the Compendium.
-- Browse every species in the Trait Gallery, preview available trait artwork, and experiment with nine color regions using swatches or hex codes. Zoom, fit, and pan the artwork, or enable the experimental rotatable 3D relief preview.
+- Build nine-color horse palettes with a live preview and 447 named Horse Life presets. Click a swatch to search by name, filter by color family, or browse by hue in an adjustable grid.
+- Preview species and traits in the Trait Gallery. Try different colors, zoom, fit, and pan the artwork, or enable the experimental rotatable 3D relief preview.
 - Design zones with artwork presets, tint, species weights, palette filters, and bulk selection controls. Species can also have their own palette pools.
 - Inspect horse traits, mutations, notes, and skill XP. Enable Override Horse Data for section-based editing, rerolls, and restoration of recorded original values.
 - Track original horse owners across trades and profile-name changes, with optional Owner overrides. Mane and tail colors can be overridden separately; hair-color mutations take precedence.
-- Manage playlists and sound events with crossfades, independent music/effect volumes, and individual event levels.
+- Search your music library, import MP3s, and add multiple songs to playlists. Adjust crossfades, music and effect volumes, and individual sound events.
 - Configure search cooldowns, spawning, economy, profiles, and page text. Choose or customize a dark palette in Preferences. Bundled FreeRealms and Friz Quadrata fonts work offline.
 - Keep saves local with exports, automatic backups, and hourly snapshots. Saved preferences override bundled defaults.
 
-Food selling, breeding, the remaining Town activities, equipment gameplay, and skill training remain planned.
+Breeding, the remaining Town activities, equipment gameplay, and skill training remain planned.
 
 ## Local development
 
@@ -80,7 +83,9 @@ On Windows, **Launch Gallorin.vbs** starts the browser edition after setup; **St
 | Desktop development | `%APPDATA%\Gallorin Development\data` |
 | Browser | `data` inside the repo |
 
-Horses, configuration, imported audio, and playlists stay local. Updates replace app files while retaining saved data. Use **Preferences → Save Management** for exports and backups; use **Open Local Save** in the desktop app to open the active data folder, and copy the music folder separately when transferring imported audio.
+Horses, configuration, imported audio, and playlists stay local. Under **Preferences → Save Management**, choose **Create backup** for a dated player save or **Export JSON** for your save, catalog, and game defaults. On desktop, **Open save folder** opens the active data folder. Copy the `music` folder separately to transfer audio and playlists.
+
+When an older save uses custom horse colors, Gallorin keeps a backup before matching them to the closest presets. A one-time message confirms the change. Eye colors stay unchanged.
 
 ## Guides
 
