@@ -1,6 +1,19 @@
 import { closestHorseColor, horseColorName, families, spectrum } from './horse-colors.js';
 import { html, icon, raw, setHTML } from './ui.js';
 
+const gridSizes = [
+  [5, 3],
+  [6, 3],
+  [7, 4],
+  [8, 5]
+];
+const gridPreference = 'gallorin-horse-color-grid';
+const defaultGrid = gridSizes[1];
+
+function colorLabel(name) {
+  return name.split(/(?=[A-Z])/).map((part, index) => html`${index ? html`<wbr>` : ''}${part}`);
+}
+
 export function horseSwatch(label, value, attributes, showName = true) {
   const hex = closestHorseColor(value);
   const name = horseColorName(hex);
@@ -26,7 +39,8 @@ export function openHorseColorPicker(button) {
 <div class="horse-color-filters">
 <label class="zone-field">Find a color<input autofocus type="search" placeholder="Color name"></label>
 <label class="zone-field">Color family<select data-family><option value="">All colors</option>${families.map(f => html`<option>${f}</option>`)}</select></label>
-<label class="zone-field">Sort by<select data-sort><option>Hue</option><option>Lightest</option><option>Darkest</option><option>Name</option></select></label>
+<label class="zone-field">Sort by<select data-sort><option selected>Hue</option><option>Lightest</option><option>Darkest</option><option>Name</option></select></label>
+<label class="zone-field">Grid size<select data-grid-size>${gridSizes.map(([cols, rows]) => html`<option value="${cols}">${cols} × ${rows}</option>`)}</select></label>
 </div><div class="horse-color-options"></div>
 <div class="horse-color-pages"><button type="button" class="icon-button" aria-label="Previous colors">${raw(icon('arrow'))}</button><output></output><button type="button" class="icon-button" aria-label="Next colors">${raw(icon('arrow'))}</button></div>`
   );
@@ -35,8 +49,23 @@ export function openHorseColorPicker(button) {
   const order = dialog.querySelector('[data-sort]');
   const grid = dialog.querySelector('.horse-color-options');
   const [prev, next] = dialog.querySelectorAll('.horse-color-pages button');
-  const size = 18;
-  let page = Math.floor(spectrum.findIndex(c => c.hex === input.value) / size);
+  const density = dialog.querySelector('[data-grid-size]');
+  let columns, size, page;
+  function resizeGrid(anchor) {
+    const [cols, rows] = gridSizes.find(([n]) => n === Number(density.value)) ?? defaultGrid;
+    density.value = String(cols);
+    columns = cols;
+    size = cols * rows;
+    page = Math.floor(anchor / size);
+    grid.style.setProperty('--columns', String(cols));
+    grid.style.setProperty('--rows', String(rows));
+    grid.classList.toggle('is-compact', rows > 3);
+  }
+  density.value = String(defaultGrid[0]);
+  try {
+    density.value = localStorage.getItem(gridPreference) || density.value;
+  } catch {}
+  resizeGrid(spectrum.findIndex(c => c.hex === input.value));
   function render() {
     const query = search.value.toLowerCase().replaceAll(' ', '');
     const list = spectrum.filter(
@@ -49,7 +78,7 @@ export function openHorseColorPicker(button) {
     const visible = list.slice(start, start + size);
     setHTML(
       grid,
-      html`${visible.map(c => html`<button type="button" data-preset="${c.hex}" aria-pressed="${c.hex === input.value}"><span style="background:${c.hex}">${c.hex === input.value ? raw(icon('check')) : ''}</span>${c.name}</button>`)}`
+      html`${visible.map(c => html`<button type="button" data-preset="${c.hex}" aria-pressed="${c.hex === input.value}"><span class="preset-sample" style="background:${c.hex}">${c.hex === input.value ? raw(icon('check')) : ''}</span>${columns > 6 ? html`<span>${colorLabel(c.name)}</span>` : c.name}</button>`)}`
     );
     prev.disabled = !page;
     next.disabled = start + size >= list.length;
@@ -57,8 +86,15 @@ export function openHorseColorPicker(button) {
       ? start + 1 + '–' + (start + visible.length) + ' of ' + list.length
       : 'No matching colors';
   }
-  dialog.oninput = () => {
-    page = 0;
+  dialog.oninput = event => {
+    if (event.target === density) {
+      const selected = grid.querySelector('[aria-pressed="true"]');
+      const anchor = page * size + (selected ? [...grid.children].indexOf(selected) : 0);
+      resizeGrid(anchor);
+      try {
+        localStorage.setItem(gridPreference, density.value);
+      } catch {}
+    } else page = 0;
     render();
   };
   prev.onclick = () => {
@@ -80,7 +116,7 @@ export function openHorseColorPicker(button) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
   };
   grid.onkeydown = event => {
-    const step = { ArrowUp: -6, ArrowDown: 6, ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    const step = { ArrowUp: -columns, ArrowDown: columns, ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
     const index = [...grid.children].indexOf(event.target) + step;

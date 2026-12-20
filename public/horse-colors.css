@@ -33,10 +33,14 @@
   overflow-wrap: anywhere;
 }
 dialog.horse-color-picker {
+  user-select: none;
   width: min(950px, calc(100vw - 32px));
   padding: clamp(12px, 6dvh - 26px, 20px) 20px;
   background: var(--panel);
   border-color: var(--card-border);
+}
+.horse-color-picker input[type='search'] {
+  user-select: text;
 }
 .horse-color-picker .dialog-top {
   display: flex;
@@ -51,7 +55,7 @@ dialog.horse-color-picker {
 }
 .horse-color-filters {
   display: grid;
-  grid-template-columns: 1.6fr 1.2fr 1fr;
+  grid-template-columns: 1.5fr 1.2fr 1fr 0.85fr;
   gap: 12px;
 }
 .horse-color-filters .zone-field {
@@ -66,11 +70,27 @@ dialog.horse-color-picker {
 }
 .horse-color-options {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(calc(var(--sample-height) + 44px), auto));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(calc(var(--sample-height) + 44px), auto));
   --sample-height: clamp(48px, 12dvh - 28px, 86px);
   gap: 8px;
   margin: 12px 0;
+}
+.horse-color-options.is-compact {
+  gap: 4px;
+  grid-template-rows: repeat(var(--rows), 1fr);
+  height: clamp(290px, 40dvh + 34px, 406px);
+}
+.horse-color-options.is-compact button {
+  gap: 3px;
+  padding: 2px;
+  font-size: var(--caption-size);
+  line-height: 1.15;
+}
+.horse-color-options.is-compact .preset-sample {
+  flex: 1;
+  min-height: 20px;
+  height: auto;
 }
 .horse-color-options button {
   display: flex;
@@ -90,7 +110,7 @@ dialog.horse-color-picker {
   border-color: var(--gold);
   background: var(--secondary-bg);
 }
-.horse-color-options span {
+.horse-color-options .preset-sample {
   display: grid;
   place-items: center;
   width: 100%;
