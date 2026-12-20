@@ -9,7 +9,11 @@ export function bindMusicDisclosures(root, signal, { nativeSummaries = false, vi
       all = folders.every(expanded);
     const global = root.querySelector('[data-music-toggle-all]');
     if (global) {
-      global.textContent = all ? 'Collapse groups' : 'Expand groups';
+      const label = all ? 'Collapse groups' : 'Expand groups';
+      if (global.hasAttribute('aria-label')) {
+        global.setAttribute('aria-label', label);
+        global.title = label;
+      } else global.textContent = label;
       global.setAttribute('aria-expanded', String(all));
     }
     for (const folder of folders) {

@@ -758,7 +758,11 @@ test('Custom layout groups favorites, custom memberships and unfiled horses with
   assert.match(page, /data-music-group="favorites" open>/);
   assert.doesNotMatch(page, /data-music-group="(?:trail|unfiled)" open>/);
   assert.match(page, /&lt;Trail &amp; Friends&gt;/);
-  assert.match(page, /data-horse-folder-new/);
+  assert.doesNotMatch(page, /data-horse-folder-new/);
+  const toolbar = stablePage('all', populated).split('id="horse-search"')[1].split('id="horse-grid-size"')[0];
+  assert.match(toolbar, /data-music-toggle-all aria-label="Expand groups" title="Expand groups"><svg/);
+  assert.match(toolbar, /data-horse-folder-new aria-label="New folder" title="New folder"><svg/);
+  assert.doesNotMatch(stablePage('sold', populated), /horse-folder-toolbar/);
   assert.match(page, /data-horse-folder-edit="trail"/);
   assert.match(page, /data-horse-folder-delete="trail"/);
   assert.match(page, /<span class="horse-folder-actions"><button[^>]+data-horse-folder-edit="trail"/);
@@ -775,7 +779,7 @@ test('Custom layout groups favorites, custom memberships and unfiled horses with
   const filtered = collectionCards('all', populated, 'Willow', 'custom');
   assert.equal((filtered.match(/class="horse-card"/g) || []).length, 1);
   assert.doesNotMatch(filtered, />Ash<|>Moss</);
-  assert.match(collectionCards('all', { ...state, horses: [] }, '', 'custom'), /New Folder/);
+  assert.match(stablePage('all', { ...state, horses: [] }), /data-horse-folder-new/);
   const empty = collectionCards('all', { ...populated, horses: [] }, '', 'custom');
   assert.equal((empty.match(/No horses in this folder/g) || []).length, 3);
   assert.doesNotMatch(empty, /No horses match|No favorite horses match|Edit this folder to add horses/);

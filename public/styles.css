@@ -2591,11 +2591,35 @@ body::-webkit-scrollbar {
 .horse-folders details[data-expanding='false'] > summary > .music-chevron {
   transform: rotate(0deg);
 }
-.horse-folder-toolbar {
+.stable-search {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 16px;
+  align-items: end;
+  min-width: 0;
+  gap: var(--action-gap);
+}
+.horse-folder-toolbar:not([hidden]) {
+  margin-bottom: 2px;
+  display: flex;
+  gap: var(--action-gap);
+}
+.horse-folder-toolbar .button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.horse-folder-toolbar [aria-expanded='true'] .icon {
+  transform: rotate(180deg);
+}
+@media (601px <= width <= 1320px) {
+  .stable-collection .collection-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .stable-collection .stable-search .search-field {
+    max-width: none;
+  }
+  .stable-search {
+    grid-column: 1 / -1;
+  }
 }
 .horse-folder-body {
   padding: 20px;
@@ -2707,7 +2731,7 @@ body.horse-drag-in-progress [data-tooltip]::after {
 .horse-folder-form-body {
   display: grid;
   gap: 20px;
-  padding: 22px;
+  padding: 22px 20px;
 }
 .horse-folder-name {
   display: grid;
