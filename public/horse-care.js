@@ -124,6 +124,18 @@ export function bindCare(profile, { getState, action, inspect }) {
         : id === 'pet'
           ? 'Stroke the horse or hold Space on the portrait.'
           : 'Drag over the marks or press Space for each one.';
+    const summary =
+      id === 'feed'
+        ? disabled
+          ? 'Treats needed'
+          : 'Choose a treat · Uses ' + rules.feedCost
+        : id === 'pet'
+          ? 'Petting'
+          : disabled
+            ? 'Supplies needed'
+            : wash
+              ? 'Wet → Lather → Rinse → Brush'
+              : 'Quick Brush';
     const art = horseArt({ ...horse, id: horse.id + '-care' }, true, stall);
     const switcher = state.horses.length > 1;
     const label = horse.name || horse.species;
@@ -150,7 +162,7 @@ export function bindCare(profile, { getState, action, inspect }) {
    </div></div>
    <div class="care-footer">
    ${switcher ? html`<button data-move="-1" class="button secondary compact-action" aria-label="Previous horse">${raw(icon('arrow'))}</button>` : ''}
-   <span role="status">${message || blocked || (id === 'feed' ? (disabled ? 'Treats needed' : 'Choose a treat · Uses ' + rules.feedCost) : id === 'pet' ? 'Petting' : disabled ? 'Supplies needed' : wash ? 'Wet → Lather → Rinse → Brush' : 'Quick Brush')}</span>
+   <span role="status">${message || blocked || summary}</span>
    ${switcher ? html`<button data-move="1" class="button secondary compact-action">Next horse ${raw(icon('arrow'))}</button>` : ''}
    </div>`
     );
@@ -192,13 +204,18 @@ export function bindCare(profile, { getState, action, inspect }) {
           return;
         }
         const xp = updated.care[id].xp;
+        const quest = result.quests.daily.items.find(q => q.id === id);
+        const prior = state.quests.daily.items.find(q => q.id === id);
+        const credit =
+          quest && (quest.progress > (prior?.progress || 0) || result.quests.daily.key !== state.quests.daily.key);
         const message =
           (id === 'feed' ? 'Feeding' : id === 'pet' ? 'Petting' : wash ? 'Full Wash' : 'Quick Brush') +
           ' complete' +
-          (xp ? ' · +' + xp + ' Bond XP' : '');
+          (xp ? ' · +' + xp + ' Bond XP' : '') +
+          (credit ? ' · Quest ' + quest.progress + '/' + quest.target : '');
         inspect(horse.id, { id, wash, message, food: details.food, focus: '[data-care="' + id + '"]' });
       } catch (error) {
-        if (root.isConnected) {
+        if (root.isConnected && !root.hidden && profile.open) {
           root.inert = false;
           redraw({ id, wash, focus: '[data-care="' + id + '"]' });
           root.querySelector('[role=status]').textContent = error.message;

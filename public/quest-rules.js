@@ -5,6 +5,12 @@ export const questDefaults = {
   weeklyGold: 50,
   monthlyGold: 200,
   forageMax: 3,
+  groomMin: 1,
+  groomMax: 2,
+  feedMin: 1,
+  feedMax: 3,
+  petGoal: 1,
+  distinctHorses: true,
   dailyGoal: 3,
   weeklyGoal: 3
 };
@@ -15,11 +21,9 @@ export const questPeriods = {
   monthly: { label: 'Monthly', slots: 3, objectives: ['weeklies', 'breed'] }
 };
 
+export const careObjectives = ['groom', 'pet', 'feed'];
 // Keep previews out of playable totals and reward claims. See docs/quests.md.
 export const questPreviews = {
-  groom: 'Grooming',
-  pet: 'Petting',
-  feed: 'Feeding',
   breed: 'Breeding'
 };
 
@@ -38,7 +42,10 @@ export function questCalendar(now = new Date()) {
 }
 
 export function questsDue(state, calendar = questCalendar()) {
-  return Object.keys(questPeriods).some(period => state.quests?.[period]?.key !== calendar[period].key);
+  return (
+    state.quests?.daily?.items?.some(item => careObjectives.includes(item.id) && !item.horseIds) ||
+    Object.keys(questPeriods).some(period => state.quests?.[period]?.key !== calendar[period].key)
+  );
 }
 
 export function questGold(state, period) {

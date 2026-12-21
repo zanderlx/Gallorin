@@ -1,5 +1,6 @@
+import { questDefaults } from '../public/quest-rules.js';
 import { completeCare, groom, pet, feed } from './care.js';
-import { refreshQuests, recordForaging, claimQuest } from './quests.js';
+import { refreshQuests, recordForaging, recordCare, claimQuest } from './quests.js';
 import { validateTownSettings } from '../public/town-settings.js';
 import { validateDeveloperChanges } from '../public/developer-registry.js';
 import { rememberPlots, plantSeed, harvestGarden, buyPlot, clearPlot } from './garden.js';
@@ -533,10 +534,11 @@ export class GameStore {
         this.state = next;
         return next;
       }
-      if (type === 'care-feed') completeCare(next, payload, 'feed', feed);
-      else if (type === 'care-pet') completeCare(next, payload, 'pet', pet);
-      else if (type === 'care-groom') completeCare(next, payload, 'groom', groom);
-      else if (type === 'claim-quest') {
+      if (['care-groom', 'care-feed', 'care-pet'].includes(type)) {
+        const id = type.slice(5);
+        completeCare(next, payload, id, { feed, pet, groom }[id]);
+        recordCare(next, id, payload.id);
+      } else if (type === 'claim-quest') {
         claimQuest(next, payload);
       } else if (type === 'complete-forage') {
         if (
@@ -577,6 +579,11 @@ export class GameStore {
           else target[key] = value;
           if (scope === 'itemSalePrices') next.settings.customItemSalePrices = true;
           if (key === 'searchCooldownEnabled' && !value) next.searchAvailableAt = 0;
+        }
+        const q = next.settings.quests;
+        for (const id of ['feed', 'groom']) {
+          if ((q?.[id + 'Min'] ?? questDefaults[id + 'Min']) > (q?.[id + 'Max'] ?? questDefaults[id + 'Max']))
+            throw new Error('The ' + id + ' minimum cannot exceed its maximum.');
         }
       } else if (type === 'town-settings') {
         const settings = validateTownSettings(payload);

@@ -263,6 +263,51 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await go('inventory/gear');
   await shot('gear');
   assert.ok(await run(() => !document.querySelector('main').innerText.includes('Soap')));
+  await go('town/quests');
+  await shot('care-quests');
+  assert.equal(await run(() => document.querySelectorAll('[data-claim]').length >= 4), true);
+  for (const id of ['feed', 'groom', 'pet']) await click('[data-claim="' + id + '"]');
+  await click('.quest-tabs [data-period=weekly]');
+  await waitFor(() => !!document.querySelector('[data-claim=dailies]'));
+  await click('[data-claim=dailies]');
+  await win.loadURL(origin + '/?check=claimed#town/quests');
+  await waitFor(() => document.querySelectorAll('.quest-paid').length === 3);
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '85');
+  // Confirm a saved setting changes play in the alternate artwork and reduced-motion modes.
+  await go('dev/settings');
+  await click('[data-category="Horse Care"]');
+  await click('[data-tab="Petting"]');
+  const save = async () => {
+    await click('#developer-form [type="submit"]');
+    await waitFor(() => document.querySelector('.dev-saved').textContent === 'Saved');
+  };
+  await run(() => {
+    const field = document.querySelector('[name="petSeconds"]');
+    field.value = '1';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await save();
+  await shot('settings');
+  await post('horse-artwork-preference', { providedHorseArtwork: false });
+  win.webContents.debugger.attach('1.3');
+  await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+  });
+  await win.loadURL(origin + '/?check=custom#stable/care/pet');
+  await waitFor(() => !!document.querySelector('.pet-stage [data-horse-model="layered"]'));
+  assert.ok(await run(() => document.querySelector('[data-task]').textContent.endsWith('/ 1 s')));
+  await shot('custom');
+  await hold();
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+5'));
+  await go('dev/settings');
+  await click('[data-category="Horse Care"]');
+  await click('[data-tab="Petting"]');
+  await click('[data-field="care.petSeconds"] [data-restore]');
+  await save();
+  await win.loadURL(origin + '/?check=default#stable/care/pet');
+  await waitFor(() => document.querySelector('[data-task]')?.textContent.endsWith('/ 3 s'));
+  await shot('restored');
+  win.webContents.debugger.detach();
   console.log('Horse care passed');
   clearTimeout(deadline);
   app.exit(0);

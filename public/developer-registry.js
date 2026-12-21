@@ -228,12 +228,36 @@ export function developerFields(defaults = {}) {
         hint: 'From the next daily reset, draw a target between one and this many rounds.'
       },
       {
+        key: 'distinctHorses',
+        label: 'Require different horses',
+        value: questDefaults.distinctHorses,
+        hint: 'From the next daily reset. When off, repeated rewarded care can count up to the daily limit.'
+      },
+      ...['groom', 'feed'].flatMap(id =>
+        ['Min', 'Max'].map(bound => ({
+          key: id + bound,
+          label: (bound === 'Min' ? 'Minimum' : 'Maximum') + ' horses to ' + id,
+          min: 1,
+          max: 100,
+          value: questDefaults[id + bound],
+          hint: 'From the next daily reset. The draw accounts for the number of horses owned.'
+        }))
+      ),
+      {
+        key: 'petGoal',
+        label: 'Horses to pet',
+        min: 1,
+        max: 100,
+        value: questDefaults.petGoal,
+        hint: 'From the next daily reset. Limited by the size of your stable.'
+      },
+      {
         key: 'dailyGoal',
         label: 'Daily Quests Required Each Week',
         min: 1,
-        max: 14,
+        max: 35,
         value: questDefaults.dailyGoal,
-        hint: 'Daily completions required from next Monday. Two are playable each day.'
+        hint: 'Daily completions required from next Monday. Five are playable each day.'
       },
       {
         key: 'weeklyGoal',

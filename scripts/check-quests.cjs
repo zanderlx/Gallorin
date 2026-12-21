@@ -67,7 +67,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('a[href="#town/quests"]');
   await waitFor(() => !!document.querySelector('[data-claim="login"]'));
   assert.equal(await run(() => document.documentElement.dataset.theme), 'default');
-  assert.equal(await run(() => document.querySelectorAll('[data-status="locked"]').length), 3);
+  assert.equal(await run(() => document.querySelectorAll('[data-status="locked"]').length), 0);
   const { width, height } = require('electron').screen.getPrimaryDisplay().workAreaSize;
   console.log('Maximized work area', width, height);
   for (const [w, h, label] of [
@@ -152,8 +152,8 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await save();
   await win.loadURL(origin + '/?test=restored#town/quests');
   await waitFor(() => document.querySelector('[data-quest="forage"] .quest-gold')?.textContent.includes('10g'));
-  const rounds = await run(() => document.querySelector('.quest-progress progress').max);
-  await click('.quest-notice a');
+  const rounds = await run(() => document.querySelector('[data-quest=forage] progress').max);
+  await click('[data-quest=forage] a');
   for (let i = 0; i < rounds; i++) {
     await click('[data-foraging-start]');
     await waitFor(() => document.querySelector('#foraging-status').textContent.includes('Find a matching'));
@@ -202,6 +202,16 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('.quest-tabs [data-period="monthly"]');
   assert.equal(await run(() => document.querySelector('.quest-progress progress').value), 0);
   await shot('reset');
+  const visit = await post('visit', { locationId: 'aetherion' });
+  await post('catch', { id: visit.encounters.aetherion[0].id });
+  for (const id of ['feed', 'groom', 'pet']) {
+    await win.loadURL(origin + '/?check=care#town/quests');
+    await waitFor(() => !!document.querySelector('[data-quest=pet] a'));
+    await click('[data-quest="' + id + '"] a');
+    await waitFor(() => !!document.querySelector('#profile[open] .care-tabs'));
+    assert.equal(await run(() => document.querySelector('[data-care][aria-pressed="true"]').dataset.care), id);
+    await shot('route-' + id);
+  }
   mock.timers.reset();
   console.log('Quest board passed with', rounds, 'rounds and a live calendar rollover');
   clearTimeout(deadline);

@@ -144,6 +144,9 @@
   }
 }
 
+.care-stage:focus-visible {
+  outline-offset: -4px;
+}
 .care-stage.pet-stage {
   cursor: grab;
 }

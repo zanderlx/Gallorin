@@ -22,7 +22,8 @@ import { developerPage, bindDeveloper } from './developer-settings.js';
 import { bindInventory } from './inventory.js';
 import { generalStorePage, bindStore } from './general-store.js';
 import { questBoardPage, bindQuestBoard } from './quest-board.js';
-import { questsDue } from './quest-rules.js';
+import { careStatus, careRules } from './care-rules.js';
+import { careObjectives, questsDue } from './quest-rules.js';
 import { gardenPage, bindGarden } from './garden.js';
 import { foragingPage, bindForaging } from './foraging.js';
 import { handleInvalidHex, validHex, hexInputValue, protectHexSelection } from './hex-inputs.js';
@@ -461,6 +462,11 @@ async function navigate({ initializeNavigation = false, discard = false } = {}) 
     route = available ? `wilds/${available.id}` : 'stable/all';
     history.replaceState(null, '', `#${route}`);
   }
+  const careId = route.startsWith('stable/care/') ? route.slice('stable/care/'.length) : '';
+  if (careObjectives.includes(careId)) {
+    route = 'stable/all';
+    history.replaceState(null, '', '#' + route);
+  }
   const movedRoutes = {
     'dev/horse-updates': 'stable/all',
     'dev/traits': 'dev/species',
@@ -513,6 +519,16 @@ async function navigate({ initializeNavigation = false, discard = false } = {}) 
     );
     (resume || main).focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
+    if (careObjectives.includes(careId)) {
+      const item = state.quests.daily.items.find(item => item.id === careId);
+      const rules = careRules(state);
+      const horse =
+        state.horses.find(
+          h => !careStatus(h, careId, rules).blocked && (!item?.distinct || !item.horseIds.includes(h.id))
+        ) || state.horses[0];
+      if (horse) inspect(horse.id, { id: careId });
+      else notify('Tame a horse in the Wilds to start care.');
+    }
   } catch (error) {
     notify(error.message, true);
   }

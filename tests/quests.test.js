@@ -37,7 +37,7 @@ test('Local reset boundaries cover Sundays, year changes, leap days and daylight
 
 test('The daily draw always has login, unique tasks and bounded targets. Disabled notices have no action', () => {
   for (const random of [0, 0.9999]) {
-    const state = { settings: {} };
+    const state = { settings: {}, horses: [{}, {}, {}] };
     refreshQuests(state, new Date(), () => random);
     const daily = state.quests.daily.items;
     assert.equal(daily.length, 5);
@@ -54,9 +54,10 @@ test('The daily draw always has login, unique tasks and bounded targets. Disable
       assert.equal(item(state, period, 'breed').target, n);
     }
     const view = questBoardPage(state);
-    assert.equal(view.match(/data-status="locked"/g).length, 3);
+    assert.doesNotMatch(view, /data-status="locked"/);
+    for (const activity of ['groom', 'pet', 'feed']) assert.ok(view.includes('#stable/care/' + activity));
     assert.equal(view.match(/data-claim=/g).length, 1);
-    assert.match(view, /Daily, 1 of 2 complete/);
+    assert.match(view, /Daily, 1 of 5 complete/);
   }
 });
 

@@ -1,5 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { questCalendar, questDefaults, questGold, questPeriods, questPreviews } from '../public/quest-rules.js';
+import { careRules } from '../public/care-rules.js';
+import {
+  careObjectives,
+  questCalendar,
+  questDefaults,
+  questGold,
+  questPeriods,
+  questPreviews
+} from '../public/quest-rules.js';
 
 function draw(period, settings, random) {
   const { slots, objectives } = questPeriods[period];
@@ -14,9 +22,9 @@ function draw(period, settings, random) {
   const targets = {
     login: () => 1,
     forage: () => betweenOneAnd(settings.forageMax),
-    groom: () => betweenOneAnd(2),
-    pet: () => 1,
-    feed: () => betweenOneAnd(3),
+    groom: () => settings.groomMin + betweenOneAnd(settings.groomMax - settings.groomMin + 1) - 1,
+    pet: () => settings.petGoal,
+    feed: () => settings.feedMin + betweenOneAnd(settings.feedMax - settings.feedMin + 1) - 1,
     dailies: () => settings.dailyGoal,
     weeklies: () => settings.weeklyGoal,
     breed: () => (period === 'weekly' ? 25 : 100)
@@ -44,7 +52,25 @@ export function refreshQuests(state, now = new Date(), random = Math.random) {
   }
   // Only today's login counts. Reset all expired periods before crediting it.
   if (changed) advance(quests, 'daily', 'login');
+  // Initialize each fresh draw or old preview once. Later sales, settings edits
+  // and reloads must not reroll today's targets or undo a completion.
+  for (const item of quests.daily.items) {
+    if (!careObjectives.includes(item.id) || item.horseIds) continue;
+    item.distinct = state.settings.quests?.distinctHorses ?? questDefaults.distinctHorses;
+    item.horseIds = [];
+    const limit = item.distinct ? 1 : careRules(state)[item.id + 'Limit'];
+    if (!item.claimed && !item.progress)
+      item.target = Math.min(item.target, Math.max(1, (state.horses?.length ?? 0) * limit));
+    changed = true;
+  }
   return changed;
+}
+
+export function recordCare(state, id, horseId) {
+  const item = state.quests.daily.items.find(q => q.id === id);
+  if (!item || item.progress >= item.target || (item.distinct && item.horseIds.includes(horseId))) return;
+  item.horseIds.push(horseId);
+  advance(state.quests, 'daily', id);
 }
 
 export function recordForaging(state, counts) {

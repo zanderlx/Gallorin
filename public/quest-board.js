@@ -1,5 +1,5 @@
 import { html, raw, icon, number, setHTML } from './ui.js';
-import { questCalendar, questPeriods, questGold, questPreviews, questsDue } from './quest-rules.js';
+import { careObjectives, questCalendar, questPeriods, questGold, questPreviews, questsDue } from './quest-rules.js';
 
 const emblems = {
   login: 'home',
@@ -15,14 +15,16 @@ const scenes = { daily: 'sunlit-meadow', weekly: 'amber-woodland', monthly: 'moo
 const previous = { dailies: 'daily', weeklies: 'weekly' };
 let selected = 'daily';
 
-function title({ id, target }) {
+function title({ id, target, distinct }) {
+  if (distinct === false && target > 1 && careObjectives.includes(id))
+    return id[0].toUpperCase() + id.slice(1) + ' horses ' + target + ' times';
   const horses = target === 1 ? 'a horse' : target + ' horses';
   const count = target === 1 ? '1 round' : target + ' rounds';
   return {
     login: 'Log in',
     forage: 'Finish ' + count + ' of foraging',
     groom: 'Groom ' + horses,
-    pet: 'Pet a horse',
+    pet: 'Pet ' + horses,
     feed: 'Feed ' + horses,
     dailies: 'Complete ' + target + ' daily ' + (target === 1 ? 'quest' : 'quests'),
     weeklies: 'Complete ' + target + ' weekly ' + (target === 1 ? 'quest' : 'quests'),
@@ -52,7 +54,9 @@ function notice(item, gold) {
         : html`${reward}${
             destination
               ? html`<button type="button" class="button secondary" data-period="${destination}">View ${destination === 'daily' ? 'dailies' : 'weeklies'} ${raw(icon('arrow'))}</button>`
-              : html`<a class="button secondary" href="#activities/foraging">Wilds Foraging ${raw(icon('arrow'))}</a>`
+              : careObjectives.includes(id)
+                ? html`<a class="button secondary" href="#stable/care/${id}">${id[0].toUpperCase() + id.slice(1)} in Stables ${raw(icon('arrow'))}</a>`
+                : html`<a class="button secondary" href="#activities/foraging">Wilds Foraging ${raw(icon('arrow'))}</a>`
           }`;
   return html`<li class="quest-notice" data-quest="${id}" data-status="${status}">
     <span class="quest-emblem">${raw(icon(emblems[id]))}</span>
@@ -64,6 +68,7 @@ function notice(item, gold) {
           ? html`<small>Complete</small>`
           : html`
       <span class="quest-progress"><progress aria-label="${title(item)}" value="${progress}" max="${target}"></progress>${progress} / ${target}</span>
+      ${item.distinct && target > 1 ? html`<small>Choose different horses.</small>` : ''}
       ${id === 'forage' ? html`<small>Make at least one match per round.</small>` : ''}`
     }
     </div>${action}
