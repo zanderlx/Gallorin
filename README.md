@@ -26,9 +26,9 @@ Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Chan
 
 - Explore zones and watch for Cosmic horses, including Blood Moon, Aurora, and Prismatic. Tame wild horses with a lasso or three apples by default. Older saves receive five extra lassos once.
 - Rename, favorite, import, or export horses. Sell horses when naming a new catch or later from your stable.
-- Open a horse in Stables → My Horses and choose Care. Brush or wash its coat, pet it, or offer a Garden or Wilds Foraging treat to earn Bond XP and daily quest progress.
+- Open a horse in Stables → My Horses and choose Care. Brush or wash its coat, stroke its portrait or hold Space to pet it, or offer a Garden or Wilds Foraging treat to earn Bond XP and daily quest progress.
 - Visit Town to buy supplies at the General Store, grow five crops in the Garden, and sell your harvest. Your plants keep growing while the game is closed.
-- Check the Quest Board in Town for daily, weekly, and monthly goals. Progress stays on this computer. Claim your gold before each local reset.
+- Check the Quest Board in Town for daily, weekly, and monthly goals. A gift icon shows when gold is ready to claim. Progress stays on this computer, and unclaimed rewards expire at each local reset.
 - Collect food in timed or untimed Wilds Foraging rounds. Press Escape to pause, then resume or start over when you return.
 - Search Inventory, filter by category, sort by rarity, and choose how many items to sell or delete.
 - Organize My Horses in folders or a single list. Search, filter, and sort within folders, or drag cards in Custom order. Gallorin remembers your grid size and open folders.

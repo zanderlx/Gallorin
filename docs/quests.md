@@ -19,6 +19,8 @@ The daily draw and existing locked notices initialize their credited horse IDs o
 
 The queued store checks the horse against `state.horses` and verifies the local day and horse revision before applying [care costs and Bond XP](../src/care.js). The revision changes on success. Only a successful interaction calls `recordCare` on that same save snapshot. A partial stroke, cancelled wash or recreational pet never submits a reward. A failed write leaves the previous state intact.
 
+For testing, enable Developer Settings in the profile. **Quest Board → Testing → Reset quests** clears progress and claims across all periods, preserves earned gold and completes Log In again. **Horse Care → Limits → Reset bonding actions** clears daily care counts and cooldowns across My Horses. It preserves Bond XP and quest progress. Each reset requires confirmation.
+
 Run `node --test tests/care.test.js tests/quests.test.js` and `npx electron scripts/check-care.cjs --default-only` for the isolated care checks.
 
 ## Enabling an objective
