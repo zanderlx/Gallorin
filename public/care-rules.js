@@ -10,7 +10,18 @@ export const careSections = {
     { key: 'brushSpots', label: 'Spots to brush', value: 7, min: 1, max: 9 },
     { key: 'washSpots', label: 'Spots per wash stage', value: 5, min: 1, max: 9, hint: 'Wet, lather and rinse.' }
   ],
+  Petting: [
+    {
+      key: 'petSeconds',
+      label: 'Seconds of stroking',
+      value: 3,
+      min: 1,
+      max: 60,
+      hint: 'Active time on the horse or holding Space.'
+    }
+  ],
   Bond: [
+    { key: 'petXP', label: 'Petting XP', value: 5 },
     { key: 'brushXP', label: 'Quick Brush XP', value: 10 },
     { key: 'washXP', label: 'Full Wash XP', value: 20 }
   ],

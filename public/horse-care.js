@@ -5,7 +5,8 @@ import { skillProgress } from './skill-progress.js';
 import { itemCount } from './store-items.js';
 import { careRules, careStatus, coatSpots, groomStages, supplies } from './care-rules.js';
 
-const activities = { groom: 'Groom' };
+import { petting, strokeHorse } from './care-pet.js';
+const activities = { groom: 'Groom', pet: 'Pet' };
 function grooming(state, rules, wash, blocked) {
   const items = supplies(wash, rules);
   const missing = items.some(item => itemCount(state, item.id, 'gear') < Math.max(1, item.cost));
@@ -109,8 +110,11 @@ export function bindCare(profile, { getState, action, inspect }) {
     const status = careStatus(horse, id, rules);
     const { key, blocked } = status;
     const skill = skillProgress(horse.skills.bond);
-    const { tools, disabled } = grooming(state, rules, wash, blocked);
-    const instruction = 'Drag over the marks or press Space for each one.';
+    const { tools, disabled } = id === 'pet' ? petting(rules, blocked) : grooming(state, rules, wash, blocked);
+    const instruction =
+      id === 'pet'
+        ? 'Stroke the horse or hold Space on the portrait.'
+        : 'Drag over the marks or press Space for each one.';
     const art = horseArt({ ...horse, id: horse.id + '-care' }, true, stall);
     const switcher = state.horses.length > 1;
     const label = horse.name || horse.species;
@@ -136,13 +140,17 @@ export function bindCare(profile, { getState, action, inspect }) {
    </div></div>
    <div class="care-footer">
    ${switcher ? html`<button data-move="-1" class="button secondary compact-action" aria-label="Previous horse">${raw(icon('arrow'))}</button>` : ''}
-   <span role="status">${message || blocked || (disabled ? 'Supplies needed' : wash ? 'Wet → Lather → Rinse → Brush' : 'Quick Brush')}</span>
+   <span role="status">${message || blocked || (id === 'pet' ? 'Petting' : disabled ? 'Supplies needed' : wash ? 'Wet → Lather → Rinse → Brush' : 'Quick Brush')}</span>
    ${switcher ? html`<button data-move="1" class="button secondary compact-action">Next horse ${raw(icon('arrow'))}</button>` : ''}
    </div>`
     );
     profile.querySelector('[data-care-name]').textContent = label;
     root.closest('.profile-scroll-frame').scrollTop = 0;
     const stage = root.querySelector('.care-stage');
+    if (id === 'pet') {
+      stage.classList.add('pet-stage');
+      stage.querySelector('svg').setAttribute('viewBox', '43 32 210 141.5');
+    }
     let saving = false;
     function redraw(next) {
       options = next;
@@ -174,7 +182,10 @@ export function bindCare(profile, { getState, action, inspect }) {
           return;
         }
         const xp = updated.care[id].xp;
-        const message = (wash ? 'Full Wash' : 'Quick Brush') + ' complete' + (xp ? ' · +' + xp + ' Bond XP' : '');
+        const message =
+          (id === 'pet' ? 'Petting' : wash ? 'Full Wash' : 'Quick Brush') +
+          ' complete' +
+          (xp ? ' · +' + xp + ' Bond XP' : '');
         inspect(horse.id, { id, wash, message, focus: '[data-care="' + id + '"]' });
       } catch (error) {
         if (root.isConnected) {
@@ -184,7 +195,8 @@ export function bindCare(profile, { getState, action, inspect }) {
         }
       }
     };
-    if (!disabled) brush(stage, root, { rules, wash, finish });
+    if (id === 'pet') strokeHorse(stage, root, { rules, blocked, finish, puff });
+    else if (!disabled) brush(stage, root, { rules, wash, finish });
     if (focus) root.querySelector(focus)?.focus({ preventScroll: true });
     options = { id, wash };
     timer = setInterval(() => {

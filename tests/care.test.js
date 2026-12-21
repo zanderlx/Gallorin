@@ -75,6 +75,20 @@ test('Care settings validate, persist and restore without changing older horses'
   assert.deepEqual((await reopen()).state.horses, old.horses);
 });
 
+test('Petting requires a full stroke and a retry cannot award a second reward', async t => {
+  const { store, reopen } = await fixture(t);
+  await store.action('developer-settings', { 'care.petSeconds': 2, 'care.petLimit': 2, 'care.petXP': 13 });
+  const payload = { ...receipt(store), duration: 2000 };
+  await assert.rejects(store.action('care-pet', { ...payload, duration: 1999 }), /Finish/);
+  const results = await Promise.allSettled([store.action('care-pet', payload), store.action('care-pet', payload)]);
+  assert.deepEqual(
+    results.map(r => r.status),
+    ['fulfilled', 'rejected']
+  );
+  const loaded = await reopen();
+  await assert.rejects(loaded.action('care-pet', payload), /changed/);
+  assert.equal(loaded.state.horses[0].skills.bond.xp, 13);
+});
 function grooming(store, wash) {
   return {
     ...receipt(store),

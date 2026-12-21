@@ -143,6 +143,44 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   }
   await waitFor(() => document.querySelector('.care-footer').textContent.includes('+10'));
   await shot('brushed');
+  await click('[data-care="pet"]');
+  await layouts('pet');
+  const point = await run(() => {
+    const b = document.querySelector('.pet-stage').getBoundingClientRect();
+    return { x: Math.round(b.x + b.width * 0.4), y: Math.round(b.y + b.height * 0.45) };
+  });
+  win.webContents.sendInputEvent({ type: 'mouseDown', ...point, button: 'left', clickCount: 1 });
+  for (let i = 0; i < 18; i++) {
+    win.webContents.sendInputEvent({
+      type: 'mouseMove',
+      modifiers: ['leftButtonDown'],
+      ...point,
+      x: point.x + i,
+      button: 'left'
+    });
+    await pause(50);
+  }
+  win.webContents.sendInputEvent({ type: 'mouseUp', ...point, button: 'left', clickCount: 1 });
+  await shot('stroking');
+  assert.ok(await run(() => document.querySelector('.care-tools progress').value > 0));
+  const hold = async () => {
+    await run(() => document.querySelector('.pet-stage').focus());
+    assert.ok(await run(() => document.activeElement.classList.contains('pet-stage')));
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' });
+    await pause(3350);
+    win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
+  };
+  await hold();
+  await shot('held');
+  console.log(
+    await run(
+      () => document.querySelector('.care-tools').innerText + ' ' + document.querySelector('.care-footer').innerText
+    )
+  );
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+5'));
+  await hold();
+  assert.ok(await run(() => document.querySelector('.care-bond').textContent.includes('15 / 125')));
+  await shot('petted');
   await go('inventory/gear');
   await shot('gear');
   assert.ok(await run(() => !document.querySelector('main').innerText.includes('Soap')));

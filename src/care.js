@@ -20,6 +20,10 @@ export function completeCare(state, payload, id, perform, now = Date.now()) {
   horse.care ??= {};
   horse.care[id] = { key, count: count + 1, at: now, xp };
 }
+export function pet(state, { duration }, rules) {
+  if (duration !== rules.petSeconds * 1000) throw new Error('Finish petting the horse.');
+  return rules.petXP;
+}
 export function groom(state, { wash, stages }, rules) {
   if (typeof wash !== 'boolean' || !Array.isArray(stages)) throw new Error('Choose a grooming method.');
   const expected = groomStages(wash, rules);
