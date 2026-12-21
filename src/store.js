@@ -58,6 +58,7 @@ const upgradeBackupPrefixes = [
   'pre-cosmic-palettes-',
   'pre-horse-updates-',
   'pre-owner-identity-',
+  'pre-starter-lassos-',
   'pre-sound-effects-'
 ];
 
@@ -125,6 +126,7 @@ export class GameStore {
         settings: { ...structuredClone(this.defaults), startingLassos },
         horses: [],
         sold: [],
+        starterLassosGranted: true,
         inventory: startingLassos ? [{ id: 'lasso', name: 'Lassos', type: 'gear', count: startingLassos }] : [],
         transactions: [],
         encounters: {},
@@ -172,8 +174,18 @@ export class GameStore {
     await this.upgradeHorses();
     await this.initializeOwnerIdentity();
     await this.readConfiguration();
+    if (!this.state.starterLassosGranted) await this.grantLegacyLassos();
     await this.pruneOldBackups();
     return this;
+  }
+  async grantLegacyLassos() {
+    // Earlier saves have no receipt. The current stack cannot tell us what was spent.
+    const next = this.snapshot();
+    addItem(next, { id: 'lasso', name: 'Lassos', type: 'gear', count: 5 });
+    next.starterLassosGranted = true;
+    await copyFile(this.file, join(this.directory, 'backups', `pre-starter-lassos-${Date.now()}-${randomUUID()}.json`));
+    await this.persist(next, false);
+    this.state = next;
   }
   async initializeOwnerIdentity() {
     const legacyHorses = [...this.state.horses, ...this.state.sold].filter(horse => !horse.originalOwner);

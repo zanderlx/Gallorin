@@ -35,6 +35,7 @@
  * @property {Horse[]} sold
  * @property {Transaction[]} transactions
  * @property {unknown[]} inventory
+ * @property {boolean} [starterLassosGranted]
  * @property {Record<string, Horse[]>} encounters
  * @property {Record<string, number>} searches
  * @property {Record<string, any>[]} [customLocations]
