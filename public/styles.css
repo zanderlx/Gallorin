@@ -590,8 +590,6 @@ details[open] > summary .chevron {
   margin-left: 8px;
   color: var(--gold);
   transform-origin: 50% 80%;
-}
-.nav-items .quest-badge {
   translate: 0 -2px;
 }
 .quest-badge svg {
