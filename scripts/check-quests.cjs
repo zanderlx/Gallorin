@@ -71,6 +71,21 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   const town = '[data-group="Town"] summary';
   await click(town);
   assert.ok(await run(() => !!document.querySelector('summary .quest-badge')));
+  win.webContents.debugger.attach('1.3');
+  for (const value of ['reduce', 'no-preference']) {
+    await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value }]
+    });
+    const name = await run(
+      () => getComputedStyle(document.querySelector('summary .quest-badge:has(svg)')).animationName
+    );
+    assert.equal(name, value === 'reduce' ? 'none' : 'quest-gift-wiggle');
+  }
+  assert.equal(
+    await run(() => getComputedStyle(document.querySelector('.quest-badge')).animationIterationCount),
+    'infinite'
+  );
+  win.webContents.debugger.detach();
   await shot('collapsed');
   await click(town);
   assert.ok(await run(() => !!document.querySelector('a[href="#town/quests"] .quest-badge')));

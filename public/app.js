@@ -279,7 +279,12 @@ function updateQuestBadge() {
   else
     appendHTML(
       label,
-      html`<span class="quest-badge" role="img" title="Quest rewards ready to claim" aria-label="Quest rewards ready to claim">!</span>`
+      html`<span class="quest-badge" role="img" title="Quest rewards ready to claim" aria-label="Quest rewards ready to claim">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d="M12 8C6 9 3 6 5 3c2-3 6 0 7 5Zm0 0c6 1 9-2 7-5-2-3-6 0-7 5Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M2 9h20v4H2zM4 14h7v8H4zm9 0h7v8h-7z"/>
+        </svg>
+      </span>`
     );
 }
 
