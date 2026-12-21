@@ -6,7 +6,20 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
-## [1.4.4] - Unreleased
+## [1.5.0] - The Quest Board - Unreleased
+
+Visit the Quest Board in Town to see your progress and claim gold before each reset.
+
+### Added
+
+- **Quest Board**
+  - Log in daily and finish Wilds Foraging rounds with at least one match. Complete three daily quests for the weekly goal and three weekly quests for the monthly goal. Completions count immediately, even before you claim the gold.
+  - The board follows your computer’s calendar. Quests reset at midnight each day, on Mondays, and on the first of each month. The board catches up when you return.
+  - Adjust gold rewards and future targets in Developer Settings. Unavailable horse care and breeding quests stay visible without counting toward your totals.
+
+## [1.4.4] - 2026-12-21
+
+Source update only. No separate installer was published.
 
 Older saves receive five ordinary lassos the first time you open them after updating.
 
