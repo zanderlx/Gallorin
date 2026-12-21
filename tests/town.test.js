@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, readFile, writeFile, readdir, cp } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { horseSalePrice } from '../public/sale-pricing.js';
 import { GameStore } from '../src/store.js';
 import { generalStorePage } from '../public/general-store.js';
 import { gardenPage } from '../public/garden.js';
@@ -192,6 +193,47 @@ test('Custom costs persist, reject insufficient payment and charge only on succe
   await loaded.action('developer-settings', { lassosPerTame: 1, applesPerTame: 3 });
   await loaded.action('catch', { id: c.id, method: 'lasso' });
   assert.equal((await reopen()).state.inventory[0].count, 1);
+});
+
+test('Selling during taming pays once, keeps the stable unchanged and refills only the sold slot', async t => {
+  const { store, reopen } = await fixture(t);
+  await store.action('visit', { locationId: 'aetherion' });
+  const [a, b, c] = store.state.encounters.aetherion;
+  await store.action('catch', { id: a.id, method: 'lasso' });
+  await store.action('developer-settings', { stableCapacity: 1, ignoreStableLimit: false, sellOnTameEnabled: false });
+  const loaded = await reopen();
+  const sale = { tame: true, id: b.id, method: 'apples', name: 'Cider' };
+  await assert.rejects(loaded.action('sell', sale), /disabled/);
+  await loaded.action('developer-settings', { sellOnTameEnabled: defaults.sellOnTameEnabled });
+  const reset = await reopen();
+  const before = reset.snapshot();
+  await assert.rejects(reset.action('sell', sale), /3 apples/);
+  await assert.rejects(reset.action('sell', { ...sale, method: 'free' }), /enabled/);
+  assert.deepEqual(reset.snapshot(), before);
+  await reset.action('harvest-apple-tree', { id: 'permanent' });
+  const price = horseSalePrice(b, reset.state.settings).total;
+  const results = await Promise.allSettled([reset.action('sell', sale), reset.action('sell', sale)]);
+  assert.deepEqual(
+    results.map(r => r.status),
+    ['fulfilled', 'rejected']
+  );
+  const { state } = await reopen();
+  assert.deepEqual(state.inventory, before.inventory);
+  assert.deepEqual(state.horses, before.horses);
+  assert.equal(state.gold, before.gold + price);
+  assert.equal(state.sold.length, 1);
+  assert.equal(state.sold[0].id, b.id);
+  assert.equal(state.sold[0].name, 'Cider');
+  assert.ok(state.sold[0].caughtAt);
+  assert.equal(state.transactions.at(-1).amount, price);
+  assert.equal(state.encounters.aetherion[0].id, before.encounters.aetherion[0].id);
+  assert.notEqual(state.encounters.aetherion[1].id, b.id);
+  assert.equal(state.encounters.aetherion[2].id, c.id);
+  await reset.action('sell', { tame: true, id: c.id, method: 'lasso' });
+  assert.equal(reset.state.inventory[0].count, 3);
+  await reset.action('developer-settings', { appleTamingEnabled: false, lassoTamingEnabled: false });
+  await reset.action('sell', { tame: true, id: state.encounters.aetherion[0].id, method: 'free' });
+  assert.equal((await reopen()).state.inventory[0].count, 3);
 });
 
 test('Five starter lassos are granted once and only successful wild captures consume them', async t => {

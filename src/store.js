@@ -82,6 +82,24 @@ function upgradeHorse(horse) {
   return { version, details, unusedTraits, colors: migrateHorseColors(horse) };
 }
 
+function recordHorseSale(next, horse) {
+  const salePricing = horseSalePrice(horse, next.settings);
+  if (!Number.isSafeInteger(next.gold + salePricing.total))
+    throw new Error('This sale would exceed the supported gold balance.');
+  next.sold.push({ ...horse, soldAt: new Date().toISOString(), soldFor: salePricing.total, salePricing });
+  next.gold += salePricing.total;
+  next.transactions.push({
+    id: randomUUID(),
+    type: 'Horse sold',
+    horseId: horse.id,
+    horseName: horse.name,
+    species: horse.species,
+    amount: salePricing.total,
+    salePricing,
+    at: new Date().toISOString()
+  });
+}
+
 export class GameStore {
   constructor(directory, catalog, defaults, options = {}) {
     this.directory = directory;
@@ -710,24 +728,29 @@ export class GameStore {
           if (type === 'search' && next.settings.searchCooldownEnabled)
             next.searchAvailableAt = Date.now() + next.settings.searchCooldownSeconds * 1000;
         }
-      } else if (type === 'catch') {
+      } else if (type === 'catch' || (type === 'sell' && payload.tame === true)) {
+        const selling = type === 'sell';
+        if (selling && next.settings.sellOnTameEnabled === false) throw new Error('Selling during taming is disabled.');
+        if (selling && !payload.method) throw new Error('Choose a taming method.');
         if (next.horses.some(h => h.id === payload.id)) throw new Error('This horse is already in your stable.');
         const horse = Object.values(next.encounters)
           .flat()
           .find(h => h.id === payload.id);
         if (!horse) throw new Error('This horse has already left the clearing.');
-        if (!next.settings.ignoreStableLimit && next.horses.length >= next.settings.stableCapacity)
+        if (!selling && !next.settings.ignoreStableLimit && next.horses.length >= next.settings.stableCapacity)
           throw new Error('Your stable is full. Adjust capacity in Game Settings.');
         payForTaming(next, payload.method);
         const caughtAt = new Date().toISOString();
-        next.horses.push({
+        const caught = {
           ...horse,
           originalOwner: { id: next.keeperId, name: next.keeper?.name || 'Horsekeeper' },
           birthday: localCalendarDate(caughtAt),
           personalityDescription: horse.personalityDescription ?? horse.personality.description ?? '',
           name: payload.name === undefined ? horse.name : validateHorseName(payload.name),
           caughtAt
-        });
+        };
+        if (selling) recordHorseSale(next, caught);
+        else next.horses.push(caught);
         for (const key of Object.keys(next.encounters)) {
           const index = next.encounters[key].findIndex(h => h.id === horse.id);
           if (index < 0) continue;
@@ -743,24 +766,10 @@ export class GameStore {
         }
       } else if (type === 'sell') {
         const horse = next.horses.find(h => h.id === payload.id);
-        if (!horse) throw new Error('Tame the horse and save it to My Horses before selling.');
+        if (!horse) throw new Error('Sell from the taming prompt or My Horses.');
         next.horses = next.horses.filter(h => h.id !== horse.id);
         for (const folder of next.horseFolders || []) folder.horseIds = folder.horseIds.filter(id => id !== horse.id);
-        const salePricing = horseSalePrice(horse, next.settings);
-        if (!Number.isSafeInteger(next.gold + salePricing.total))
-          throw new Error('This sale would exceed the supported gold balance.');
-        next.sold.push({ ...horse, soldAt: new Date().toISOString(), soldFor: salePricing.total, salePricing });
-        next.gold += salePricing.total;
-        next.transactions.push({
-          id: randomUUID(),
-          type: 'Horse sold',
-          horseId: horse.id,
-          horseName: horse.name,
-          species: horse.species,
-          amount: salePricing.total,
-          salePricing,
-          at: new Date().toISOString()
-        });
+        recordHorseSale(next, horse);
       } else if (type === 'import-horse') {
         if (JSON.stringify(payload).length > limits.horseFileBytes)
           throw new Error(`Horse files must be ${formatLimit(limits.horseFileBytes)} or smaller.`);
@@ -1079,6 +1088,18 @@ export class GameStore {
           throw new Error('That system ID is already in use.');
         if (kind === 'palettes' && updated.speciesIds.some(sid => !catalog.species.some(s => s.id === sid)))
           throw new Error('Choose registered species for this palette.');
+        // Update only changed links. Zone additions and global availability are independent.
+        if (kind === 'palettes' && !isCosmicPalette(updated)) {
+          // The global editor hides species choices. A rename must never clear assignments.
+          if (updated.global && existing) updated.speciesIds = existing.speciesIds || [];
+          for (const species of catalog.species) {
+            if (!species.palettePool) continue;
+            const linked = updated.speciesIds.includes(species.id);
+            if (linked === !!existing?.speciesIds?.includes(species.id)) continue;
+            if (linked && !species.palettePool.includes(updated.name)) species.palettePool.push(updated.name);
+            if (!linked) species.palettePool = species.palettePool.filter(name => name !== updated.name);
+          }
+        }
         if (kind === 'species') {
           if (
             updated.palettePool?.some(
@@ -1086,6 +1107,17 @@ export class GameStore {
             )
           )
             throw new Error('Choose complete, non-Cosmic palettes.');
+          if (updated.palettePool && values.palettePool !== undefined) {
+            for (const palette of catalog.palettes) {
+              if (isCosmicPalette(palette) || !palette.complete) continue;
+              const linked = updated.palettePool.includes(palette.name);
+              if (existing?.palettePool && linked === existing.palettePool.includes(palette.name)) continue;
+              const ids = new Set(palette.speciesIds);
+              if (linked) ids.add(updated.id);
+              else ids.delete(updated.id);
+              palette.speciesIds = [...ids];
+            }
+          }
           const locations = [...catalog.locations, ...next.customLocations];
           if (
             values.zoneIds !== undefined &&

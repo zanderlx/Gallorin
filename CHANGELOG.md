@@ -6,7 +6,7 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
-## [1.5.0] - The Quest Board - Unreleased
+## [1.5.0] - The Quest Board - 2026-12-21
 
 Care for your horses in Stables and visit the Quest Board in Town to claim gold before each reset.
 
@@ -22,6 +22,13 @@ Care for your horses in Stables and visit the Quest Board in Town to claim gold 
   - The board follows your computer’s calendar. Quests reset at midnight each day, on Mondays, and on the first of each month. The board catches up when you return.
   - Groom 1–2 horses, pet a horse and feed 1–3 horses. Targets account for stable size. Different horses count by default, even before you open the board.
   - Adjust gold rewards, future targets and whether care quests require different horses in Developer Settings. Breeding remains unavailable and excluded from totals.
+
+### Updated
+
+- **Compendium**
+  - Search, group and duplicate species, edit zone assignments and filter traits. Browse palettes in groups or a grid, search by color or species, preview and duplicate palettes, and adjust shared or individual color variation.
+- **Taming and horse sales**
+  - Sell a new catch from the naming prompt or save it to your stable. Both choices charge taming supplies once, on confirmation.
 
 ## [1.4.4] - 2026-12-21
 

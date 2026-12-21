@@ -25,7 +25,7 @@ export function traitRow(category = '', values = []) {
   return String(html`<details class="trait-editor-row trait-category-card" open>
     <summary><strong data-category-title>${category || 'New category'}</strong> <span data-trait-count>${values.length} traits</span><span class="icon-button personality-toggle trait-category-toggle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></summary>
     ${category ? html`<input type="hidden" data-trait-category value="${category}">` : html`<label class="zone-field">Category name<input data-trait-category maxlength="60" spellcheck="false" required></label>`}
-    <label class="zone-field"><textarea data-trait-values spellcheck="false" wrap="off" aria-label="${category || 'New category'} traits" rows="8" placeholder="Add a line to create a trait; edit to rename; remove a line to delete.">${values.join('\n')}</textarea></label>
+    <label class="zone-field"><textarea data-trait-values spellcheck="false" wrap="soft" aria-label="${category || 'New category'} traits" rows="8" placeholder="Add a line to create a trait; edit to rename; remove a line to delete.">${values.join('\n')}</textarea></label>
   </details>`);
 }
 
@@ -46,6 +46,7 @@ export function traitsEditorPage(catalog, selectedId, embedded = false) {
   }
     <form id="traits-form" class="panel" data-id="${species.id}"><div class="panel-heading trait-section-heading"><div class="trait-title-row"><h2>${species.name} Traits</h2>
     <p><span data-traits-total>${count}</span> traits</p></div><button class="button secondary" type="button" data-action="add-trait-category">Add Category</button></div>
+    ${embedded ? html`<div class="species-trait-tools"><label class="zone-field">Search traits<input type="search" form="species-search-tools" id="trait-search" placeholder="Category or trait…"></label><button type="button" class="button secondary compact-action" data-expand-traits>Expand all</button><button type="button" class="button secondary compact-action" data-action="species-preview" data-gallery-species="${species.id}">Preview</button></div><p role="status" data-no-traits hidden>No matching traits.</p>` : ''}
     <div id="trait-rows" class="trait-category-grid">${Object.entries(traits).map(([key, values]) => raw(traitRow(key, values)))}</div>
     <div class="form-actions"><button class="button primary" type="submit">Save Traits</button><button class="button secondary" type="reset">Cancel Changes</button></div></form>`);
 }

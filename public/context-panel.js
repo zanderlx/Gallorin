@@ -1,3 +1,4 @@
+import { traitChoices } from './horse-update-fields.js';
 import { horseColorName } from './horse-colors.js';
 import { horseArt, horseHeadArt } from './art.js';
 import { html, icon, raw, setHTML } from './ui.js';
@@ -35,20 +36,22 @@ function horseDetails(h, [details, coat]) {
         : ''
     }`;
 }
-function paletteDetails(p, [values, all], key) {
+function paletteDetails(p, [values, all], key, species) {
   const colors = Object.fromEntries(
     regions.map(region => [region, validHex(p.colors?.[region]) ? p.colors[region] : '#D6B4DF'])
   );
   const horse = {
     id: 'preview-' + key,
-    species: 'Horse',
+    species: species?.name || 'Horse',
     palette: { colors },
     eye: { colors: ['#78462B'] },
-    traits: {},
+    traits: Object.fromEntries(
+      Object.entries(species?.traits || {}).map(([category, items]) => [category, traitChoices(items).slice(0, 1)])
+    ),
     mutations: []
   };
   return html`${raw(horseArt(horse))}
-    <h3>${p.name || 'New palette'}</h3><small>${p.group || 'Custom'} palette</small>
+    ${key === 'palettes' ? html`<h3>${p.name}</h3>` : ''}
     ${
       values
         ? html`<div class="context-group">${regions
@@ -71,7 +74,7 @@ const titles = {
   create: 'Live preview'
 };
 
-function createPanel({ key, preferences, host, before, anchor, content, editor = false }) {
+function createPanel({ key, preferences, host, before, anchor, content, editor = false, species = [] }) {
   const controller = new AbortController();
   const { signal } = controller;
   const button = document.createElement('button');
@@ -89,12 +92,13 @@ function createPanel({ key, preferences, host, before, anchor, content, editor =
   panel.setAttribute('aria-label', titles[key]);
   const fields =
     key === 'wilds' ? [] : key === 'horses' ? ['Horse details', 'Coat palette'] : ['Color values', 'All nine regions'];
-  const options = [true, key === 'horses'];
+  const options = [!editor, key === 'horses'];
   setHTML(
     panel,
     html`<div class="context-heading"><h2>${titles[key]}</h2>
     ${fields.length ? html`<button type="button" class="icon-button" aria-label="Customize panel" title="Customize panel" aria-expanded="false">${raw(icon('settings'))}</button>` : ''}</div>
     <div class="context-options" hidden>${fields.map((label, i) => html`<label>${label}<input type="checkbox" ${options[i] ? 'checked' : ''}></label>`)}</div>
+    ${species.length ? html`<label class="zone-field preview-species">Preview species<select><option value="">Horse</option>${[...species].sort((a, b) => a.name.localeCompare(b.name)).map(s => html`<option value="${s.id}" ${s.id === preferences.get('previewSpecies') ? raw('selected') : ''}>${s.name}</option>`)}</select></label>` : ''}
     <div class="context-body"></div>`
   );
   if (editor) host.querySelector('.dialog-top').after(panel);
@@ -103,10 +107,25 @@ function createPanel({ key, preferences, host, before, anchor, content, editor =
   const settings = panel.querySelector('button');
   const controls = panel.querySelector('.context-options');
   const inputs = controls.querySelectorAll('input');
+  const picker = panel.querySelector('.preview-species select');
+  if (picker)
+    picker.onchange = () => {
+      preferences.set('previewSpecies', picker.value);
+      refresh();
+    };
+  if (editor) inputs[1].disabled = true;
   let drawer = false;
   const preferenceKey = () => (drawer ? key + 'Drawer' : key);
   function refresh() {
-    if (!panel.hidden) setHTML(body, content(options));
+    if (panel.hidden) return;
+    if (picker) picker.value = preferences.get('previewSpecies') || '';
+    setHTML(
+      body,
+      content(
+        options,
+        species.find(s => s.id === picker?.value)
+      )
+    );
   }
   function configure(open) {
     controls.hidden = !open;
@@ -174,7 +193,13 @@ function createPanel({ key, preferences, host, before, anchor, content, editor =
   document.addEventListener(
     'keydown',
     event => {
-      if (event.key !== 'Escape' || panel.hidden || (!editor && document.querySelector('dialog[open]'))) return;
+      if (
+        event.key !== 'Escape' ||
+        panel.hidden ||
+        document.querySelector('.palette-pop:popover-open') ||
+        (!editor && document.querySelector('dialog[open]'))
+      )
+        return;
       if (!controls.hidden) {
         configure(false);
         settings.focus();
@@ -227,10 +252,15 @@ export function bindPagePanel(main, route, state, catalog, preferences) {
   const grid = main.querySelector(stable ? '#collection-grid' : '#palette-grid');
   let recent;
   let selected;
+  const first = () =>
+    grid?.querySelector(
+      stable ? selector : 'details[open] .palette-definition-card, #palette-grid > .palette-definition-card'
+    );
   const panel = createPanel({
     key,
     preferences,
     host: main,
+    species: key === 'palettes' ? catalog.species : [],
     before: document.querySelector('.keeper-avatar'),
     anchor: () =>
       main.querySelector(
@@ -240,12 +270,12 @@ export function bindPagePanel(main, route, state, catalog, preferences) {
             ? selector
             : '.encounters'
       ) || grid,
-    content: options => {
+    content: (options, species) => {
       if (key === 'wilds') return sightings((recent ??= recentSightings(state, route.split('/')[1])));
-      const id = (selected?.isConnected ? selected : grid?.querySelector(selector))?.dataset.id;
+      const id = (selected?.isConnected && !selected.closest('details:not([open])') ? selected : first())?.dataset.id;
       const entry = (stable ? state.horses : catalog.palettes).find(item => item.id === id);
       if (!entry) return html`<p class="muted">${stable ? 'No horses to preview.' : 'No palettes to preview.'}</p>`;
-      return stable ? horseDetails(entry, options) : paletteDetails(entry, options, key);
+      return stable ? horseDetails(entry, options) : paletteDetails(entry, options, key, species);
     }
   });
   if (grid) {
@@ -261,30 +291,40 @@ export function bindPagePanel(main, route, state, catalog, preferences) {
     observer.observe(grid, { childList: true });
     panel.signal.addEventListener('abort', () => observer.disconnect());
   }
+  if (key === 'palettes') {
+    grid.addEventListener('toggle', panel.refresh, { capture: true, signal: panel.signal });
+    document.addEventListener('close', () => panel.refresh(), { capture: true, signal: panel.signal });
+  }
   return panel.dispose;
 }
 
-export function bindPalettePreview(dialog, form, key, preferences) {
+export function bindPalettePreview(dialog, form, key, preferences, catalog) {
   const panel = createPanel({
     key,
     preferences,
     host: dialog,
     editor: true,
+    species: catalog.species,
     before: dialog.querySelector('[data-palette-close]'),
-    content: options =>
+    content: (options, species) =>
       paletteDetails(
         {
-          name: form.elements.namedItem('name').value,
-          group: form.elements.namedItem('group').value,
           colors: Object.fromEntries(
             [...form.querySelectorAll('[data-palette-region]')].map(input => [input.dataset.paletteRegion, input.value])
           )
         },
         options,
-        key
+        key,
+        species
       )
   });
   // Wait for the shared hex/picker synchronization to finish.
-  form.addEventListener('input', () => queueMicrotask(panel.refresh), { signal: panel.signal });
+  form.addEventListener(
+    'input',
+    e => {
+      if (e.target.matches('[data-palette-region]')) queueMicrotask(panel.refresh);
+    },
+    { signal: panel.signal }
+  );
   return panel.dispose;
 }

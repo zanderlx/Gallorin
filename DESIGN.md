@@ -10,6 +10,17 @@ Match collection titles to their navigation labels, such as “Species” and �
 
 Design each location around what the player does there. Let the scene, merchandise or collection give the page its identity. Keep the same typography, controls, spacing and keyboard behavior across locations. Use straightforward forms and tables for Preferences so players can find a setting and change it quickly.
 
+## Whole-screen design review
+
+Start with the player's immediate task. Before adding an element, ask what the player would lose if it disappeared. Repeat this check on the finished screen, including the surrounding navigation, open panels and music player. A layout can fit perfectly and still waste the player's time.
+
+- **Read the screen from top to bottom.** Check the breadcrumb, title, selector, active tab, panel heading, fields and actions together. Remove repeated information when it adds no guidance. Keep visible field labels, accessible names and confirmation details that prevent mistakes.
+- **Check context in each state.** Can the player tell what they are changing and what the next action affects? Recheck after switching tabs, filtering out the selection, closing a drawer or renaming an entry. Keep a separate identifier when it disambiguates an action or identifies the original during a rename.
+- **Protect the first screenful.** Check what the player can see and do before scrolling. Give frequent actions direct access. Combine related controls where they fit, move occasional actions into a relevant menu and remove rows that no longer earn their space. Preserve readable spacing and keyboard access.
+- **Walk the return trip.** Find an item, inspect or edit it, save or cancel, then move to the next item. Look for repeated searches, lost scroll position, unexpected focus changes and extra clicks. Compare compact and wide layouts independently.
+
+For example, a Species overview with an editable Name field already identifies the species. A heading repeating that value adds little. On a compact screen, a “Browse Species” action can open the list without repeating the name in a separate row. On Traits, the selected species may need a heading when the list is hidden. A delete confirmation should always name its target.
+
 ## Color system and themes
 
 Use [design.css](public/design.css) for shared component tokens and [styles.css](public/styles.css) for the game palette. Gallorin uses a dark interface with Gallorin Original as the default. Each theme has one editable palette, except the protected original. Use [themes.css](public/themes.css) to map alternate palettes to shared components. Keep native controls dark regardless of system appearance.
@@ -86,6 +97,7 @@ Prefer one prominent action per decision. Keep the primary decision labeled and 
 - **Buttons** — Use `.button` with a 43px minimum height and 10px 16px padding. Primary uses `--primary-ink` #f7e6c4 on `--burgundy` with a `--primary-border` #a06a64 edge. Secondary uses `--secondary-ink` #ead6ad on `--secondary-bg` #332b23 with a `--secondary-border` #65513b edge. Darken fills by 15% on hover over 200ms. Keep buttons still. Disabled opacity is 65%.
 - **Compact actions** — Use `.button.compact-action` for secondary toolbar and viewer controls, with a 35px minimum height, 6px 10px padding, 6px gap and 13px label.
 - **Toolbar icons** — Group search and sort with equally sized square utility buttons. Reuse familiar icons such as folder-plus for New folder and chevrons for expansion. Give icon-only controls an accessible name and tooltip that describe their current action and scope. Keep visible text for ambiguous commands.
+- **Compendium toolbars** — Align 48px bordered utility buttons with the search input. Use separate Filter and Sort buttons. Put the sort field and order together in one popover. Mark active filters in gold.
 
 ## Shared components and dialogs
 
@@ -137,7 +149,9 @@ Keep one sidebar entry for the workspace. Register fields in [developer-registry
 
 Search across categories by default. Show the path and current value for each match and focus the field on selection. Modified compares the draft with defaults. Restore individual values in the draft and confirm category or global restores before staging them. Never include player balances or history in a settings reset.
 
-Include controls for every aspect of a feature you recommend making customizable. Group them by feature in Developer Settings. Reuse an existing section or add a clearly named section when needed. Keep the controls available there without crowding gameplay screens.
+Keep each Compendium section’s definitions, browsing options and shared settings on its own page. For example, Palettes owns the default color variation and individual overrides. Never duplicate those controls in Developer Settings.
+
+Developer Settings are optional admin tools enabled in Profile. Group gameplay rules and administrative defaults outside Compendium by feature here. Reuse an existing section or add a clearly named section when needed. Keep the controls available there without crowding gameplay screens.
 
 Use labels that describe the effect, such as “Minutes between harvests”. Show units, valid ranges and defaults where relevant. Make editable lists easy to extend. Explain when changes take effect, show validation beside the field and make the scope of any reset clear.
 

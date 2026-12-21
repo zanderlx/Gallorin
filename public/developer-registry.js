@@ -147,6 +147,12 @@ export function developerFields(defaults = {}) {
         value: 3
       },
       {
+        key: 'sellOnTameEnabled',
+        label: 'Sell During Taming',
+        hint: 'Offer a sale in the naming dialog for every taming method.',
+        value: true
+      },
+      {
         key: 'startingLassos',
         label: 'Starting Lassos',
         hint: 'Granted once to new players on this device. Existing inventories stay unchanged.',
