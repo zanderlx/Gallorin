@@ -61,6 +61,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
     return result.state;
   };
   await post('save-profile', { name: 'Keeper', about: 'i<3horses', avatarSeed: 11 });
+  await post('developer-settings', { 'activities.noTimer': true, 'activities.foodCount': 1, 'activities.gridSize': 4 });
   const result = await post('visit', { locationId: 'aetherion' });
   for (const [i, h] of result.encounters.aetherion.entries()) {
     await post('catch', { id: h.id, name: ['Willow', 'Ash', 'Moss'][i] });
@@ -181,6 +182,84 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await hold();
   assert.ok(await run(() => document.querySelector('.care-bond').textContent.includes('15 / 125')));
   await shot('petted');
+  await click('[data-care="feed"]');
+  await shot('empty');
+  await click('.care-tools a[href="#town/garden"]');
+  await click('[data-action="harvest-all"]');
+  await go('inventory/food');
+  await shot('harvest');
+  await go('stable/all');
+  await open();
+  await click('[data-care="feed"]');
+  await layouts('feed');
+  await click('[data-treat="apple"]');
+  await shot('offer');
+  const muzzle = await run(() => {
+    const b = document.querySelector('.muzzle').getBoundingClientRect();
+    return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+  });
+  for (const type of ['mouseDown', 'mouseUp'])
+    win.webContents.sendInputEvent({ type, ...muzzle, button: 'left', clickCount: 1 });
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+5'));
+  await shot('fed');
+  assert.ok(await run(() => document.querySelector('[data-treat=apple]').textContent.includes('×2')));
+  await go('inventory/food');
+  await shot('remaining');
+  // Force a single carrot board only during the draw. Earn the treat through a real chain.
+  await go('activities/foraging');
+  await run(() => {
+    const random = Math.random;
+    try {
+      Math.random = () => 0;
+      document.querySelector('[data-foraging-start]').click();
+    } finally {
+      Math.random = random;
+    }
+  });
+  await waitFor(() => document.querySelector('#foraging-status').textContent.includes('Find a matching'));
+  const chain = await run(() =>
+    [0, 1, 2, 3, 7, 6, 5, 4, 8, 9].map(i => {
+      const b = document.querySelector('[data-cell="' + i + '"]').getBoundingClientRect();
+      return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+    })
+  );
+  for (const [i, p] of chain.entries()) {
+    win.webContents.sendInputEvent({ type: i ? 'mouseMove' : 'mouseDown', ...p, button: 'left', clickCount: 1 });
+    await pause(65);
+  }
+  win.webContents.sendInputEvent({ type: 'mouseUp', ...chain.at(-1), button: 'left', clickCount: 1 });
+  await waitFor(() => document.querySelector('[data-foraging-count="carrot"]')?.textContent === '10');
+  await waitFor(() => document.querySelector('#foraging-status').textContent.includes('Find a matching'));
+  await click('[data-foraging-finish]');
+  await waitFor(() => document.querySelector('[data-foraging-start]').textContent === 'Play Again');
+  await go('stable/all');
+  await open();
+  await click('[data-care="feed"]');
+  await click('[data-move="1"]');
+  const points = await run(() =>
+    ['[data-treat="carrot"]', '.muzzle'].map(sel => {
+      const b = document.querySelector(sel).getBoundingClientRect();
+      return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+    })
+  );
+  for (const [i, type] of ['mouseDown', 'mouseMove', 'mouseUp'].entries()) {
+    win.webContents.sendInputEvent({
+      type,
+      ...points[i ? 1 : 0],
+      button: 'left',
+      modifiers: ['leftButtonDown'],
+      clickCount: 1
+    });
+    await pause(90);
+  }
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+5'));
+  assert.ok(
+    await run(
+      () =>
+        !document.querySelector('[data-treat="carrot"]') &&
+        document.querySelector('[data-treat="apple"]').textContent.includes('×2')
+    )
+  );
   await go('inventory/gear');
   await shot('gear');
   assert.ok(await run(() => !document.querySelector('main').innerText.includes('Soap')));

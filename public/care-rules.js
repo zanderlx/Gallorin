@@ -1,5 +1,7 @@
 import { localCalendarDate } from './dates.js';
 
+import { HARVESTS } from './harvest-rewards.js';
+export const careFoods = [...HARVESTS.apple, ...HARVESTS.carrot, ...HARVESTS.berry, ...HARVESTS.peach];
 export const careSections = {
   Grooming: [
     { key: 'brushRequired', label: 'Require a brush', value: true, hint: 'Both grooming methods.' },
@@ -20,7 +22,21 @@ export const careSections = {
       hint: 'Active time on the horse or holding Space.'
     }
   ],
+  Feeding: [
+    {
+      key: 'feedCost',
+      label: 'Items per feeding',
+      value: 1,
+      min: 1,
+      max: 100,
+      hint: 'Taken from the selected stack only.'
+    },
+    ...careFoods.map(({ id, name }) => ({ key: 'allow-' + id, label: 'Allow ' + name, value: true }))
+  ],
   Bond: [
+    { key: 'commonXP', label: 'Common treat XP', value: 5 },
+    { key: 'rareXP', label: 'Rare treat XP', value: 10 },
+    { key: 'epicXP', label: 'Epic treat XP', value: 15 },
     { key: 'petXP', label: 'Petting XP', value: 5 },
     { key: 'brushXP', label: 'Quick Brush XP', value: 10 },
     { key: 'washXP', label: 'Full Wash XP', value: 20 }

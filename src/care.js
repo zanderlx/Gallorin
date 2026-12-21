@@ -1,6 +1,6 @@
 import { takeItem } from './inventory.js';
 import { itemCount } from '../public/store-items.js';
-import { careRules, careStatus, coatSpots, groomStages, supplies } from '../public/care-rules.js';
+import { careFoods, careRules, careStatus, coatSpots, groomStages, supplies } from '../public/care-rules.js';
 import { awardHorseSkillXP } from '../public/skill-progress.js';
 
 // Called only on the queued store's private snapshot. The activity checks its
@@ -19,6 +19,13 @@ export function completeCare(state, payload, id, perform, now = Date.now()) {
   horse.skills = awardHorseSkillXP(horse.skills, 'bond', xp);
   horse.care ??= {};
   horse.care[id] = { key, count: count + 1, at: now, xp };
+}
+export function feed(state, { food, count }, rules) {
+  const treat = careFoods.find(f => f.id === food);
+  if (!treat || !rules['allow-' + food] || count !== rules.feedCost)
+    throw new Error('Select an available treat and quantity.');
+  takeItem(state, food, 'food', rules.feedCost);
+  return rules[treat.rarity + 'XP'];
 }
 export function pet(state, { duration }, rules) {
   if (duration !== rules.petSeconds * 1000) throw new Error('Finish petting the horse.');

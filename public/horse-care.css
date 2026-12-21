@@ -67,6 +67,83 @@
   height: 100%;
   pointer-events: none;
 }
+.care-panel {
+  position: relative;
+}
+.treat-tray {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  max-height: min(300px, 34dvh);
+  gap: 6px;
+  padding: 4px;
+}
+.treat-tray button {
+  flex: none;
+  text-align: left;
+  touch-action: none;
+  padding: 8px;
+  cursor: grab;
+}
+.treat-tray button:disabled {
+  cursor: default;
+}
+.treat-tray small {
+  display: block;
+  font-weight: 400;
+  text-transform: capitalize;
+  font-size: 13px;
+}
+.treat-tray .harvest-art,
+.muzzle .harvest-art,
+.drag-treat {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.muzzle,
+.drag-treat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.muzzle {
+  display: grid;
+  place-items: center;
+  left: 18%;
+  top: 37%;
+  width: 13%;
+  aspect-ratio: 1;
+}
+.muzzle:has(img) {
+  border: 2px dashed var(--gold);
+  border-radius: 50%;
+  background: #281a157d;
+}
+.muzzle:has(img) img {
+  opacity: 0.72;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .care-stage:has(.care-heart) .muzzle:has(img) {
+    animation: eat 0.85s both;
+    border: none;
+    background: none;
+  }
+  @keyframes eat {
+    0% {
+      transform: translate(-100%, 10%);
+    }
+    60% {
+      transform: translate(-50%, -50%) scale(0.75);
+    }
+    100% {
+      transform: translate(-50%, -50%) scale(0.1);
+      opacity: 0;
+    }
+  }
+}
+
 .care-stage.pet-stage {
   cursor: grab;
 }
@@ -164,7 +241,8 @@
   border-bottom: 1px solid var(--border);
 }
 .care-tabs button {
-  flex: 1;
+  white-space: nowrap;
+  flex: 1 0 auto;
   justify-content: center;
   background: transparent;
   font: 18px var(--font-main);

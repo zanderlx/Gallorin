@@ -6,7 +6,9 @@ import { itemCount } from './store-items.js';
 import { careRules, careStatus, coatSpots, groomStages, supplies } from './care-rules.js';
 
 import { petting, strokeHorse } from './care-pet.js';
-const activities = { groom: 'Groom', pet: 'Pet' };
+import { feeding, offerTreat } from './care-feed.js';
+import { harvestIcon } from './harvest-icons.js';
+const activities = { groom: 'Groom', pet: 'Pet', feed: 'Feed' };
 function grooming(state, rules, wash, blocked) {
   const items = supplies(wash, rules);
   const missing = items.some(item => itemCount(state, item.id, 'gear') < Math.max(1, item.cost));
@@ -110,11 +112,18 @@ export function bindCare(profile, { getState, action, inspect }) {
     const status = careStatus(horse, id, rules);
     const { key, blocked } = status;
     const skill = skillProgress(horse.skills.bond);
-    const { tools, disabled } = id === 'pet' ? petting(rules, blocked) : grooming(state, rules, wash, blocked);
+    const { tools, disabled } =
+      id === 'feed'
+        ? feeding(state, rules, blocked)
+        : id === 'pet'
+          ? petting(rules, blocked)
+          : grooming(state, rules, wash, blocked);
     const instruction =
-      id === 'pet'
-        ? 'Stroke the horse or hold Space on the portrait.'
-        : 'Drag over the marks or press Space for each one.';
+      id === 'feed'
+        ? 'Select a treat and offer it at the muzzle.'
+        : id === 'pet'
+          ? 'Stroke the horse or hold Space on the portrait.'
+          : 'Drag over the marks or press Space for each one.';
     const art = horseArt({ ...horse, id: horse.id + '-care' }, true, stall);
     const switcher = state.horses.length > 1;
     const label = horse.name || horse.species;
@@ -128,6 +137,7 @@ export function bindCare(profile, { getState, action, inspect }) {
    <div class="care-scene">
      <button class="care-stage" type="button" aria-label="${activities[id]} ${label}. ${instruction}" ${disabled ? raw('disabled') : ''}>
        ${raw(art)}
+       ${id === 'feed' ? html`<span class="muzzle">${options.food && !matchMedia('(prefers-reduced-motion: reduce)').matches ? harvestIcon(options.food) : ''}</span>` : ''}
        ${!disabled && id === 'groom' ? coatSpots.map(([x, y], i) => html`<span data-spot="${i}" style="left:${x / 4.6}%;top:${y / 3.1}%"></span>`) : ''}
        ${message ? html`<span class="care-heart">${raw(icon('heart'))}</span>` : ''}
      </button>
@@ -136,11 +146,11 @@ export function bindCare(profile, { getState, action, inspect }) {
    <div class="care-tools">
      <div class="care-tabs" role="group" aria-label="Care activity">${tabs}</div>
      ${tools}
-     ${disabled ? '' : html`<strong data-task></strong><progress aria-label="Care progress" max="1" value="0"></progress><small>${instruction}</small>`}
+     ${disabled || id === 'feed' ? '' : html`<strong data-task></strong><progress aria-label="Care progress" max="1" value="0"></progress><small>${instruction}</small>`}
    </div></div>
    <div class="care-footer">
    ${switcher ? html`<button data-move="-1" class="button secondary compact-action" aria-label="Previous horse">${raw(icon('arrow'))}</button>` : ''}
-   <span role="status">${message || blocked || (id === 'pet' ? 'Petting' : disabled ? 'Supplies needed' : wash ? 'Wet → Lather → Rinse → Brush' : 'Quick Brush')}</span>
+   <span role="status">${message || blocked || (id === 'feed' ? (disabled ? 'Treats needed' : 'Choose a treat · Uses ' + rules.feedCost) : id === 'pet' ? 'Petting' : disabled ? 'Supplies needed' : wash ? 'Wet → Lather → Rinse → Brush' : 'Quick Brush')}</span>
    ${switcher ? html`<button data-move="1" class="button secondary compact-action">Next horse ${raw(icon('arrow'))}</button>` : ''}
    </div>`
     );
@@ -183,10 +193,10 @@ export function bindCare(profile, { getState, action, inspect }) {
         }
         const xp = updated.care[id].xp;
         const message =
-          (id === 'pet' ? 'Petting' : wash ? 'Full Wash' : 'Quick Brush') +
+          (id === 'feed' ? 'Feeding' : id === 'pet' ? 'Petting' : wash ? 'Full Wash' : 'Quick Brush') +
           ' complete' +
           (xp ? ' · +' + xp + ' Bond XP' : '');
-        inspect(horse.id, { id, wash, message, focus: '[data-care="' + id + '"]' });
+        inspect(horse.id, { id, wash, message, food: details.food, focus: '[data-care="' + id + '"]' });
       } catch (error) {
         if (root.isConnected) {
           root.inert = false;
@@ -196,7 +206,9 @@ export function bindCare(profile, { getState, action, inspect }) {
       }
     };
     if (id === 'pet') strokeHorse(stage, root, { rules, blocked, finish, puff });
-    else if (!disabled) brush(stage, root, { rules, wash, finish });
+    else if (id === 'feed') {
+      if (!disabled) offerTreat(stage, root, { rules, finish });
+    } else if (!disabled) brush(stage, root, { rules, wash, finish });
     if (focus) root.querySelector(focus)?.focus({ preventScroll: true });
     options = { id, wash };
     timer = setInterval(() => {

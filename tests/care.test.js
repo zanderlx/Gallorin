@@ -89,6 +89,25 @@ test('Petting requires a full stroke and a retry cannot award a second reward', 
   await assert.rejects(loaded.action('care-pet', payload), /changed/);
   assert.equal(loaded.state.horses[0].skills.bond.xp, 13);
 });
+test('Feed the selected stack only, with saved food rules, rarity XP and no retry charges', async t => {
+  const { store, reopen } = await fixture(t);
+  await store.action('harvest-all');
+  await store.action('complete-forage', { roundId: 'garden-treats', counts: { apple: 200, flower: 100 } });
+  await store.action('developer-settings', { 'care.feedCost': 2, 'care.allow-apple': false, 'care.feedLimit': 3 });
+  const loaded = await reopen();
+  const before = loaded.snapshot();
+  const payload = { ...receipt(loaded), food: 'green-apple', count: 2 };
+  for (const bad of [{ food: 'daylily' }, { food: 'apple' }, { food: 'pink-apple' }, { food: 'brush' }, { count: 1 }]) {
+    await assert.rejects(loaded.action('care-feed', { ...payload, ...bad }));
+  }
+  assert.deepEqual(loaded.state, before);
+  await loaded.action('care-feed', payload);
+  const saved = await reopen();
+  await assert.rejects(saved.action('care-feed', payload), /changed/);
+  assert.equal(saved.state.horses[0].skills.bond.xp, 10);
+  for (const f of before.inventory)
+    assert.equal(saved.state.inventory.find(i => i.id === f.id).count, f.count - (f.id === 'green-apple' ? 2 : 0));
+});
 function grooming(store, wash) {
   return {
     ...receipt(store),
