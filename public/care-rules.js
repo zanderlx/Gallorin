@@ -16,7 +16,7 @@ export const careSections = {
     {
       key: 'petSeconds',
       label: 'Seconds of stroking',
-      value: 3,
+      value: 5,
       min: 1,
       max: 60,
       hint: 'Active time on the horse or holding Space.'

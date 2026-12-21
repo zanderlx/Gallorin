@@ -135,7 +135,7 @@ test('Without opening the board, care advances distinct daily and higher goals w
   await offer(1);
   await offer(2);
   assert.equal(daily(store, 'feed').progress, 3);
-  await store.action('care-pet', { ...receipt(store), duration: 3000 });
+  await store.action('care-pet', { ...receipt(store), duration: 5000 });
   for (const horse of store.state.horses.slice(0, 2))
     await store.action('care-groom', { ...grooming(store, false), ...receipt(store, horse) });
   const loaded = await reopen();
@@ -159,7 +159,7 @@ test('Without opening the board, care advances distinct daily and higher goals w
   t.mock.timers.tick(86400000);
   await loaded.action('refresh-quests');
   assert.equal(daily(loaded, 'feed').progress, 0);
-  for (let i = 0; i < 2; i++) await loaded.action('care-pet', { ...receipt(loaded), duration: 3000 });
+  for (let i = 0; i < 2; i++) await loaded.action('care-pet', { ...receipt(loaded), duration: 5000 });
   assert.equal(daily(loaded, 'pet').progress, 2);
 });
 test('Older same-day notices unlock once. Preserve claims and do not redraw on ownership changes', async t => {
@@ -246,7 +246,7 @@ test('Developer reset reopens bonding actions for all owned horses and preserves
     'care.soapCost': 0,
     'care.petCooldown': 10
   });
-  const pet = (game, horse) => ({ ...receipt(game, horse), duration: 3000 });
+  const pet = (game, horse) => ({ ...receipt(game, horse), duration: 5000 });
   const feed = game => ({ ...receipt(game), food: 'apple', count: 1 });
   await store.action('care-pet', pet(store, store.state.horses[1]));
   t.mock.timers.tick(60000);

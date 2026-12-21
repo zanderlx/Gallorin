@@ -130,7 +130,7 @@ export function bindCare(profile, { getState, action, inspect }) {
       id === 'feed'
         ? 'Select a treat and offer it at the muzzle.'
         : id === 'pet'
-          ? 'Stroke the horse or hold Space on the portrait.'
+          ? 'Drag to pet, or hold Space on the portrait.'
           : 'Drag over the marks or press Space for each one.';
     const summary =
       id === 'feed'

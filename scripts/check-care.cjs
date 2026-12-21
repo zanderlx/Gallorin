@@ -168,27 +168,44 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await layouts('pet');
   const point = await run(() => {
     const b = document.querySelector('.pet-stage').getBoundingClientRect();
-    return { x: Math.round(b.x + b.width * 0.4), y: Math.round(b.y + b.height * 0.45) };
+    return { x: Math.round(b.x + b.width * 0.74), y: Math.round(b.y + b.height * 0.45) };
   });
   win.webContents.sendInputEvent({ type: 'mouseDown', ...point, button: 'left', clickCount: 1 });
-  for (let i = 0; i < 18; i++) {
+  const progress = () => run(() => document.querySelector('.care-tools progress').value);
+  await pause(400);
+  assert.equal(await progress(), 0);
+  const move = i =>
     win.webContents.sendInputEvent({
       type: 'mouseMove',
       modifiers: ['leftButtonDown'],
       ...point,
-      x: point.x + i,
+      x: point.x + (i % 2 ? 18 : -18),
       button: 'left'
     });
+  for (let i = 0; i < 18; i++) {
+    move(i);
     await pause(50);
   }
   win.webContents.sendInputEvent({ type: 'mouseUp', ...point, button: 'left', clickCount: 1 });
   await shot('stroking');
-  assert.ok(await run(() => document.querySelector('.care-tools progress').value > 0));
+  const partial = await progress();
+  assert.ok(partial > 0 && partial < 1);
+  move(0);
+  await pause(350);
+  assert.equal(await progress(), partial);
+  win.webContents.sendInputEvent({ type: 'mouseDown', ...point, button: 'left', clickCount: 1 });
+  for (let i = 0; i < 90; i++) {
+    move(i);
+    await pause(60);
+    if (await run(() => document.querySelector('.care-footer').textContent.includes('+5'))) break;
+  }
+  win.webContents.sendInputEvent({ type: 'mouseUp', ...point, button: 'left', clickCount: 1 });
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+5'));
   const hold = async () => {
     await run(() => document.querySelector('.pet-stage').focus());
     assert.ok(await run(() => document.activeElement.classList.contains('pet-stage')));
     win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' });
-    await pause(3350);
+    await pause(5350);
     win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
   };
   await hold();
@@ -198,8 +215,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
       () => document.querySelector('.care-tools').innerText + ' ' + document.querySelector('.care-footer').innerText
     )
   );
-  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+5'));
-  await hold();
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('Petted'));
   assert.ok(await run(() => document.querySelector('.care-bond').textContent.includes('15 / 125')));
   await shot('petted');
   await click('[data-care="feed"]');
@@ -326,7 +342,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-field="care.petSeconds"] [data-restore]');
   await save();
   await win.loadURL(origin + '/?check=default#stable/care/pet');
-  await waitFor(() => document.querySelector('[data-task]')?.textContent.endsWith('/ 3 s'));
+  await waitFor(() => document.querySelector('[data-task]')?.textContent.endsWith('/ 5 s'));
   await shot('restored');
   win.webContents.debugger.detach();
   console.log('Horse care passed');
