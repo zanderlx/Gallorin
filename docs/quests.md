@@ -2,16 +2,24 @@
 
 The board lives in Town. A player's save holds the current daily, weekly and monthly draws, targets, progress and claim flags. The local calendar rolls at midnight, Monday and the first of the month. Opening the game after a gap credits only the current day. A completed objective counts toward the next tier immediately. Unclaimed rewards expire with their own period.
 
-Login and Wilds Foraging are live. One completed round with at least one match advances the daily once, after the store checks the round receipt. The daily draw always includes login. The current pools fit in five, three and three slots. The third weekly and monthly slots stay empty until more objectives are approved. Counts on the tabs cover playable quests only.
+Login, Wilds Foraging, grooming, petting and feeding are live. One completed round with at least one match advances the daily once, after the store checks the round receipt. The daily draw always includes login. The current pools fit in five, three and three slots. The third weekly and monthly slots stay empty until more objectives are approved. Counts on the tabs cover playable quests only.
 
-## Separate Stables work still required
+## Stables integration
 
-Keep the following objectives disabled in `questPreviews` in [quest-rules.js](../public/quest-rules.js) until the corresponding action works end to end. Check each item in its own feature change.
+Keep breeding in `questPreviews` in [quest-rules.js](../public/quest-rules.js). Its weekly and monthly notices cannot earn progress or gold.
 
-- [ ] Groom 1–2 horses owned by the player in Stables.
-- [ ] Pet one horse owned by the player in Stables.
-- [ ] Feed 1–3 horses owned by the player in Stables. Confirm that food consumption and progress save together.
+- [x] Groom 1–2 horses owned by the player in Stables.
+- [x] Pet one horse owned by the player in Stables.
+- [x] Feed 1–3 horses owned by the player in Stables. Food consumption and progress save together.
 - [ ] Breed two horses in Stables. Each of the foal's nine palette colors falls between the corresponding parental colors. Add the foal to Stables immediately. Count **one successful birth** toward both the 25 weekly and 100 monthly goals, regardless of species.
+
+### How care counts
+
+The daily draw and existing locked notices initialize their credited horse IDs once. Targets respect the number of owned horses, with a minimum of one. By default, each horse can count once per objective. If distinct horses are disabled, additional rewarded actions can count up to the configured per-horse limit. Target and distinctness changes apply to the next draw. The weekly goal accepts up to 35 daily completions.
+
+The queued store checks the horse against `state.horses` and verifies the local day and horse revision before applying [care costs and Bond XP](../src/care.js). The revision changes on success. Only a successful interaction calls `recordCare` on that same save snapshot. A partial stroke, cancelled wash or recreational pet never submits a reward. A failed write leaves the previous state intact.
+
+Run `node --test tests/care.test.js tests/quests.test.js` and `npx electron scripts/check-care.cjs --default-only` for the isolated care checks.
 
 ## Enabling an objective
 

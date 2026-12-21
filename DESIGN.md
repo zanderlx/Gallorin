@@ -111,7 +111,8 @@ Prefer one prominent action per decision. Keep the primary decision labeled and 
 ## Gameplay and interactive environments
 
 - **Gameplay** — Preserve illustrated Wilds scenes, rarity accents, profile side tabs and the foraging board. Keep board instructions local to the activity. Use the shared modal pattern for blocking decisions. Keep game artwork legible across palettes.
-- **Quest Board** — Keep playable notices above locked previews. Count only playable quests in tab totals. When adding grooming, petting, feeding or breeding to Stables, complete the [quest integration checklist](docs/quests.md) before enabling that objective.
+- **Quest Board** — Keep playable notices above locked previews. Count only playable quests in tab totals. Link care notices directly to the corresponding activity. Complete the [quest integration checklist](docs/quests.md) before enabling another objective.
+- **Horse Care** — Reserve the Care tab for owned horses. Keep the horse’s name visible above the illustrated stall and replace sale actions with feedback and horse navigation. Place tools and costs beside the artwork. Use the full horse for grooming and feeding, and the portrait for petting. Pair every gesture with a keyboard option and keep success, inventory changes and Bond progress legible with reduced motion.
 - **Garden** — Make the plot itself interactive. Pair growth artwork with a readable state or time remaining. Show when a plot is ready, what Harvest All covers across pages and where harvested items go.
 - **General Store** — Arrange recognizable merchandise on shelves. Let players browse, inspect an item, adjust quantities and review the basket without losing their place.
 - **Activities** — Give each minigame its own play surface. Keep timers, progress and rewards readable during play. Pair a progress bar with a value or state, keep its label steady as numbers change and explain completion requirements before players leave.

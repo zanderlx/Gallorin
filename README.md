@@ -26,6 +26,7 @@ Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Chan
 
 - Explore zones and watch for Cosmic horses, including Blood Moon, Aurora, and Prismatic. Tame wild horses with a lasso or three apples by default. Older saves receive five extra lassos once.
 - Rename, favorite, import, or export horses. Sell horses from your stable.
+- Open a horse in Stables → My Horses and choose Care. Brush or wash its coat, pet it, or offer a Garden or Wilds Foraging treat to earn Bond XP and daily quest progress.
 - Visit Town to buy supplies at the General Store, grow five crops in the Garden, and sell your harvest. Your plants keep growing while the game is closed.
 - Check the Quest Board in Town for daily, weekly, and monthly goals. Progress stays on this computer. Claim your gold before each local reset.
 - Collect food in timed or untimed Wilds Foraging rounds. Press Escape to pause, then resume or start over when you return.
@@ -39,7 +40,7 @@ Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Chan
 - Inspect horse traits, mutations, notes, and skill XP. Enable Override Horse Data for section-based editing, rerolls, and restoration of recorded original values.
 - Track original horse owners across trades and profile-name changes, with optional Owner overrides. Mane and tail colors can be overridden separately; hair-color mutations take precedence.
 - Search your music library, import MP3s, and add multiple songs to playlists. Adjust crossfades, music and effect volumes, and individual sound events.
-- Search Developer Settings to adjust quest goals and rewards, taming costs, Garden growth and yields, store prices, and more. Review modified values and restore defaults individually or by category.
+- Search Developer Settings to adjust horse care requirements, Bond XP, daily limits, quest goals and rewards, taming costs, Garden growth and yields, store prices, and more. Review modified values and restore defaults individually or by category.
 - Customize spawning, profiles, and page text. Choose or customize a dark palette in Preferences. Bundled FreeRealms and Friz Quadrata fonts work offline.
 - Keep saves local with exports, automatic backups, and hourly snapshots. Saved preferences override bundled defaults.
 
