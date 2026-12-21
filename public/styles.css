@@ -582,6 +582,18 @@ details[open] > .chevron,
 details[open] > summary .chevron {
   transform: rotate(180deg);
 }
+.quest-badge {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  margin-left: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--panel-deep);
+  font: 700 15px/1 var(--font-ui);
+}
 .nav-items {
   padding: 1px 0 5px;
 }

@@ -68,6 +68,13 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await waitFor(() => !!document.querySelector('[data-claim="login"]'));
   assert.equal(await run(() => document.documentElement.dataset.theme), 'default');
   assert.equal(await run(() => document.querySelectorAll('[data-status="locked"]').length), 0);
+  const town = '[data-group="Town"] summary';
+  await click(town);
+  assert.ok(await run(() => !!document.querySelector('summary .quest-badge')));
+  await shot('collapsed');
+  await click(town);
+  assert.ok(await run(() => !!document.querySelector('a[href="#town/quests"] .quest-badge')));
+  assert.equal(await run(() => document.querySelectorAll('.quest-badge').length), 1);
   const { width, height } = require('electron').screen.getPrimaryDisplay().workAreaSize;
   console.log('Maximized work area', width, height);
   for (const [w, h, label] of [
@@ -145,6 +152,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Enter' });
   await waitFor(() => document.querySelector('[data-quest="login"]').dataset.status === 'paid');
   assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '27');
+  assert.equal(await run(() => document.querySelector('.quest-badge')), null);
   await shot('claimed');
   await go('dev/settings');
   await click('[data-category="Quest Board"]');
@@ -154,6 +162,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await waitFor(() => document.querySelector('[data-quest="forage"] .quest-gold')?.textContent.includes('10g'));
   const rounds = await run(() => document.querySelector('[data-quest=forage] progress').max);
   await click('[data-quest=forage] a');
+  await click(town);
   for (let i = 0; i < rounds; i++) {
     await click('[data-foraging-start]');
     await waitFor(() => document.querySelector('#foraging-status').textContent.includes('Find a matching'));
@@ -177,6 +186,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
     await click('[data-foraging-finish]');
     await waitFor(() => document.querySelector('[data-foraging-start]').textContent === 'Play Again');
   }
+  assert.ok(await run(() => !!document.querySelector('summary .quest-badge')));
   await go('town/quests');
   await waitFor(() => !!document.querySelector('[data-claim="forage"]'));
   await shot('finished');
