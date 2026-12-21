@@ -556,6 +556,12 @@ export class GameStore {
         const id = type.slice(5);
         completeCare(next, payload, id, { feed, pet, groom }[id]);
         recordCare(next, id, payload.id);
+      } else if (type === 'reset-care-actions') {
+        if (next.settings.developerSettingsVisible !== true)
+          throw new Error('Enable Developer Settings to reset bonding actions.');
+        const horses = next.horses.filter(horse => horse.care);
+        if (!horses.length) return this.state;
+        for (const horse of horses) delete horse.care;
       } else if (type === 'reset-quest-progress') {
         if (next.settings.developerSettingsVisible !== true)
           throw new Error('Enable Developer Settings to reset quests.');
