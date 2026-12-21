@@ -1,3 +1,4 @@
+import { completeCare, groom } from './care.js';
 import { refreshQuests, recordForaging, claimQuest } from './quests.js';
 import { validateTownSettings } from '../public/town-settings.js';
 import { validateDeveloperChanges } from '../public/developer-registry.js';
@@ -532,7 +533,8 @@ export class GameStore {
         this.state = next;
         return next;
       }
-      if (type === 'claim-quest') {
+      if (type === 'care-groom') completeCare(next, payload, 'groom', groom);
+      else if (type === 'claim-quest') {
         claimQuest(next, payload);
       } else if (type === 'complete-forage') {
         if (

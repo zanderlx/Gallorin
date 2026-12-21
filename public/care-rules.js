@@ -1,6 +1,19 @@
 import { localCalendarDate } from './dates.js';
 
 export const careSections = {
+  Grooming: [
+    { key: 'brushRequired', label: 'Require a brush', value: true, hint: 'Both grooming methods.' },
+    { key: 'hoseRequired', label: 'Require a hose', value: true, hint: 'Full Wash only.' },
+    { key: 'consumeBrush', label: 'Use up the required brush', value: false },
+    { key: 'consumeHose', label: 'Use up the required hose', value: false },
+    { key: 'soapCost', label: 'Soap per full wash', value: 1, max: 100, hint: 'Zero removes the soap requirement.' },
+    { key: 'brushSpots', label: 'Spots to brush', value: 7, min: 1, max: 9 },
+    { key: 'washSpots', label: 'Spots per wash stage', value: 5, min: 1, max: 9, hint: 'Wet, lather and rinse.' }
+  ],
+  Bond: [
+    { key: 'brushXP', label: 'Quick Brush XP', value: 10 },
+    { key: 'washXP', label: 'Full Wash XP', value: 20 }
+  ],
   Limits: ['groom', 'pet', 'feed'].flatMap((id, i) => {
     const label = ['Grooming', 'Petting', 'Feeding'][i];
     return [
@@ -37,4 +50,30 @@ export function careStatus(horse, id, rules, now = Date.now()) {
   const minutes = last ? Math.max(0, Math.ceil((last.at - now) / 60000 + rules[id + 'Cooldown'])) : 0;
   const blocked = count >= rules[id + 'Limit'] ? 'Done for today' : minutes ? 'Ready in ' + minutes + ' min' : '';
   return { key, count, blocked };
+}
+export const coatSpots = [
+  [154, 108],
+  [176, 140],
+  [209, 146],
+  [242, 143],
+  [274, 139],
+  [306, 132],
+  [323, 163],
+  [261, 168],
+  [201, 172]
+];
+export function groomStages(wash, rules) {
+  const stages = wash ? ['Wet', 'Lather', 'Rinse', 'Brush'] : ['Brush'];
+  return stages.map(label => ({
+    label,
+    tool: label === 'Brush' ? 'brush' : label === 'Lather' ? 'soap' : 'hose',
+    required: label === 'Brush' ? rules.brushSpots : rules.washSpots
+  }));
+}
+export function supplies(wash, rules) {
+  const items = [];
+  if (rules.brushRequired) items.push({ id: 'brush', name: 'Brush', cost: Number(rules.consumeBrush) });
+  if (wash && rules.hoseRequired) items.push({ id: 'hose', name: 'Hose', cost: Number(rules.consumeHose) });
+  if (wash && rules.soapCost) items.push({ id: 'soap', name: 'Soap', cost: rules.soapCost });
+  return items;
 }

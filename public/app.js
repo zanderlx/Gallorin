@@ -53,6 +53,7 @@ import { createHorseDialogs } from './horse-dialogs.js';
 import { icon, sidebar, navigationSection, escapeHTML as e, number, setHTML, appendHTML, raw, html } from './ui.js';
 import { wildPage, stablePage, collectionCards, savesPage, plannedPage, routeTitle } from './pages.js';
 import { profileContent } from './profile.js';
+import { bindCare } from './horse-care.js';
 import { bindProfileTabs, selectProfileTab } from './profile-layout.js';
 import { bindHorseArtViewer } from './horse-art-viewer.js';
 import { locationsFor, newZoneDraft, randomZone, validateZone } from './zones.js';
@@ -144,6 +145,7 @@ document.addEventListener('click', event => {
 bindProfileTabs();
 const horseArtViewer = bindHorseArtViewer();
 const profile = $('#profile');
+const prepareCare = bindCare(profile, { getState: () => state, action, inspect });
 const confirmation = $('#confirm');
 const personalityCreation = document.createElement('dialog');
 personalityCreation.className = 'personality-creation-dialog';
@@ -597,7 +599,7 @@ function showSpecies(draft, tab = speciesTab) {
   syncSpeciesControls(main);
   main.querySelector('.species-manager .definition-list').scrollTop = listScroll;
 }
-function inspect(id) {
+function inspect(id, care) {
   const horse = findHorse(id);
   if (!horse) return;
   const currentTab =
@@ -616,7 +618,8 @@ function inspect(id) {
     overrideContent: horseOverrideControls(horse, state, catalog)
   });
   horseUpdates.initialize();
-  selectProfileTab(profile, currentTab || 'overview');
+  prepareCare(care);
+  selectProfileTab(profile, care ? 'care' : currentTab || 'overview');
   trackForms(profile);
   if (!profile.open) profile.showModal();
 }

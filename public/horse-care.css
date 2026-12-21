@@ -1,0 +1,322 @@
+.profile-scroll-frame:has(.care-panel:not([hidden])) {
+  .profile-actions,
+  .profile-tab-panel[hidden] {
+    display: none !important;
+  }
+  .dialog-top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .dialog-top .icon-button {
+    position: absolute;
+    right: 12px;
+  }
+  [data-care-name] {
+    display: block;
+    max-width: 80%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    color: var(--text);
+    font: 26px/43px var(--font-main);
+  }
+}
+[data-care-name] {
+  display: none;
+}
+.horse-profile-shell .care-panel[hidden] {
+  display: none !important;
+}
+.care-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(266px, 33%);
+  min-height: min(490px, 65dvh);
+}
+.care-scene {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--panel-deep);
+  padding: 16px;
+  gap: 18px;
+}
+.care-stage {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  aspect-ratio: 460/310;
+  border: 0;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+  background: var(--panel-deep);
+  box-shadow: 0 0 0 1px var(--card-border);
+}
+.care-stage:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.care-stage .horse-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.care-stage [data-spot] {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #714824dc;
+  color: #ffebc0;
+  border: 1px dashed currentColor;
+  border-radius: 50%;
+  width: 5.6%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  box-shadow: 0 1px 7px #4c280b99;
+}
+.care-stage [data-spot]:not([hidden]) {
+  display: grid;
+  place-items: center;
+}
+.care-stage [data-spot] .icon {
+  width: 72%;
+  height: auto;
+}
+.care-stage:is([data-step='Wet'], [data-step='Rinse']) [data-spot] {
+  background: #29475ed9;
+  color: #cff4ff;
+}
+.care-stage[data-step='Lather'] [data-spot] {
+  background: #fff1df;
+  color: #70485a;
+}
+.care-bond,
+.care-footer,
+.care-method,
+.care-supplies span,
+.care-tabs,
+.care-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.care-bond {
+  font-size: 14px;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.care-meter,
+.care-tools progress {
+  flex: 1;
+  background: var(--bg);
+  height: 9px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.care-meter i {
+  display: block;
+  background: #a66de0;
+  height: 100%;
+}
+.care-tools {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-left: 1px solid var(--border);
+  min-width: 0;
+}
+.care-tabs {
+  border-bottom: 1px solid var(--border);
+}
+.care-tabs button {
+  flex: 1;
+  justify-content: center;
+  background: transparent;
+  font: 18px var(--font-main);
+  min-height: 42px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  padding: 0 3px;
+  gap: 3px;
+}
+.care-tabs button[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.care-tabs .icon {
+  width: 14px;
+  color: var(--green);
+}
+.care-method {
+  border: 1px solid var(--field-border);
+  background: var(--field-bg);
+  padding: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  border-radius: var(--radius-control);
+}
+.care-method span {
+  margin-right: auto;
+  color: var(--text);
+  font-weight: 600;
+}
+.care-method:hover,
+.care-method[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--secondary-bg);
+  color: var(--gold);
+}
+.care-supplies span {
+  min-height: 29px;
+  font-size: 14px;
+}
+.care-supplies b {
+  margin-left: auto;
+  font-weight: 400;
+}
+.care-missing {
+  color: var(--status-warning);
+}
+.care-tools small,
+.care-tools a {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.care-tools strong,
+.care-tools a {
+  color: var(--gold);
+}
+.care-tools progress {
+  flex: none;
+  width: 100%;
+  accent-color: var(--gold);
+}
+.care-footer {
+  padding: 12px 16px;
+  justify-content: space-between;
+  min-height: 61px;
+  border-top: 1px solid var(--border);
+}
+.care-footer [role='status'] {
+  flex: 1;
+  text-align: center;
+  color: var(--gold);
+}
+.care-footer [data-move='-1'] .icon {
+  transform: rotate(180deg);
+}
+.care-tools progress::-webkit-progress-bar {
+  background: var(--bg);
+}
+.care-tools progress::-webkit-progress-value {
+  background: var(--gold);
+}
+.care-puff {
+  position: absolute;
+  pointer-events: none;
+  animation: care-puff 0.65s ease-out both;
+  border-radius: 50%;
+  color: #dbad62;
+}
+.care-puff:not(.hearts) {
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+  box-shadow:
+    -8px -9px 0 -2px,
+    12px -5px 0 -1px,
+    -10px 8px 0 -3px,
+    1px 8px 0 -2px;
+}
+.care-puff.hose {
+  color: #9edcf6;
+}
+.care-puff.soap {
+  color: #fff8e3;
+}
+.care-puff.hearts {
+  color: #ffe4c2;
+}
+.care-puff.hearts .icon {
+  fill: #be4966;
+}
+@keyframes care-puff {
+  from {
+    transform: translate(-50%, -50%) scale(0.65);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -42px) scale(1.8);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .care-stage:has(.care-heart) [data-horse-model] {
+    animation: care-shine 1.3s ease-out;
+  }
+  @keyframes care-shine {
+    35% {
+      filter: brightness(1.5) drop-shadow(0 0 4px #ffdd9966);
+    }
+  }
+}
+.care-heart {
+  position: absolute;
+  top: 12%;
+  left: 16%;
+  color: #fff1d2;
+  filter: drop-shadow(0 2px 3px #56231a);
+  animation: care-heart 1.2s ease-out both;
+  pointer-events: none;
+}
+.care-heart .icon {
+  width: 32px;
+  height: 32px;
+  fill: var(--burgundy);
+}
+@keyframes care-heart {
+  from {
+    transform: translateY(24px) scale(0.5);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .care-heart {
+    animation: none;
+  }
+}
+@media (max-height: 760px), (max-width: 960px) {
+  .care-layout {
+    min-height: 390px;
+  }
+  .care-tools {
+    gap: 8px;
+    padding: 12px;
+  }
+  .care-scene {
+    padding: 12px;
+  }
+  .care-method {
+    padding: 7px;
+  }
+  .care-supplies span {
+    min-height: 24px;
+  }
+  .care-footer {
+    padding: 8px 12px;
+    font-size: 14px;
+    min-height: 54px;
+  }
+}

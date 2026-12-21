@@ -1,4 +1,6 @@
-import { careRules, careStatus } from '../public/care-rules.js';
+import { takeItem } from './inventory.js';
+import { itemCount } from '../public/store-items.js';
+import { careRules, careStatus, coatSpots, groomStages, supplies } from '../public/care-rules.js';
 import { awardHorseSkillXP } from '../public/skill-progress.js';
 
 // Called only on the queued store's private snapshot. The activity checks its
@@ -16,5 +18,27 @@ export function completeCare(state, payload, id, perform, now = Date.now()) {
   const xp = perform(state, payload, rules);
   horse.skills = awardHorseSkillXP(horse.skills, 'bond', xp);
   horse.care ??= {};
-  horse.care[id] = { key, count: count + 1, at: now };
+  horse.care[id] = { key, count: count + 1, at: now, xp };
+}
+export function groom(state, { wash, stages }, rules) {
+  if (typeof wash !== 'boolean' || !Array.isArray(stages)) throw new Error('Choose a grooming method.');
+  const expected = groomStages(wash, rules);
+  if (
+    stages.length !== expected.length ||
+    expected.some(({ required }, i) => {
+      const spots = stages[i];
+      return (
+        !Array.isArray(spots) ||
+        spots.length !== required ||
+        new Set(spots).size !== required ||
+        spots.some(n => !Number.isInteger(n) || n < 0 || n >= coatSpots.length)
+      );
+    })
+  )
+    throw new Error('Finish every grooming stage.');
+  for (const { id, cost } of supplies(wash, rules)) {
+    if (itemCount(state, id, 'gear') < Math.max(1, cost)) throw new Error('Missing grooming supplies.');
+    if (cost) takeItem(state, id, 'gear', cost);
+  }
+  return wash ? rules.washXP : rules.brushXP;
 }

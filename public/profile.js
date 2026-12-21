@@ -30,7 +30,7 @@ export function profileContent(horse, state, { importPreview = false, catalog, o
   const rankColor = raritySettings(catalog).colors[rank.key];
   const collected = state.horses.some(h => h.id === horse.id);
   const sold = state.sold.some(h => h.id === horse.id);
-  const header = `<div class="dialog-top">${sold ? '<span class="eyebrow">FROM THE ARCHIVES</span>' : ''}<button class="icon-button" data-action="close-profile" aria-label="Close horse profile">${icon('close')}</button></div>`;
+  const header = `<div class="dialog-top">${collected && !importPreview ? html`<span data-care-name></span>` : ''}${sold ? '<span class="eyebrow">FROM THE ARCHIVES</span>' : ''}<button class="icon-button" data-action="close-profile" aria-label="Close horse profile">${icon('close')}</button></div>`;
   const info = `<div class="horse-name-row"><h2 id="profile-title" tabindex="0"><span class="horse-gender"><span class="horse-gender-label" role="img" aria-label="${horse.gender === 'Female' ? 'Female' : 'Male'}">${horseGenderIcon(horse.gender)}</span></span>${collected ? `<button class="horse-name-text" data-action="rename-horse" data-id="${horse.id}" aria-label="Rename horse">${e(horse.name || horse.species)}</button>` : e(horse.name || horse.species)}</h2></div><p class="muted horse-species-gender"><span>${e(horse.species)}</span></p>
   <dl class="horse-facts">${[
     ['Owner', horse.owner || (collected || sold || horse.originalOwner || importPreview ? horseOwner(horse) : 'None')],
@@ -78,6 +78,7 @@ export function profileContent(horse, state, { importPreview = false, catalog, o
   ).join('')}</ol>`}`;
   const actions = `<div class="profile-actions ${importPreview ? 'import-preview-actions' : ''}">${importPreview ? '<button type="button" class="button secondary" data-action="cancel-import">Cancel Import</button><button type="button" class="button primary" data-action="confirm-import">Import</button>' : sold ? `<span class="gold-text">Sold for ${number(horse.soldFor)} gold · ${e(new Date(horse.soldAt).toLocaleDateString())}</span>` : `${collected ? '' : wildActions(state)}${collected ? `<button class="button secondary horse-export" data-action="export-horse" data-id="${horse.id}" title="Export Horse" aria-label="Export Horse">${icon('upload')}</button><button class="button secondary" data-action="sell" data-id="${horse.id}">${icon('coin')} Sell for ${number(horseSalePrice(horse, state.settings).total)} gold</button>` : ''}`}${sold ? `<button class="text-button" data-action="delete-horse" data-id="${horse.id}">Delete Horse</button>` : ''}</div>`;
   return profileLayout(horse, {
+    canCare: collected && !sold && !importPreview,
     header,
     info,
     notes,

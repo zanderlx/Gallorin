@@ -1,0 +1,155 @@
+// Focused layout inspection with muted audio and isolated saves.
+const { app, BrowserWindow } = require('electron');
+const { mkdtemp, writeFile } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const { join, resolve } = require('node:path');
+const { pathToFileURL } = require('node:url');
+const assert = require('node:assert/strict');
+app.commandLine.appendSwitch('mute-audio');
+app.disableHardwareAcceleration();
+app.on('window-all-closed', () => {});
+const deadline = setTimeout(() => app.exit(1), 120000);
+(async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'gallorin-care-'));
+  console.log('Diagnostics: ' + directory);
+  app.setPath('userData', join(directory, 'browser'));
+  process.env.HORSE_DATA_DIR = join(directory, 'data');
+  process.env.PORT = '0';
+  await app.whenReady();
+  const backend = await import(pathToFileURL(resolve(__dirname, '../server.js')).href);
+  const origin = await backend.serverReady;
+  const win = new BrowserWindow({
+    show: false,
+    width: 1440,
+    height: 1000,
+    webPreferences: { offscreen: true, backgroundThrottling: false }
+  });
+  win.webContents.setAudioMuted(true);
+  const run = fn => win.webContents.executeJavaScript('(' + fn.toString() + ')()');
+  const waitFor = async predicate => {
+    for (let i = 0; i < 100; i++) {
+      if (await run(predicate)) return;
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    assert.fail('Timed out waiting for ' + predicate);
+  };
+
+  const pause = ms => new Promise(f => setTimeout(f, ms));
+  const go = async route => {
+    await win.webContents.executeJavaScript('location.hash=' + JSON.stringify(route));
+    await pause(220);
+  };
+  const click = async selector => {
+    await win.webContents.executeJavaScript('document.querySelector(' + JSON.stringify(selector) + ').click()');
+    await pause(220);
+  };
+  const shot = async name => {
+    await pause(200);
+    const pic = await win.webContents.capturePage();
+    await writeFile(join(directory, name + '.png'), pic.resize({ width: Math.min(pic.getSize().width, 940) }).toPNG());
+  };
+  await win.loadURL(origin + '/#dev/appearance');
+  await waitFor(() => !!document.querySelector('.theme-grid'));
+  const post = async (type, payload = {}) => {
+    const response = await fetch(origin + '/api/action', {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, payload })
+    });
+    const result = await response.json();
+    assert.ok(response.ok, result.error);
+    return result.state;
+  };
+  await post('save-profile', { name: 'Keeper', about: 'i<3horses', avatarSeed: 11 });
+  const result = await post('visit', { locationId: 'aetherion' });
+  for (const [i, h] of result.encounters.aetherion.entries()) {
+    await post('catch', { id: h.id, name: ['Willow', 'Ash', 'Moss'][i] });
+    await post('favorite', { id: h.id });
+  }
+  await post('current-gold', { gold: 60 });
+  await win.loadURL(origin + '/?check=care#stable/all');
+  await waitFor(() => !!document.querySelector('.horse-card-open'));
+  assert.equal(await run(() => document.documentElement.dataset.theme), 'default');
+  const open = async () => {
+    await click('.horse-card-open');
+    if (!(await run(() => document.querySelector('.care-stage')?.offsetWidth > 0)))
+      await click('[data-profile-tab="care"]');
+  };
+  await open();
+  await shot('missing');
+  await click('.care-tools a');
+  for (const id of ['brush', 'hose', 'soap']) {
+    await click('[data-product="' + id + '"]');
+    await click('.shop-dialog [type="submit"]');
+  }
+  await click('[data-basket]');
+  await click('.shop-dialog [type="submit"]');
+  await go('stable/all');
+  await open();
+  await click('[data-wash="1"]');
+  const { width, height } = require('electron').screen.getPrimaryDisplay().workAreaSize;
+  console.log(width, height);
+  const sizes = [
+    [800, 640],
+    [1024, 768],
+    [1280, 800],
+    [1440, 960],
+    [1920, 1080],
+    [width, height]
+  ];
+  async function layouts(name) {
+    for (const [w, h] of sizes) {
+      win.setContentSize(w, h);
+      await pause(140);
+      await shot(name + w);
+      assert.ok(
+        await run(
+          () =>
+            [...document.querySelectorAll('.care-layout,.care-tools,.care-footer,.care-scene')].every(
+              el => el.scrollWidth <= el.clientWidth + 1
+            ) && document.querySelector('.care-footer').getBoundingClientRect().bottom <= innerHeight
+        ),
+        name + w
+      );
+    }
+    win.setContentSize(1440, 960);
+    await pause(200);
+  }
+  await layouts('wash');
+  const stroke = async () => {
+    const point = await run(() => {
+      const b = document.querySelector('[data-spot]:not([hidden])').getBoundingClientRect();
+      return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+    });
+    for (const type of ['mouseDown', 'mouseUp']) {
+      win.webContents.sendInputEvent({ type, ...point, button: 'left', clickCount: 1 });
+      await pause(45);
+    }
+  };
+  await stroke();
+  await click('[data-profile-tab="overview"]');
+  await click('[data-profile-tab="care"]');
+  assert.ok(await run(() => document.querySelector('[data-task]').textContent.includes('0 / 5')));
+  for (let i = 0; i < 22; i++) await stroke();
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+20'));
+  await shot('washed');
+  await click('[data-move="1"]');
+  await click('[data-wash="0"]');
+  await run(() => document.querySelector('.care-stage').focus());
+  for (let i = 0; i < 7; i++) {
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' });
+    win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
+    await pause(45);
+  }
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+10'));
+  await shot('brushed');
+  await go('inventory/gear');
+  await shot('gear');
+  assert.ok(await run(() => !document.querySelector('main').innerText.includes('Soap')));
+  console.log('Horse care passed');
+  clearTimeout(deadline);
+  app.exit(0);
+})().catch(err => {
+  console.error(err);
+  app.exit(1);
+});

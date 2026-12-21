@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { GameStore } from '../src/store.js';
 import { careStatus, careRules } from '../public/care-rules.js';
 import { developerFields, readDeveloperValue } from '../public/developer-registry.js';
+import { groomStages } from '../public/care-rules.js';
 import { completeCare } from '../src/care.js';
 
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url)));
@@ -72,4 +73,36 @@ test('Care settings validate, persist and restore without changing older horses'
   assert.equal(reset.state.horses[0].skills.bond.xp, 5);
   await writeFile(store.file, JSON.stringify(old));
   assert.deepEqual((await reopen()).state.horses, old.horses);
+});
+
+function grooming(store, wash) {
+  return {
+    ...receipt(store),
+    wash,
+    stages: groomStages(wash, careRules(store.state)).map(step => Array.from({ length: step.required }, (_, i) => i))
+  };
+}
+test('Wash and quick brush share a limit. Only completed stages can use soap and earn Bond', async t => {
+  const { store, reopen } = await fixture(t);
+  const payload = grooming(store, true);
+  await assert.rejects(store.action('care-groom', payload), /supplies/);
+  await store.action('current-gold', { gold: 60 });
+  for (const id of ['brush', 'hose', 'soap']) await store.action('buy-item', { id });
+  const before = store.snapshot();
+  await assert.rejects(store.action('care-groom', { ...payload, stages: [[1, 1], [], [], []] }), /stage/);
+  assert.deepEqual(store.state, before);
+  await store.action('care-groom', payload);
+  const loaded = await reopen();
+  assert.equal(
+    loaded.state.inventory.some(i => i.id === 'soap'),
+    false
+  );
+  assert.equal(loaded.state.horses[0].skills.bond.xp, 20);
+  await assert.rejects(loaded.action('care-groom', payload), /changed/);
+  await assert.rejects(loaded.action('care-groom', grooming(loaded, false)), /today/);
+  t.mock.timers.tick(60000);
+  await loaded.action('refresh-quests');
+  await loaded.action('care-groom', grooming(loaded, false));
+  assert.equal(loaded.state.horses[0].skills.bond.xp, 30);
+  for (const id of ['brush', 'hose']) assert.equal(loaded.state.inventory.find(i => i.id === id).count, 1);
 });
