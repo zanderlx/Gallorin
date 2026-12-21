@@ -62,6 +62,12 @@ export function developerPage(state, defaults = {}) {
  <div class="dev-scroll">
  <div class="dev-results" hidden></div>
  ${[...panels.values()].map(rows => section(rows, state))}
+ <section data-section="Quest Board" data-panel="Testing" hidden>
+ <div class="dev-row"><div class="setting-row">
+ <span><small>Restart daily, weekly and monthly progress and make Log In ready to claim again.</small></span>
+ <button class="button secondary compact-action" type="button" data-reset-quests>Reset quests</button>
+ </div></div>
+ </section>
  <section data-section="Economy" data-panel="${historyTab}" id="economy-history" hidden>${economyHistory(state)}</section>
  </div>
  <footer hidden><span role="status"></span><button class="button secondary compact-action" type="reset">Cancel</button><button class="button primary compact-action" type="submit">Save changes</button></footer>
@@ -175,7 +181,7 @@ export function bindDeveloper(root, state, defaults, { route, action, notify, on
     dialog.querySelector('p').textContent = message;
     const accept = dialog.querySelector('button:last-child');
     accept.textContent = verb;
-    accept.classList.toggle('danger', verb === 'Discard');
+    accept.classList.toggle('danger', verb === 'Discard' || verb === 'Reset quests');
     accept.onclick = () => {
       dialog.close();
       apply();
@@ -197,6 +203,20 @@ export function bindDeveloper(root, state, defaults, { route, action, notify, on
     },
     { signal }
   );
+  async function resetQuests(button) {
+    saving = true;
+    button.disabled = true;
+    try {
+      state = await action('reset-quest-progress');
+      notify('Quests reset. Log In is ready to claim.');
+    } catch (error) {
+      notify(error.message, true);
+    } finally {
+      saving = false;
+      button.disabled = false;
+      if (!signal.aborted) button.focus({ preventScroll: true });
+    }
+  }
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || saving) return;
@@ -224,6 +244,13 @@ export function bindDeveloper(root, state, defaults, { route, action, notify, on
         (get('select').offsetWidth ? get('select') : get('[data-category][aria-pressed=true]')).focus();
       } else f.input.focus();
     }
+    if (d.resetQuests !== undefined)
+      confirm(
+        'Reset quest progress?',
+        'This resets all quest progress and claims. Log In will be ready to claim again. You keep gold you already earned.',
+        'Reset quests',
+        () => void resetQuests(b)
+      );
     if (d.bulk !== undefined) {
       const global = category === all || category === modified;
       const targets = entries.filter(f => different(f) && (global || f.category === category));

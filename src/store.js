@@ -1,6 +1,6 @@
 import { questDefaults } from '../public/quest-rules.js';
 import { completeCare, groom, pet, feed } from './care.js';
-import { refreshQuests, recordForaging, recordCare, claimQuest } from './quests.js';
+import { refreshQuests, recordForaging, recordCare, claimQuest, resetQuestProgress } from './quests.js';
 import { validateTownSettings } from '../public/town-settings.js';
 import { validateDeveloperChanges } from '../public/developer-registry.js';
 import { rememberPlots, plantSeed, harvestGarden, buyPlot, clearPlot } from './garden.js';
@@ -556,6 +556,10 @@ export class GameStore {
         const id = type.slice(5);
         completeCare(next, payload, id, { feed, pet, groom }[id]);
         recordCare(next, id, payload.id);
+      } else if (type === 'reset-quest-progress') {
+        if (next.settings.developerSettingsVisible !== true)
+          throw new Error('Enable Developer Settings to reset quests.');
+        resetQuestProgress(next);
       } else if (type === 'claim-quest') {
         claimQuest(next, payload);
       } else if (type === 'complete-forage') {
