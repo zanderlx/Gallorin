@@ -2,6 +2,7 @@ import { activitySettings } from './foraging-engine.js';
 import { defaultSaleModifiers, saleModifierFields } from './sale-pricing.js';
 import { defaultItemSalePrices } from './item-sales.js';
 import { questDefaults } from './quest-rules.js';
+import { careSections } from './care-rules.js';
 import { townSections } from './town-settings.js';
 
 // Keys are also the allowlist for the atomic developer-settings action.
@@ -245,6 +246,7 @@ export function developerFields(defaults = {}) {
     ],
     'quest targets missions'
   );
+  for (const [tab, rows] of Object.entries(careSections)) add('Horse Care', tab, 'care', rows, 'horse care');
   for (const [section, rows] of townSections) {
     const store = section === 'General Store Prices';
     const produce = section === 'Produce Sale Prices';
