@@ -1,8 +1,8 @@
 <div align="center">
 
-![Gallorin v1.4.3](docs/assets/gallorin-banner.svg)
+![Gallorin v1.4.4](docs/assets/gallorin-banner.svg)
 
-# Gallorin v1.4.3
+# Gallorin v1.4.4
 
 **Desktop horse collection game · Windows**
 
@@ -24,7 +24,7 @@ Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Chan
 
 ## Features
 
-- Explore zones and watch for Cosmic horses, including Blood Moon, Aurora, and Prismatic. Tame wild horses with a lasso or three apples by default.
+- Explore zones and watch for Cosmic horses, including Blood Moon, Aurora, and Prismatic. Tame wild horses with a lasso or three apples by default. Older saves receive five extra lassos once.
 - Rename, favorite, import, or export horses. Sell horses from your stable.
 - Visit Town to buy supplies at the General Store, grow five crops in the Garden, and sell your harvest. Your plants keep growing while the game is closed.
 - Collect food in timed or untimed Wilds Foraging rounds. Press Escape to pause, then resume or start over when you return.

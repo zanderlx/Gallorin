@@ -6,6 +6,15 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
+## [1.4.4] - Unreleased
+
+Older saves receive five ordinary lassos the first time you open them after updating.
+
+### Fixed
+
+- **Taming**
+  - The five lassos are added to any you already own. Using them or reopening the game will not repeat the grant. New players still receive the configured starting amount.
+
 ## [1.4.3] - 2026-12-20
 
 Grow apples in Town, use them to tame wild horses, or sell your harvest at the General Store.
