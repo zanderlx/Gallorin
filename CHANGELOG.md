@@ -6,7 +6,7 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
-## [1.5.0] - The Quest Board - Unreleased
+## [1.5.0] - The Quest Board - 2026-12-21
 
 Care for your horses in Stables and visit the Quest Board in Town to claim gold before each reset.
 
