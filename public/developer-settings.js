@@ -33,6 +33,14 @@ function section(fields, state) {
   return html`<section data-section="${category}" data-panel="${tab}" hidden>
  ${tab === 'Produce Sales' ? html`<p>Leave blank to use the common food price. Applies to matching foraged items too.</p>` : ''}
  ${tab === 'Growth Time' ? html`<p>Changes apply to existing plants from planting or the last harvest.</p>` : ''}
+ ${
+   category === 'Horse Care' && tab === 'Limits'
+     ? html`<div class="dev-row"><div class="setting-row">
+ <span><small>Earn Bond again today through grooming, petting and feeding.</small></span>
+ <button class="button secondary compact-action" type="button" data-reset-care>Reset bonding actions</button>
+ </div></div>`
+     : ''
+ }
  ${unique(fields.map(f => f.group)).map(
    group => html`${group ? html`<h3>${group}</h3>` : ''}
  ${fields.filter(f => f.group === group).map(f => settingRow(f, state))}`
@@ -62,6 +70,12 @@ export function developerPage(state, defaults = {}) {
  <div class="dev-scroll">
  <div class="dev-results" hidden></div>
  ${[...panels.values()].map(rows => section(rows, state))}
+ <section data-section="Quest Board" data-panel="Testing" hidden>
+ <div class="dev-row"><div class="setting-row">
+ <span><small>Restart daily, weekly and monthly progress and make Log In ready to claim again.</small></span>
+ <button class="button secondary compact-action" type="button" data-reset-quests>Reset quests</button>
+ </div></div>
+ </section>
  <section data-section="Economy" data-panel="${historyTab}" id="economy-history" hidden>${economyHistory(state)}</section>
  </div>
  <footer hidden><span role="status"></span><button class="button secondary compact-action" type="reset">Cancel</button><button class="button primary compact-action" type="submit">Save changes</button></footer>
@@ -170,12 +184,12 @@ export function bindDeveloper(root, state, defaults, { route, action, notify, on
     else f.input.value = value;
     f.input.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  function confirm(title, message, verb, apply) {
+  function confirm(title, message, verb, apply, danger = false) {
     dialog.querySelector('h2').textContent = title;
     dialog.querySelector('p').textContent = message;
     const accept = dialog.querySelector('button:last-child');
     accept.textContent = verb;
-    accept.classList.toggle('danger', verb === 'Discard');
+    accept.classList.toggle('danger', danger);
     accept.onclick = () => {
       dialog.close();
       apply();
@@ -197,6 +211,20 @@ export function bindDeveloper(root, state, defaults, { route, action, notify, on
     },
     { signal }
   );
+  async function resetProgress(button, type, message) {
+    saving = true;
+    button.disabled = true;
+    try {
+      state = await action(type);
+      notify(message);
+    } catch (error) {
+      notify(error.message, true);
+    } finally {
+      saving = false;
+      button.disabled = false;
+      if (!signal.aborted) button.focus({ preventScroll: true });
+    }
+  }
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || saving) return;
@@ -224,6 +252,22 @@ export function bindDeveloper(root, state, defaults, { route, action, notify, on
         (get('select').offsetWidth ? get('select') : get('[data-category][aria-pressed=true]')).focus();
       } else f.input.focus();
     }
+    if (d.resetQuests !== undefined)
+      confirm(
+        'Reset quest progress?',
+        'This resets all quest progress and claims. Log In will be ready to claim again. You keep gold you already earned.',
+        'Reset quests',
+        () => void resetProgress(b, 'reset-quest-progress', 'Quests reset. Log In is ready to claim.'),
+        true
+      );
+    if (d.resetCare !== undefined)
+      confirm(
+        'Reset bonding actions?',
+        'This immediately clears daily care counts and cooldowns for every horse in My Horses.',
+        'Reset bonding actions',
+        () => void resetProgress(b, 'reset-care-actions', 'Bonding actions reset for all your horses.'),
+        true
+      );
     if (d.bulk !== undefined) {
       const global = category === all || category === modified;
       const targets = entries.filter(f => different(f) && (global || f.category === category));
@@ -305,7 +349,13 @@ export function bindDeveloper(root, state, defaults, { route, action, notify, on
       if (saving) return true;
       if (!pending().length) return false;
       if (!dialog.open)
-        confirm('Discard unsaved changes?', 'Leaving Developer Settings will discard your edits.', 'Discard', proceed);
+        confirm(
+          'Discard unsaved changes?',
+          'Leaving Developer Settings will discard your edits.',
+          'Discard',
+          proceed,
+          true
+        );
       return true;
     }
   };

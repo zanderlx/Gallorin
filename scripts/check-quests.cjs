@@ -68,6 +68,28 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await waitFor(() => !!document.querySelector('[data-claim="login"]'));
   assert.equal(await run(() => document.documentElement.dataset.theme), 'default');
   assert.equal(await run(() => document.querySelectorAll('[data-status="locked"]').length), 0);
+  const town = '[data-group="Town"] summary';
+  await click(town);
+  assert.ok(await run(() => !!document.querySelector('summary .quest-badge')));
+  win.webContents.debugger.attach('1.3');
+  for (const value of ['reduce', 'no-preference']) {
+    await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value }]
+    });
+    const name = await run(
+      () => getComputedStyle(document.querySelector('summary .quest-badge:has(svg)')).animationName
+    );
+    assert.equal(name, value === 'reduce' ? 'none' : 'quest-gift-wiggle');
+  }
+  assert.equal(
+    await run(() => getComputedStyle(document.querySelector('.quest-badge')).animationIterationCount),
+    'infinite'
+  );
+  win.webContents.debugger.detach();
+  await shot('collapsed');
+  await click(town);
+  assert.ok(await run(() => !!document.querySelector('a[href="#town/quests"] .quest-badge')));
+  assert.equal(await run(() => document.querySelectorAll('.quest-badge').length), 1);
   const { width, height } = require('electron').screen.getPrimaryDisplay().workAreaSize;
   console.log('Maximized work area', width, height);
   for (const [w, h, label] of [
@@ -145,6 +167,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Enter' });
   await waitFor(() => document.querySelector('[data-quest="login"]').dataset.status === 'paid');
   assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '27');
+  assert.equal(await run(() => document.querySelector('.quest-badge')), null);
   await shot('claimed');
   await go('dev/settings');
   await click('[data-category="Quest Board"]');
@@ -154,6 +177,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await waitFor(() => document.querySelector('[data-quest="forage"] .quest-gold')?.textContent.includes('10g'));
   const rounds = await run(() => document.querySelector('[data-quest=forage] progress').max);
   await click('[data-quest=forage] a');
+  await click(town);
   for (let i = 0; i < rounds; i++) {
     await click('[data-foraging-start]');
     await waitFor(() => document.querySelector('#foraging-status').textContent.includes('Find a matching'));
@@ -177,6 +201,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
     await click('[data-foraging-finish]');
     await waitFor(() => document.querySelector('[data-foraging-start]').textContent === 'Play Again');
   }
+  assert.ok(await run(() => !!document.querySelector('summary .quest-badge')));
   await go('town/quests');
   await waitFor(() => !!document.querySelector('[data-claim="forage"]'));
   await shot('finished');
@@ -184,6 +209,50 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await win.loadURL(origin + '/?test=paid#town/quests');
   await waitFor(() => document.querySelectorAll('.quest-paid').length === 2);
   assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '37');
+  await go('dev/settings');
+  await click('[data-category="Quest Board"]');
+  await click('[data-tab="Testing"]');
+  for (const [w, h] of [
+    [800, 640],
+    [1024, 768],
+    [1280, 800],
+    [1440, 960],
+    [1920, 1080],
+    [width, height]
+  ]) {
+    win.setContentSize(w, h);
+    await shot('testing-' + w);
+    assert.ok(
+      await run(() => {
+        const button = document.querySelector('[data-reset-quests]');
+        const bounds = button.getBoundingClientRect();
+        return bounds.width > 0 && bounds.right <= innerWidth && bounds.bottom <= innerHeight;
+      })
+    );
+  }
+  win.setContentSize(800, 640);
+  await run(() => document.querySelector('[data-reset-quests]').focus());
+  await click('[data-reset-quests]');
+  await waitFor(() => document.activeElement.textContent === 'Cancel');
+  await shot('testing-confirm');
+  await click('.dev-workspace dialog .secondary');
+  assert.ok(await run(() => document.activeElement.matches('[data-reset-quests]')));
+  assert.equal(await run(() => document.querySelector('.quest-badge')), null);
+  win.setContentSize(1440, 960);
+  await click(town);
+  await click('[data-reset-quests]');
+  await click('.dev-workspace dialog .danger');
+  await waitFor(() => !!document.querySelector('summary .quest-badge'));
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '37');
+  await click(town);
+  assert.ok(await run(() => !!document.querySelector('a[href="#town/quests"] .quest-badge')));
+  await shot('testing-reset');
+  await win.loadURL(origin + '/?test=reset#town/quests');
+  await waitFor(() => !!document.querySelector('[data-claim="login"]'));
+  assert.equal(await run(() => document.querySelector('[data-quest="forage"] progress').value), 0);
+  await click('[data-claim="login"]');
+  await waitFor(() => document.querySelector('.gold-balance strong').textContent === '47');
+  assert.equal(await run(() => document.querySelector('.quest-badge')), null);
   // Advance only this isolated game and renderer to a future Monday on the first of a month.
   const future = new Date(new Date().getFullYear() + 1, 0, 1, 12);
   while (future.getDay() !== 1) future.setMonth(future.getMonth() + 1);
@@ -196,7 +265,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   );
   await waitFor(() => !!document.querySelector('[data-claim="login"]'));
   assert.equal(await run(() => document.querySelector('[data-quest="forage"] progress').value), 0);
-  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '37');
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '47');
   await click('.quest-tabs [data-period="weekly"]');
   assert.equal(await run(() => document.querySelector('.quest-progress progress').value), 1);
   await click('.quest-tabs [data-period="monthly"]');

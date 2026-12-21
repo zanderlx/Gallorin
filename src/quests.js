@@ -66,6 +66,17 @@ export function refreshQuests(state, now = new Date(), random = Math.random) {
   return changed;
 }
 
+export function resetQuestProgress(state) {
+  for (const { items } of Object.values(state.quests)) {
+    for (const item of items) {
+      item.progress = 0;
+      item.claimed = false;
+      if (careObjectives.includes(item.id)) item.horseIds = [];
+    }
+  }
+  advance(state.quests, 'daily', 'login');
+}
+
 export function recordCare(state, id, horseId) {
   const item = state.quests.daily.items.find(q => q.id === id);
   if (!item || item.progress >= item.target || (item.distinct && item.horseIds.includes(horseId))) return;

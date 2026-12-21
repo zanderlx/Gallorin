@@ -135,7 +135,7 @@ test('Without opening the board, care advances distinct daily and higher goals w
   await offer(1);
   await offer(2);
   assert.equal(daily(store, 'feed').progress, 3);
-  await store.action('care-pet', { ...receipt(store), duration: 3000 });
+  await store.action('care-pet', { ...receipt(store), duration: 5000 });
   for (const horse of store.state.horses.slice(0, 2))
     await store.action('care-groom', { ...grooming(store, false), ...receipt(store, horse) });
   const loaded = await reopen();
@@ -159,7 +159,7 @@ test('Without opening the board, care advances distinct daily and higher goals w
   t.mock.timers.tick(86400000);
   await loaded.action('refresh-quests');
   assert.equal(daily(loaded, 'feed').progress, 0);
-  for (let i = 0; i < 2; i++) await loaded.action('care-pet', { ...receipt(loaded), duration: 3000 });
+  for (let i = 0; i < 2; i++) await loaded.action('care-pet', { ...receipt(loaded), duration: 5000 });
   assert.equal(daily(loaded, 'pet').progress, 2);
 });
 test('Older same-day notices unlock once. Preserve claims and do not redraw on ownership changes', async t => {
@@ -235,4 +235,47 @@ test('Wash and quick brush share a limit. Only completed stages can use soap and
   await loaded.action('care-groom', grooming(loaded, false));
   assert.equal(loaded.state.horses[0].skills.bond.xp, 30);
   for (const id of ['brush', 'hose']) assert.equal(loaded.state.inventory.find(i => i.id === id).count, 1);
+});
+
+test('Developer reset reopens bonding actions for all owned horses and preserves earned progress', async t => {
+  const { store, reopen } = await fixture(t);
+  for (const horse of store.state.encounters.aetherion) await store.action('catch', { id: horse.id });
+  await store.action('developer-settings', {
+    'care.brushRequired': false,
+    'care.hoseRequired': false,
+    'care.soapCost': 0,
+    'care.petCooldown': 10
+  });
+  const pet = (game, horse) => ({ ...receipt(game, horse), duration: 5000 });
+  const feed = game => ({ ...receipt(game), food: 'apple', count: 1 });
+  await store.action('care-pet', pet(store, store.state.horses[1]));
+  t.mock.timers.tick(60000);
+  await store.action('harvest-all');
+  await store.action('care-groom', grooming(store, true));
+  await store.action('care-pet', pet(store));
+  await store.action('care-feed', feed(store));
+  const staleFeed = feed(store);
+  await assert.rejects(store.action('care-groom', grooming(store, false)), /today/);
+  await assert.rejects(store.action('care-feed', staleFeed), /today/);
+  await assert.rejects(store.action('care-pet', pet(store, store.state.horses[1])), /Ready in 9 min/);
+  await assert.rejects(store.action('reset-care-actions'), /Enable Developer Settings/);
+  await store.action('save-profile', { name: 'Keeper', about: 'i<3horses', avatarSeed: 11 });
+  const before = store.snapshot();
+
+  await store.action('reset-care-actions');
+  const loaded = await reopen();
+  const after = loaded.snapshot();
+  for (const [index, horse] of after.horses.entries()) {
+    assert.equal(horse.care, undefined);
+    assert.deepEqual(horse.skills, before.horses[index].skills);
+  }
+  assert.deepEqual(after.horses[2], before.horses[2]);
+  for (const key of ['inventory', 'quests', 'gold', 'settings']) assert.deepEqual(after[key], before[key]);
+  assert.deepEqual(await loaded.action('reset-care-actions'), after);
+  await assert.rejects(loaded.action('care-feed', staleFeed), /changed/);
+  await loaded.action('care-groom', grooming(loaded, false));
+  await loaded.action('care-pet', pet(loaded));
+  await loaded.action('care-pet', pet(loaded, loaded.state.horses[1]));
+  await loaded.action('care-feed', feed(loaded));
+  assert.equal(loaded.state.horses[0].skills.bond.xp, before.horses[0].skills.bond.xp + 20);
 });

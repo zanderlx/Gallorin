@@ -80,6 +80,36 @@ test('Opening an older save draws once without disturbing undo, inventory or exi
   assert.equal(item(await restored.action('refresh-quests'), 'weekly', 'dailies').progress, 1);
 });
 
+test('Developer quest reset restores claimable login and preserves the save outside the board', async t => {
+  const { store, reopen } = await fixture(t);
+  await assert.rejects(store.action('reset-quest-progress'), /Enable Developer Settings/);
+  await store.action('save-profile', { name: 'Keeper', about: 'i<3horses', avatarSeed: 11 });
+  await claim(store, 'daily', 'login');
+  await forage(store, 'before-reset');
+  const before = store.snapshot();
+
+  const reset = await store.action('reset-quest-progress');
+  for (const [period, board] of Object.entries(reset.quests)) {
+    assert.equal(board.key, before.quests[period].key);
+    assert.deepEqual(
+      board.items.map(q => [q.id, q.target]),
+      before.quests[period].items.map(q => [q.id, q.target])
+    );
+    assert.ok(board.items.every(q => !q.claimed));
+  }
+  assert.equal(item(reset, 'daily', 'login').progress, 1);
+  assert.equal(item(reset, 'daily', 'forage').progress, 0);
+  assert.deepEqual(item(reset, 'daily', 'groom').horseIds, []);
+  assert.equal(item(reset, 'weekly', 'dailies').progress, 1);
+  assert.equal(item(reset, 'monthly', 'weeklies').progress, 0);
+  assert.deepEqual({ ...reset, quests: before.quests, savedAt: before.savedAt }, before);
+
+  const loaded = await reopen();
+  assert.deepEqual(loaded.state.quests, reset.quests);
+  await claim(loaded, 'daily', 'login');
+  await assert.rejects(claim(loaded, 'daily', 'login'), /no reward/);
+});
+
 test('Only matched, completed rounds count, including after a reload. Retries and legacy item grants do not', async t => {
   const { store, reopen } = await fixture(t);
   await store.action('refresh-quests');

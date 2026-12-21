@@ -38,6 +38,18 @@ export function offerTreat(stage, root, { rules, finish }) {
     stage.disabled = false;
     for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
     setHTML(target, harvestIcon(choice));
+    const image = button.querySelector('img');
+    const setCursor = () => {
+      if (choice !== button.dataset.treat || !image.naturalWidth) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 38;
+      canvas.getContext('2d').drawImage(image, 0, 0, 38, 38);
+      const cursor = 'url("' + canvas.toDataURL() + '") 19 19, pointer';
+      stage.style.cursor = cursor;
+      button.style.setProperty('--treat-cursor', cursor);
+    };
+    if (image.complete) setCursor();
+    else image.addEventListener('load', setCursor, { once: true });
     const name = careFoods.find(f => f.id === choice).name;
     status.textContent = 'Offer ' + name + ' ×' + rules.feedCost;
     stage.setAttribute('aria-label', status.textContent);
@@ -64,7 +76,7 @@ export function offerTreat(stage, root, { rules, finish }) {
     };
     let art;
     button.onpointermove = e => {
-      if (!button.hasPointerCapture(e.pointerId)) return;
+      if (e.pointerType === 'mouse' || !button.hasPointerCapture(e.pointerId)) return;
       if (!art) {
         art = button.querySelector('img').cloneNode();
         art.className = 'drag-treat';

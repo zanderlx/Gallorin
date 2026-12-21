@@ -25,7 +25,7 @@ import { bindInventory } from './inventory.js';
 import { generalStorePage, bindStore } from './general-store.js';
 import { questBoardPage, bindQuestBoard } from './quest-board.js';
 import { careStatus, careRules } from './care-rules.js';
-import { careObjectives, questsDue } from './quest-rules.js';
+import { careObjectives, questPeriods, questPreviews, questsDue } from './quest-rules.js';
 import { gardenPage, bindGarden } from './garden.js';
 import { foragingPage, bindForaging } from './foraging.js';
 import { handleInvalidHex, validHex, hexInputValue, protectHexSelection } from './hex-inputs.js';
@@ -246,6 +246,7 @@ async function action(type, payload, signal) {
   const goldChange = result.state.gold - state.gold;
   const previousState = state;
   state = result.state;
+  updateQuestBadge();
   updateEncounterCooldown();
   if (route.startsWith('wilds/'))
     void musicPlayer
@@ -264,6 +265,29 @@ function notify(message, error = false) {
   $('#toast').append(toast);
   setTimeout(() => toast.remove(), error ? 8000 : 4500);
 }
+function updateQuestBadge() {
+  const ready = Object.keys(questPeriods).some(period =>
+    state.quests[period].items.some(q => !questPreviews[q.id] && !q.claimed && q.progress === q.target)
+  );
+  const badge = $('#sidebar .quest-badge');
+  if (!ready) return badge?.remove();
+  const label = openGroups.has('Town')
+    ? $('#sidebar a[href="#town/quests"] > span')
+    : $('#sidebar [data-group="Town"] summary > span');
+  if (!label || label.contains(badge)) return;
+  if (badge) label.append(badge);
+  else
+    appendHTML(
+      label,
+      html`<span class="quest-badge" role="img" title="Quest rewards ready to claim" aria-label="Quest rewards ready to claim">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d="M12 8C6 9 3 6 5 3c2-3 6 0 7 5Zm0 0c6 1 9-2 7-5-2-3-6 0-7 5Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M2 9h20v4H2zM4 14h7v8H4zm9 0h7v8h-7z"/>
+        </svg>
+      </span>`
+    );
+}
+
 function renderChrome() {
   const navigationScroll = $('#sidebar nav')?.scrollTop ?? 0;
   for (const details of $('#sidebar').querySelectorAll('details')) {
@@ -274,8 +298,13 @@ function renderChrome() {
   applyWebsiteTheme(catalog, state);
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
   $('#sidebar').innerHTML = sidebar(route, state, openGroups, catalog, appVersion);
+  updateQuestBadge();
   bindNavigationDisclosures($('#sidebar'), {
-    onChange: (group, open) => (open ? openGroups.add(group) : openGroups.delete(group)),
+    onChange: (group, open) => {
+      if (open) openGroups.add(group);
+      else openGroups.delete(group);
+      if (group === 'Town') updateQuestBadge();
+    },
     onWildsOpen: () => {
       location.hash = 'wilds/aetherion';
     }
