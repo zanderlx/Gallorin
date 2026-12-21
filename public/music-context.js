@@ -37,6 +37,7 @@ const sectionDefinitions = [
       ['town/garden', 'Garden'],
       ['town/store', 'General Store'],
       ['town/plush', 'Plush Machine'],
+      ['town/quests', 'Quest Board'],
       ['town/spirit', 'Spirit Tame']
     ]
   ],

@@ -1,3 +1,4 @@
+import { refreshQuests, recordForaging, claimQuest } from './quests.js';
 import { validateTownSettings } from '../public/town-settings.js';
 import { validateDeveloperChanges } from '../public/developer-registry.js';
 import { rememberPlots, plantSeed, harvestGarden, buyPlot, clearPlot } from './garden.js';
@@ -523,7 +524,17 @@ export class GameStore {
         this.state = next;
         return next;
       }
-      if (type === 'complete-forage') {
+      const refreshed = refreshQuests(next);
+      if (type === 'refresh-quests') {
+        if (!refreshed) return this.state;
+        // Calendar housekeeping must not replace the player's one-step undo.
+        await this.persist(next, false);
+        this.state = next;
+        return next;
+      }
+      if (type === 'claim-quest') {
+        claimQuest(next, payload);
+      } else if (type === 'complete-forage') {
         if (
           typeof payload.roundId !== 'string' ||
           !/^[a-zA-Z0-9-]{1,64}$/.test(payload.roundId) ||
@@ -537,6 +548,7 @@ export class GameStore {
         )
           throw new Error('Choose valid forage totals.');
         if (next.foragingReceipts?.some(receipt => receipt.id === payload.roundId)) return this.state;
+        recordForaging(next, payload.counts);
         const rewards = Object.entries(payload.counts).flatMap(([food, count]) => forageRewards(food, count));
         for (const reward of rewards) addItem(next, reward);
         next.foragingReceipts = [...(next.foragingReceipts || []).slice(-63), { id: payload.roundId, rewards }];

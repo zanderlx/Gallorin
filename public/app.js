@@ -21,6 +21,8 @@ import { syncZoneSelectionButtons, setZoneSelection, zoneAllSelected } from './z
 import { developerPage, bindDeveloper } from './developer-settings.js';
 import { bindInventory } from './inventory.js';
 import { generalStorePage, bindStore } from './general-store.js';
+import { questBoardPage, bindQuestBoard } from './quest-board.js';
+import { questsDue } from './quest-rules.js';
 import { gardenPage, bindGarden } from './garden.js';
 import { foragingPage, bindForaging } from './foraging.js';
 import { handleInvalidHex, validHex, hexInputValue, protectHexSelection } from './hex-inputs.js';
@@ -305,6 +307,7 @@ function pageContent(pageRoute, pageState = state) {
       locations,
       catalog
     );
+  else if (route === 'town/quests') return questBoardPage(state);
   else if (route === 'town/garden') return gardenPage(state);
   else if (route === 'town/store') return generalStorePage(state);
   else if (route === 'activities/foraging') return foragingPage();
@@ -354,6 +357,7 @@ function render() {
   }
   if (route.startsWith('inventory/')) pageCleanup = bindInventory(main, route, state, { action, render, notify });
   if (route === 'town/store') bindStore(main, state, { action, render, notify });
+  if (route === 'town/quests') pageCleanup = bindQuestBoard(main, state, { action, notify, renderChrome });
   if (route === 'town/garden') pageCleanup = bindGarden(main, state, render);
 
   if (main.querySelector('.dev-workspace')) {
@@ -492,6 +496,7 @@ async function navigate({ initializeNavigation = false, discard = false } = {}) 
   paletteEditor.dialog.close();
   zoneEditor.close();
   try {
+    if (questsDue(state)) await action('refresh-quests');
     if (
       route.startsWith('wilds/') &&
       !state.encounters[route.split('/')[1]] &&
@@ -626,10 +631,11 @@ function syncResponsiveMenu() {
   const sidebarWidth = innerWidth <= 1200 ? 240 : 264;
   const tight = !!scene && innerWidth > 900 && scene.getBoundingClientRect().left < sidebarWidth + 16;
   document.body.classList.toggle('foraging-nav-collapsed', tight);
-  // Leave room for centered tables and all five Garden columns.
+  // Keep centered tables, Garden plots and quest actions clear of the sidebar.
   const drawer =
     innerWidth > 900 &&
-    ((route === 'dev/music' && innerWidth < 1300) || (route === 'town/garden' && innerWidth < 1150));
+    ((route === 'dev/music' && innerWidth < 1300) ||
+      (['town/garden', 'town/quests'].includes(route) && innerWidth < 1150));
   document.body.classList.toggle('centered-nav-collapsed', drawer);
   const mobile = matchMedia('(max-width: 900px)').matches || tight || drawer;
   if (!mobile) document.body.classList.remove('nav-open');

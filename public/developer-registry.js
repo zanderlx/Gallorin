@@ -1,6 +1,7 @@
 import { activitySettings } from './foraging-engine.js';
 import { defaultSaleModifiers, saleModifierFields } from './sale-pricing.js';
 import { defaultItemSalePrices } from './item-sales.js';
+import { questDefaults } from './quest-rules.js';
 import { townSections } from './town-settings.js';
 
 // Keys are also the allowlist for the atomic developer-settings action.
@@ -198,6 +199,51 @@ export function developerFields(defaults = {}) {
       hint: 'Gold earned per item.'
     })),
     'money sell'
+  );
+  add(
+    'Quest Board',
+    'Rewards',
+    'quests',
+    ['daily', 'weekly', 'monthly'].map(period => ({
+      key: period + 'Gold',
+      label: period[0].toUpperCase() + period.slice(1) + ' Gold per Quest',
+      value: questDefaults[period + 'Gold'],
+      min: 1,
+      hint: 'Applies to unclaimed and future rewards.'
+    })),
+    'quest gold payout'
+  );
+  add(
+    'Quest Board',
+    'Objectives',
+    'quests',
+    [
+      {
+        key: 'forageMax',
+        label: 'Maximum Foraging Rounds',
+        min: 1,
+        max: 100,
+        value: questDefaults.forageMax,
+        hint: 'From the next daily reset, draw a target between one and this many rounds.'
+      },
+      {
+        key: 'dailyGoal',
+        label: 'Daily Quests Required Each Week',
+        min: 1,
+        max: 14,
+        value: questDefaults.dailyGoal,
+        hint: 'Daily completions required from next Monday. Two are playable each day.'
+      },
+      {
+        key: 'weeklyGoal',
+        label: 'Weekly Quests Required Each Month',
+        min: 1,
+        max: 4,
+        value: questDefaults.weeklyGoal,
+        hint: 'Weekly completions required from next month. One is playable each week.'
+      }
+    ],
+    'quest targets missions'
   );
   for (const [section, rows] of townSections) {
     const store = section === 'General Store Prices';
