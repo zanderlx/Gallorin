@@ -53,7 +53,7 @@
   overflow: hidden;
   touch-action: none;
   user-select: none;
-  cursor: crosshair;
+  cursor: pointer;
   background: var(--panel-deep);
   box-shadow: 0 0 0 1px var(--card-border);
 }
@@ -101,6 +101,9 @@
   height: 38px;
   object-fit: contain;
   pointer-events: none;
+}
+.treat-tray button:active {
+  cursor: var(--treat-cursor, grabbing);
 }
 .muzzle,
 .drag-treat {
@@ -161,20 +164,19 @@
   height: 84px;
 }
 .pet-heart .icon {
+  display: block;
   width: 100%;
   height: 100%;
   color: var(--gold);
   stroke-width: 1px;
   fill: var(--panel-deep);
 }
-.pet-heart::after {
-  content: '';
+.pet-heart .icon + .icon {
   position: absolute;
   inset: 0;
-  background: var(--primary-border);
-  clip-path: inset(calc(100% - var(--filled)) 0 0);
-  mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 21L4 13C-3 6 6 0 12 7C18 0 27 6 20 13Z'/%3E%3C/svg%3E")
-    center/contain no-repeat;
+  fill: var(--primary-border);
+  /* The heart spans y=3 to y=21 in the 24-unit icon. */
+  clip-path: inset(calc(87.5% - var(--filled, 0%) * 0.75) 0 0);
 }
 .care-stage [data-spot] {
   position: absolute;

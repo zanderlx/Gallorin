@@ -3,7 +3,7 @@ import { html, raw, icon } from './ui.js';
 export function petting(rules, blocked) {
   return {
     disabled: false,
-    tools: html`<div class="pet-heart">${raw(icon('heart'))}</div>
+    tools: html`<div class="pet-heart">${raw(icon('heart'))}${raw(icon('heart'))}</div>
  <strong>${blocked ? 'Pet for fun' : '+' + rules.petXP + ' Bond XP'}</strong>
  <small>${blocked ? 'No extra rewards until the next turn.' : 'Stroke the forehead, cheek or neck.'}</small>`
   };

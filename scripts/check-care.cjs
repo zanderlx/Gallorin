@@ -85,7 +85,18 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   }
   await click('[data-basket]');
   await click('.shop-dialog [type="submit"]');
-  await go('stable/all');
+  await post('developer-settings', { 'care.brushSpots': 4, 'care.washSpots': 3 });
+  await win.loadURL(origin + '/?check=spots#stable/all');
+  await waitFor(() => !!document.querySelector('.horse-card-open'));
+  await open();
+  const remaining = () => run(() => document.querySelectorAll('[data-spot]:not([hidden])').length);
+  assert.equal(await remaining(), 4);
+  await click('[data-wash="1"]');
+  assert.equal(await remaining(), 3);
+  await shot('custom-wash');
+  await post('developer-settings', { 'care.brushSpots': 9, 'care.washSpots': 9 });
+  await win.loadURL(origin + '/?check=defaults#stable/all');
+  await waitFor(() => !!document.querySelector('.horse-card-open'));
   await open();
   await click('[data-wash="1"]');
   const { width, height } = require('electron').screen.getPrimaryDisplay().workAreaSize;
@@ -130,14 +141,23 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await stroke();
   await click('[data-profile-tab="overview"]');
   await click('[data-profile-tab="care"]');
-  assert.ok(await run(() => document.querySelector('[data-task]').textContent.includes('0 / 5')));
-  for (let i = 0; i < 22; i++) await stroke();
+  assert.ok(await run(() => document.querySelector('[data-task]').textContent.includes('0 / 9')));
+  for (const phase of ['Wet', 'Lather', 'Rinse', 'Brush']) {
+    for (let i = 0; i < 9; i++) {
+      assert.equal(await run(() => document.querySelector('[data-task]').textContent), phase + ' · ' + i + ' / 9');
+      assert.equal(await remaining(), 9 - i);
+      assert.ok(
+        await run(() => getComputedStyle(document.querySelector('.care-stage')).cursor.includes('data:image/svg+xml'))
+      );
+      await stroke();
+    }
+  }
   await waitFor(() => document.querySelector('.care-footer').textContent.includes('+20'));
   await shot('washed');
   await click('[data-move="1"]');
   await click('[data-wash="0"]');
   await run(() => document.querySelector('.care-stage').focus());
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 9; i++) {
     win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' });
     win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
     await pause(45);
@@ -193,6 +213,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-care="feed"]');
   await layouts('feed');
   await click('[data-treat="apple"]');
+  assert.ok(await run(() => getComputedStyle(document.querySelector('.care-stage')).cursor.includes('data:image/png')));
   await shot('offer');
   const muzzle = await run(() => {
     const b = document.querySelector('.muzzle').getBoundingClientRect();

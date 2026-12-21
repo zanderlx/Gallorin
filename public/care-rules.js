@@ -9,8 +9,8 @@ export const careSections = {
     { key: 'consumeBrush', label: 'Use up the required brush', value: false },
     { key: 'consumeHose', label: 'Use up the required hose', value: false },
     { key: 'soapCost', label: 'Soap per full wash', value: 1, max: 100, hint: 'Zero removes the soap requirement.' },
-    { key: 'brushSpots', label: 'Spots to brush', value: 7, min: 1, max: 9 },
-    { key: 'washSpots', label: 'Spots per wash stage', value: 5, min: 1, max: 9, hint: 'Wet, lather and rinse.' }
+    { key: 'brushSpots', label: 'Spots to brush', value: 9, min: 1, max: 9 },
+    { key: 'washSpots', label: 'Spots per wash stage', value: 9, min: 1, max: 9, hint: 'Wet, lather and rinse.' }
   ],
   Petting: [
     {
