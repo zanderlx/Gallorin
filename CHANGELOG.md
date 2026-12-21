@@ -6,6 +6,41 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
+## [1.5.0] - The Quest Board - 2026-12-21
+
+Care for your horses in Stables and visit the Quest Board in Town to claim gold before each reset.
+
+### Added
+
+- **Horse Care**
+  - Open Care in an owned horse’s profile. Brush its coat or give it a full wash with a hose and soap. The brush and hose are reusable. Only a finished wash uses soap.
+  - Stroke the horse’s portrait or hold Space to pet it. Offer a specific apple, carrot, berry, peach or mint from Inventory at its muzzle. Feeding uses one item.
+  - Earn Bond XP once per horse each day for grooming, petting and feeding. Full washes and rarer treats earn more. Extra pets are always free.
+  - Adjust supplies, food choices, interaction requirements, Bond XP, limits and cooldowns in Developer Settings under Horse Care.
+- **Quest Board**
+  - Log in daily and finish Wilds Foraging rounds with at least one match. Complete three daily quests for the weekly goal and three weekly quests for the monthly goal. Completions count immediately, even before you claim the gold.
+  - The board follows your computer’s calendar. Quests reset at midnight each day, on Mondays, and on the first of each month. The board catches up when you return.
+  - Groom 1–2 horses, pet a horse and feed 1–3 horses. Targets account for stable size. Different horses count by default, even before you open the board.
+  - Adjust gold rewards, future targets and whether care quests require different horses in Developer Settings. Breeding remains unavailable and excluded from totals.
+
+### Updated
+
+- **Compendium**
+  - Search, group and duplicate species, edit zone assignments and filter traits. Browse palettes in groups or a grid, search by color or species, preview and duplicate palettes, and adjust shared or individual color variation.
+- **Taming and horse sales**
+  - Sell a new catch from the naming prompt or save it to your stable. Both choices charge taming supplies once, on confirmation.
+
+## [1.4.4] - 2026-12-21
+
+Source update only. No separate installer was published.
+
+Older saves receive five ordinary lassos the first time you open them after updating.
+
+### Fixed
+
+- **Taming**
+  - The five lassos are added to any you already own. Using them or reopening the game will not repeat the grant. New players still receive the configured starting amount.
+
 ## [1.4.3] - 2026-12-20
 
 Grow apples in Town, use them to tame wild horses, or sell your harvest at the General Store.

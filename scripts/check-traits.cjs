@@ -47,7 +47,13 @@ const deadline = setTimeout(() => {
     if (details.level === 'error') errors.push(details.message);
   });
   await window.loadURL(origin + '/#dev/traits');
-  const run = fn => window.webContents.executeJavaScript('(' + fn.toString() + ')()');
+  const run = async fn => {
+    const result = await window.webContents.executeJavaScript(
+      '(async()=>{try{return {value:await (' + fn.toString() + ')()}}catch(error){return {failure:error.stack}}})()'
+    );
+    if (result.failure) throw new Error(result.failure);
+    return result.value;
+  };
   const wait = async fn => {
     for (let i = 0; i < 100; i++) {
       if (await run(fn)) return;
@@ -66,6 +72,74 @@ const deadline = setTimeout(() => {
     app.exit(0);
   };
   await wait(() => !!document.querySelector('.species-manager'));
+  if (process.argv.includes('--species-navigation')) {
+    await run(() => {
+      const get = s => document.querySelector(s);
+      const search = get('#definition-search');
+      search.value = 'rare';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      const group = get('[data-filter="groupBy"]');
+      group.value = 'tier';
+      group.dispatchEvent(new Event('change', { bubbles: true }));
+      const tier = get('[data-filter="tier"]');
+      tier.value = '2';
+      tier.dispatchEvent(new Event('change', { bubbles: true }));
+      if (document.querySelectorAll('.definition-list details').length !== 1) throw Error('Incorrect rarity groups');
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      const row = document.activeElement;
+      if (row.dataset.rarityTier !== '2') throw Error('Arrow navigation missed matching species');
+      row.click();
+      get('#species-tab-traits').click();
+      if (
+        get('#definition-search').value !== 'rare' ||
+        get('[data-filter="tier"]').value !== '2' ||
+        !get('.definition-list details .selected')
+      )
+        throw Error('Lost species browser state');
+      const query = get('#trait-search');
+      query.value = get('[data-trait-values]').value.split('\n')[0];
+      query.dispatchEvent(new Event('input', { bubbles: true }));
+      if (!get('details[open] [data-jump]') || get('#species-tab-overview').disabled)
+        throw Error('Search should reveal traits without dirtying the form');
+      get('[data-action="species-preview"]').click();
+      get('dialog[open] [data-gallery-close]').click();
+      get('#species-tab-palettes').click();
+      get('[data-action="palette-group-toggle"]').click();
+      get('#assigned-only').click();
+      if (get('[data-zone-palette-choice]:not(:checked)')) throw Error('Assigned filter includes unchecked choices');
+      get('#species-palettes-form [type=reset]').click();
+      get('#species-tab-overview').click();
+      get('.species-match button').click();
+      globalThis.originalSpecies = get('.species-manager').dataset.speciesId;
+      get('[popovertarget="species-actions"]').click();
+      get('#species-actions [data-action="duplicate-definition"]').click();
+      const name = get('#definition-form [name=name]');
+      if (!name.value.endsWith(' copy') || get('#definition-form').dataset.id) throw Error('Invalid duplicate draft');
+      globalThis.newName = name.value;
+      name.dispatchEvent(new KeyboardEvent('keydown', { ctrlKey: true, key: 's', bubbles: true }));
+    });
+    await wait(() => !!document.querySelector('.species-manager').dataset.speciesId);
+    await run(async () => {
+      const { catalog } = await (await fetch('/api/state')).json();
+      const copy = catalog.species.find(s => s.name === globalThis.newName);
+      const original = catalog.species.find(s => s.id === globalThis.originalSpecies);
+      if (!copy || copy.id === original.id || JSON.stringify(copy.traits) !== JSON.stringify(original.traits))
+        throw Error('Duplicate did not preserve traits');
+    });
+    window.setContentSize(800, 640);
+    await wait(() => !!document.querySelector('.species-switch').offsetWidth);
+    await run(() => {
+      document
+        .querySelector('.species-switch')
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true }));
+      if (!document.querySelector('#species-browser:popover-open')) throw Error('Ctrl+F did not open drawer');
+      document.querySelector('.definition-list details button').click();
+      if (document.querySelector('#species-browser:popover-open') || !document.activeElement.matches('.species-switch'))
+        throw Error('Drawer selection did not restore focus');
+    });
+    await finish('Species navigation and duplication');
+    return;
+  }
   if (process.argv.includes('--species-list-case-only')) {
     await run(() => {
       const row = document.querySelector('.species-manager .definition-list-item');
@@ -178,11 +252,11 @@ const deadline = setTimeout(() => {
   if (process.argv.includes('--layout-only')) {
     await run(() => {
       const search = document.querySelector('#definition-search').getBoundingClientRect();
-      const sort = document.querySelector('#species-sort').getBoundingClientRect();
+      const sort = document.querySelector('.species-filter-toggle').getBoundingClientRect();
       const tab = document.querySelector('#species-tab-overview').getBoundingClientRect();
       const list = document.querySelector('.species-manager .library-list-panel').getBoundingClientRect();
       const details = document.querySelector('.species-manager #species-tab-panel').getBoundingClientRect();
-      if (sort.left < search.right) throw new Error('Sort By is not right of Find A Species');
+      if (sort.left < search.right) throw new Error('Filter is not right of Search');
       if (Math.abs(search.top - sort.top) > 1 || Math.abs(sort.top - tab.top) > 1)
         throw new Error('Search, sort and species tabs are not aligned');
       if (Math.abs(list.top - details.top) > 1) throw new Error('Species list and details panels are not aligned');
@@ -194,6 +268,38 @@ const deadline = setTimeout(() => {
       if (fields.some(field => Math.abs(field.top - fields[0].top) > 1) || fields[2].left < fields[1].right)
         throw new Error('Name, Rarity and Group fields are not aligned in order');
     });
+    for (const width of [800, 1024, 1100, 1101, 1280, 1440]) {
+      window.setContentSize(width, width === 800 ? 640 : 768);
+      await run(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      if ((await run(() => innerWidth)) !== width) throw new Error('Did not resize to ' + width);
+      await run(() => {
+        const rect = s => document.querySelector(s).getBoundingClientRect();
+        const browse = rect('.species-switch');
+        const create = rect('.species-manager [data-action="new-definition"]');
+        if (innerWidth <= 1100) {
+          if (
+            !browse.width ||
+            browse.right > create.left ||
+            Math.abs(browse.top - create.top) > 1 ||
+            document.querySelector('.species-switch').textContent.trim() !== 'Browse Species'
+          )
+            throw Error('Compact species actions must share a row');
+        } else if (browse.width) throw Error('Duplicate desktop navigation');
+        const form = document.querySelector('#definition-form');
+        const name = form.querySelector('[name="name"]').value;
+        if (form.querySelector('h2') || !name)
+          throw Error('Only the Name field should identify the species in Overview');
+        for (const tab of ['traits', 'palettes', 'zones', 'overview']) {
+          document.querySelector('#species-tab-' + tab).click();
+          const tabs = rect('.species-tabs');
+          const menu = rect('[popovertarget="species-actions"]');
+          if (!menu.width || menu.left < tabs.right || menu.top < tabs.top - 1 || menu.bottom > tabs.bottom + 1)
+            throw Error('Misaligned species menu on ' + tab);
+          if (tab !== 'overview' && !document.querySelector('#species-tab-panel h2').textContent.includes(name))
+            throw Error('Missing species context on ' + tab);
+        }
+      });
+    }
     await finish('Species control layout check');
     return;
   }
@@ -201,7 +307,7 @@ const deadline = setTimeout(() => {
     await run(() => {
       if (document.querySelector('.species-detail-heading h2')) throw new Error('Redundant species heading remains');
       document.querySelector('[data-action="species-tab"][data-tab="traits"]').click();
-      if (document.querySelector('#trait-search')) throw new Error('Trait search remains');
+      if (!document.querySelector('#trait-search')) throw new Error('Missing trait search');
       const add = document.querySelector('[data-action="add-trait-category"]');
       if (add.closest('form')?.id !== 'traits-form') throw new Error('Add category is outside the Traits card');
       add.click();
@@ -318,7 +424,7 @@ const deadline = setTimeout(() => {
     if ([...document.querySelectorAll('.trait-category-card')].some(r => !r.querySelector('input').value))
       throw new Error('Cancel kept draft category');
   });
-  const output = resolve(__dirname, '../test-results');
+  const output = join(directory, 'screenshots');
   await mkdir(output, { recursive: true });
   const capture = async name => {
     await run(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -332,6 +438,24 @@ const deadline = setTimeout(() => {
   await run(() => document.querySelector('[data-action="species-tab"][data-tab="zones"]').click());
   await capture('species-spawning.png');
   await run(() => {
+    const assign = document.querySelector('[data-action="species-assign"]');
+    if (!assign) throw new Error('Missing unassigned zone');
+    globalThis.assignment = document.querySelector('#species-zone').value;
+    assign.click();
+    const species = document.querySelector('.species-manager').dataset.speciesId;
+    const row = [...document.querySelectorAll('[data-zone-species]')].find(el => el.dataset.zoneSpecies === species);
+    if (!row?.querySelector('input').checked || !row.closest('details').open)
+      throw new Error('Assignment did not reveal and select the current species');
+    document.querySelector('#zone-form').requestSubmit();
+  });
+  await wait(
+    () =>
+      !document.querySelector('dialog[open]') &&
+      [...document.querySelectorAll('[data-action="species-open-zone"]')].some(
+        b => b.dataset.id === globalThis.assignment
+      )
+  );
+  await run(() => {
     const edit = document.querySelector('[data-action="species-open-zone"]');
     if (!edit) throw new Error('Species spawning overview is empty');
     globalThis.expectedZone = edit.dataset.id;
@@ -341,7 +465,8 @@ const deadline = setTimeout(() => {
   await run(() => {
     if (document.querySelector('#zone-form').dataset.id !== globalThis.expectedZone)
       throw new Error('Opened wrong zone');
-    location.hash = 'dev/species';
+    if (location.hash !== '#dev/species') throw new Error('Zone editor left Species');
+    document.querySelector('#zone-form').closest('dialog').close();
   });
   await wait(() => !!document.querySelector('.species-manager'));
   await run(() => document.querySelector('[data-action="species-tab"][data-tab="overview"]').click());

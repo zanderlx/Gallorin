@@ -1,3 +1,4 @@
+import { careRules } from './care-rules.js';
 import { tamingOptions } from './taming.js';
 import { cropDescription } from './orchard.js';
 import { html, raw, number, icon, setHTML } from './ui.js';
@@ -81,7 +82,15 @@ function description(item, state) {
       : 'Lasso taming is disabled in Developer Settings.';
   }
   if (item.crop) return `Grow ${cropDescription(state, item.crop)} in the Garden.`;
-  return 'Horse care item. Bonding is not available yet.';
+  const rules = careRules(state);
+  if (item.id === 'soap')
+    return rules.soapCost ? 'Full Wash uses ' + rules.soapCost + ' soap per horse.' : 'Full Wash needs no soap.';
+  const brush = item.id === 'brush';
+  if (!rules[item.id + 'Required']) return item.name + ' is optional under the current care settings.';
+  return (
+    (brush ? 'Quick Brush and Full Wash. ' : 'Full Wash. ') +
+    (rules[brush ? 'consumeBrush' : 'consumeHose'] ? 'Uses one per groom.' : 'Reusable.')
+  );
 }
 
 function purchaseForm(state, item, owned, price, selling) {

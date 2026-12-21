@@ -9,6 +9,7 @@ export function formSignature(form) {
     [...form.elements]
       .filter(
         el =>
+          !el.hasAttribute?.('data-browse') &&
           ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) &&
           (!['zone-form', 'species-palettes-form'].includes(form.id) || el.name)
       )
@@ -31,7 +32,9 @@ export function restoreBaseline(form, baseline) {
 export function updateFormState(form) {
   if (!form || !baselines.has(form)) return;
   const changed = formSignature(form) !== baselines.get(form);
-  for (const button of form.querySelectorAll('button[type="submit"],button[type="reset"]')) button.hidden = !changed;
+  for (const button of form.querySelectorAll('button[type="submit"],button[type="reset"]'))
+    if (form.dataset?.kind === 'palettes') button.disabled = !changed;
+    else button.hidden = !changed;
 }
 export function trackForms(root) {
   for (const form of root.querySelectorAll(

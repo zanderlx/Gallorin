@@ -23,6 +23,39 @@ async function fixture(t) {
   });
   return { directory, store: await new GameStore(directory, catalog, defaults, { rng: () => 0.5 }).init() };
 }
+test('palette variation stays in Compendium and persists without Developer Settings', async t => {
+  const { directory, store } = await fixture(t);
+  const key = 'spawning.paletteVariationPercent';
+  assert.ok(!developerFields(defaults).some(f => f.id === key));
+  await store.action('spawn-settings', { paletteVariationPercent: 42 });
+  await assert.rejects(store.action('developer-settings', { [key]: 50 }), /Unknown developer setting/);
+  await assert.rejects(store.action('spawn-settings', { paletteVariationPercent: 101 }));
+  const reopened = await new GameStore(directory, catalog, defaults).init();
+  assert.equal(reopened.getCatalog().spawning.paletteVariationPercent, 42);
+  await reopened.action('spawn-settings', { paletteVariationPercent: 25 });
+  assert.equal(
+    (await new GameStore(directory, catalog, defaults).init()).getCatalog().spawning.paletteVariationPercent,
+    25
+  );
+});
+test('linked palettes follow explicit species assignments in both editors', async t => {
+  const { directory, store } = await fixture(t);
+  const species = store.getCatalog().species[0];
+  const p = store.getCatalog().palettes.find(entry => entry.name === 'Clown');
+  await store.action('save-definition', { kind: 'species', id: species.id, values: { ...species, palettePool: [] } });
+  await store.action('save-definition', {
+    kind: 'palettes',
+    id: p.id,
+    values: { ...p, global: false, speciesIds: [species.id], variationPercent: 25 }
+  });
+  const reopened = await new GameStore(directory, catalog, defaults).init();
+  const saved = reopened.getCatalog().species.find(s => s.id === species.id);
+  assert.deepEqual(saved.palettePool, [p.name]);
+  await reopened.action('save-definition', { kind: 'species', id: saved.id, values: { ...saved, palettePool: [] } });
+  const updated = reopened.getCatalog().palettes.find(entry => entry.id === p.id);
+  assert.deepEqual(updated.speciesIds, []);
+  assert.equal(updated.variationPercent, 25);
+});
 test('developer registry searches aliases, keeps IDs unique and supplies missing save defaults', () => {
   const fields = developerFields(defaults);
   assert.equal(new Set(fields.map(f => f.id)).size, fields.length);

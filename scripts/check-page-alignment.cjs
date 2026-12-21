@@ -136,6 +136,7 @@ const deadline = setTimeout(() => app.exit(1), 90000);
         if (route === 'dev/species' || route === 'dev/trait-gallery') {
           const centered = await run(() => {
             const input = document.querySelector('#main input[type="search"]');
+            if (input.closest('#species-browser[popover]')) document.querySelector('.species-switch').click();
             input.value = 'no-matching-species';
             input.dispatchEvent(new Event('input', { bubbles: true }));
             const message = document.querySelector('#definition-no-results, .trait-gallery-grid .grid-empty');

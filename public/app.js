@@ -1,5 +1,7 @@
 import { openHorseColorPicker } from './horse-color-picker.js';
-import { traitGalleryPage, bindTraitGallery } from './trait-gallery.js';
+import { bindSpeciesBrowser, filterSpecies, rememberSpeciesScroll, initSpeciesKeys } from './species-browser.js';
+import { speciesPaletteNames } from './species-palette-rules.js';
+import { traitGalleryPage, bindTraitGallery, openTraitGallery } from './trait-gallery.js';
 import { setProvidedHorseArtwork } from './art.js';
 import { bindHorseFilters, readHorseFilters } from './horse-filters.js';
 import { bindHorseFolders } from './horse-folders.js';
@@ -15,18 +17,22 @@ import { createGoldFeedback } from './gold-feedback.js';
 import { openEmojiPicker } from './emoji-picker.js';
 import { createDefinitionTransfers } from './definition-transfer.js';
 import { createPaletteTransfers } from './palette-transfer.js';
-import { palettesManagerPage, createPaletteEditor, updatePaletteGrid } from './palettes-manager.js';
+import { palettesManagerPage, createPaletteEditor, bindPaletteLibrary } from './palettes-manager.js';
 import { updateZonePalettes, syncZonePaletteChoice } from './zone-palettes.js';
 import { syncZoneSelectionButtons, setZoneSelection, zoneAllSelected } from './zone-selection.js';
 import { developerPage, bindDeveloper } from './developer-settings.js';
 import { bindInventory } from './inventory.js';
 import { generalStorePage, bindStore } from './general-store.js';
+import { questBoardPage, bindQuestBoard } from './quest-board.js';
+import { careStatus, careRules } from './care-rules.js';
+import { careObjectives, questsDue } from './quest-rules.js';
 import { gardenPage, bindGarden } from './garden.js';
 import { foragingPage, bindForaging } from './foraging.js';
 import { handleInvalidHex, validHex, hexInputValue, protectHexSelection } from './hex-inputs.js';
 import { raritiesManagerPage, readRaritySettings, syncRarityControls } from './rarities-manager.js';
 import { defaultRaritySettings, rarityNames, raritySettings } from './rarity-settings.js';
 import { horseCardRank } from './horse-rank.js';
+import { tamingCost } from './taming.js';
 import { saleQuoteBreakdown } from './sale-quote.js';
 import { horseSalePrice } from './sale-pricing.js';
 import { personalityForm, togglePersonalities } from './personalities-manager.js';
@@ -51,6 +57,7 @@ import { createHorseDialogs } from './horse-dialogs.js';
 import { icon, sidebar, navigationSection, escapeHTML as e, number, setHTML, appendHTML, raw, html } from './ui.js';
 import { wildPage, stablePage, collectionCards, savesPage, plannedPage, routeTitle } from './pages.js';
 import { profileContent } from './profile.js';
+import { bindCare } from './horse-care.js';
 import { bindProfileTabs, selectProfileTab } from './profile-layout.js';
 import { bindHorseArtViewer } from './horse-art-viewer.js';
 import { locationsFor, newZoneDraft, randomZone, validateZone } from './zones.js';
@@ -119,6 +126,7 @@ const openGroups = new Set();
 let pageCleanup = () => {};
 const $ = selector => document.querySelector(selector);
 const main = $('#main');
+initSpeciesKeys(main);
 const musicPlayer = createMusicPlayer({
   notify,
   getLocations: () => (catalog && state ? locationsFor(catalog, state) : [])
@@ -142,6 +150,7 @@ document.addEventListener('click', event => {
 bindProfileTabs();
 const horseArtViewer = bindHorseArtViewer();
 const profile = $('#profile');
+const prepareCare = bindCare(profile, { getState: () => state, action, inspect });
 const confirmation = $('#confirm');
 const personalityCreation = document.createElement('dialog');
 personalityCreation.className = 'personality-creation-dialog';
@@ -305,6 +314,7 @@ function pageContent(pageRoute, pageState = state) {
       locations,
       catalog
     );
+  else if (route === 'town/quests') return questBoardPage(state);
   else if (route === 'town/garden') return gardenPage(state);
   else if (route === 'town/store') return generalStorePage(state);
   else if (route === 'activities/foraging') return foragingPage();
@@ -354,6 +364,7 @@ function render() {
   }
   if (route.startsWith('inventory/')) pageCleanup = bindInventory(main, route, state, { action, render, notify });
   if (route === 'town/store') bindStore(main, state, { action, render, notify });
+  if (route === 'town/quests') pageCleanup = bindQuestBoard(main, state, { action, notify, renderChrome });
   if (route === 'town/garden') pageCleanup = bindGarden(main, state, render);
 
   if (main.querySelector('.dev-workspace')) {
@@ -372,8 +383,14 @@ function render() {
       guardDeveloper = null;
     };
   }
-  if (route === 'stable/all' || route === 'dev/colors' || main.querySelector('.encounters'))
-    pageCleanup = bindPagePanel(main, route, state, catalog, panelPreferences);
+  if (route === 'stable/all' || route === 'dev/colors' || main.querySelector('.encounters')) {
+    const disposeLibrary = route === 'dev/colors' ? bindPaletteLibrary(main, catalog, action, notify) : null;
+    const disposePanel = bindPagePanel(main, route, state, catalog, panelPreferences);
+    pageCleanup = () => {
+      disposeLibrary?.();
+      disposePanel();
+    };
+  }
   if (route === 'activities/foraging' && !foraging)
     foraging = bindForaging(main, {
       getSettings: () => state.settings.activities,
@@ -429,6 +446,7 @@ function render() {
   }
   document.title = `Gallorin v${appVersion} · ${routeTitle(route, locationsFor(catalog, state))}`;
   trackForms(main);
+  if (main.querySelector('.species-manager')) bindSpeciesBrowser(main);
 }
 
 let guardDeveloper;
@@ -454,6 +472,11 @@ async function navigate({ initializeNavigation = false, discard = false } = {}) 
     const available = locationsFor(catalog, state).find(zone => zone.enabled);
     route = available ? `wilds/${available.id}` : 'stable/all';
     history.replaceState(null, '', `#${route}`);
+  }
+  const careId = route.startsWith('stable/care/') ? route.slice('stable/care/'.length) : '';
+  if (careObjectives.includes(careId)) {
+    route = 'stable/all';
+    history.replaceState(null, '', '#' + route);
   }
   const movedRoutes = {
     'dev/horse-updates': 'stable/all',
@@ -492,6 +515,7 @@ async function navigate({ initializeNavigation = false, discard = false } = {}) 
   paletteEditor.dialog.close();
   zoneEditor.close();
   try {
+    if (questsDue(state)) await action('refresh-quests');
     if (
       route.startsWith('wilds/') &&
       !state.encounters[route.split('/')[1]] &&
@@ -505,7 +529,17 @@ async function navigate({ initializeNavigation = false, discard = false } = {}) 
       '.foraging-dialog:has([data-foraging-restart]:not([hidden])) [data-foraging-start]'
     );
     (resume || main).focus({ preventScroll: true });
-    window.scrollTo({ top: 0 });
+    if (route !== 'dev/colors') window.scrollTo({ top: 0 });
+    if (careObjectives.includes(careId)) {
+      const item = state.quests.daily.items.find(item => item.id === careId);
+      const rules = careRules(state);
+      const horse =
+        state.horses.find(
+          h => !careStatus(h, careId, rules).blocked && (!item?.distinct || !item.horseIds.includes(h.id))
+        ) || state.horses[0];
+      if (horse) inspect(horse.id, { id: careId });
+      else notify('Tame a horse in the Wilds to start care.');
+    }
   } catch (error) {
     notify(error.message, true);
   }
@@ -535,6 +569,17 @@ function readZoneForm(form) {
     palettePool: values.getAll('palettePool')
   };
 }
+function focusZoneSpecies(assign) {
+  const row = [...$('#zone-form').querySelectorAll('[data-zone-species]')].find(
+    el => el.dataset.zoneSpecies === main.querySelector('.species-manager').dataset.speciesId
+  );
+  if (!row) return;
+  row.closest('details').open = true;
+  const choice = row.querySelector('input');
+  if (assign && !choice.checked) choice.click();
+  row.querySelector('input[type=number]').focus();
+  row.scrollIntoView({ block: 'center' });
+}
 function showZoneDraft(draft) {
   zoneEditor.open(draft);
   trackForms(zoneEditor.dialog);
@@ -547,7 +592,7 @@ function showDefinition(kind, draft) {
     return;
   }
   if (kind === 'palettes') {
-    paletteEditor.open(draft, panelPreferences);
+    paletteEditor.open(draft, panelPreferences, catalog);
     trackForms(paletteEditor.dialog);
     if (!draft.id && draft.name)
       restoreBaseline(paletteEditor.dialog.querySelector('#definition-form'), 'new-palette-copy');
@@ -583,16 +628,22 @@ function showDefinition(kind, draft) {
   $('#definition-form input[name="name"]')?.focus({ preventScroll: kind !== 'siteThemes' });
 }
 function showSpecies(draft, tab = speciesTab) {
-  const listScroll = main.querySelector('.species-manager .definition-list')?.scrollTop ?? 0;
+  rememberSpeciesScroll(main);
+  const previous = main.querySelector('.species-manager')?.dataset.speciesId;
   selectedSpeciesId = draft?.id;
   speciesTab = tab;
   setHTML(main, raw(speciesManagerPage(catalog, state, draft, tab, speciesSort, speciesSortDirection)));
   trackForms(main);
   if (draft && !draft.id && draft.name) restoreBaseline($('#definition-form'), 'unsaved-species-draft');
   syncSpeciesControls(main);
-  main.querySelector('.species-manager .definition-list').scrollTop = listScroll;
+  bindSpeciesBrowser(main);
+  if (draft && !draft.id) {
+    const form = $('#definition-form');
+    form.dataset.returnSpecies = previous || '';
+    form.elements.namedItem('name').select();
+  }
 }
-function inspect(id) {
+function inspect(id, care) {
   const horse = findHorse(id);
   if (!horse) return;
   const currentTab =
@@ -611,7 +662,8 @@ function inspect(id) {
     overrideContent: horseOverrideControls(horse, state, catalog)
   });
   horseUpdates.initialize();
-  selectProfileTab(profile, currentTab || 'overview');
+  prepareCare(care);
+  selectProfileTab(profile, care ? 'care' : currentTab || 'overview');
   trackForms(profile);
   if (!profile.open) profile.showModal();
 }
@@ -626,10 +678,11 @@ function syncResponsiveMenu() {
   const sidebarWidth = innerWidth <= 1200 ? 240 : 264;
   const tight = !!scene && innerWidth > 900 && scene.getBoundingClientRect().left < sidebarWidth + 16;
   document.body.classList.toggle('foraging-nav-collapsed', tight);
-  // Leave room for centered tables and all five Garden columns.
+  // Keep centered tables, Garden plots and quest actions clear of the sidebar.
   const drawer =
     innerWidth > 900 &&
-    ((route === 'dev/music' && innerWidth < 1300) || (route === 'town/garden' && innerWidth < 1150));
+    ((route === 'dev/music' && innerWidth < 1300) ||
+      (['town/garden', 'town/quests'].includes(route) && innerWidth < 1150));
   document.body.classList.toggle('centered-nav-collapsed', drawer);
   const mobile = matchMedia('(max-width: 900px)').matches || tight || drawer;
   if (!mobile) document.body.classList.remove('nav-open');
@@ -639,14 +692,16 @@ function syncResponsiveMenu() {
   $('.mobile-menu')?.setAttribute('aria-expanded', String(mobile && opened));
 }
 function askToSell(id) {
+  const { method, name } = horseDialogs.pendingTame(id) || {};
   confirmation.classList.remove('eye-delete-confirm');
   const horse = findHorse(id);
   const quote = horseSalePrice(horse, state.settings);
+  const cost = method && tamingCost(state, method);
   setHTML(
     confirmation,
     html`<div class="dialog-top"><button class="icon-button" data-action="cancel-sell" aria-label="Cancel sale">${raw(icon('close'))}</button></div>
-    <h2 id="confirm-title">Sell ${horse.name || horse.species}?</h2>
-    <p>You’ll receive <strong>${number(quote.total)} gold</strong>. This horse will leave your care, and its full profile will be kept in your sold-horse history.</p>
+    <h2 id="confirm-title">Sell ${name || horse.name || horse.species}?</h2>
+    <p>${cost ? 'Selling uses ' + cost + '. ' : ''}You’ll receive <strong>${number(quote.total)} gold</strong>. This horse will leave your care, and its full profile will be kept in your sold-horse history.</p>
     ${raw(saleQuoteBreakdown(quote))}
     <div class="form-actions"><button class="button secondary" data-action="cancel-sell" autofocus>Keep this horse</button>
     <button class="button primary" data-action="confirm-sell" data-id="${id}">Sell horse</button></div>`
@@ -719,12 +774,7 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]');
   if (!button || busy) return;
   const { action: intent, id } = button.dataset;
-  if (intent === 'species-sort-direction') {
-    speciesSortDirection = button.dataset.direction === 'asc' ? 'desc' : 'asc';
-    button.dataset.direction = speciesSortDirection;
-    updateSpeciesSort(main);
-    return;
-  }
+  button.closest('#species-actions:popover-open')?.hidePopover();
   if (intent === 'species-tab') {
     const species = catalog.species.find(s => s.id === main.querySelector('.species-manager').dataset.speciesId);
     showSpecies(species, button.dataset.tab);
@@ -733,10 +783,15 @@ document.addEventListener('click', async event => {
     selectedTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return;
   }
+  if (intent === 'species-assign') {
+    showZoneDraft(locationsFor(catalog, state).find(z => z.id === $('#species-zone').value));
+    focusZoneSpecies(true);
+    return;
+  }
+  if (intent === 'species-preview') return openTraitGallery(button, catalog);
   if (intent === 'species-open-zone') {
-    history.pushState(null, '', '#dev/locations');
-    await navigate();
     showZoneDraft(locationsFor(catalog, state).find(z => z.id === id));
+    focusZoneSpecies(false);
     return;
   }
   if (['toggle-mutation', 'toggle-all-mutations', 'toggle-mutation-section'].includes(intent))
@@ -783,9 +838,22 @@ document.addEventListener('click', async event => {
     updateEyeGrid(main, catalog);
     return;
   }
-  if (intent === 'palette-sort-direction') {
-    button.dataset.direction = button.dataset.direction === 'asc' ? 'desc' : 'asc';
-    updatePaletteGrid(main, catalog);
+  if (intent === 'palette-group-toggle') {
+    const choices = [...button.closest('.zone-palette-group').querySelectorAll('[data-zone-palette-choice]')];
+    const checked = choices.some(c => !c.checked);
+    for (const choice of choices) {
+      choice.checked = checked;
+      syncZonePaletteChoice(button.form, choice);
+    }
+    const form = button.form;
+    updateZonePalettes(form, catalog);
+    syncZoneSelectionButtons(form);
+    updateFormState(form);
+    syncSpeciesControls(main);
+    (
+      [...form.querySelectorAll('[data-group]')].find(b => b.dataset.group === button.dataset.group) ||
+      form.querySelector('#assigned-only')
+    ).focus({ preventScroll: true });
     return;
   }
   if (intent === 'zone-toggle-all') {
@@ -935,6 +1003,17 @@ document.addEventListener('click', async event => {
     return;
   }
   if (intent === 'new-definition') return showDefinition(button.dataset.kind, draftDefinition(button.dataset.kind));
+  if (intent === 'edit-definition' && button.dataset.kind === 'species') {
+    const drawer = button.closest(':popover-open');
+    showDefinition(
+      'species',
+      catalog.species.find(d => d.id === id)
+    );
+    const next = drawer ? main.querySelector('.species-switch') : main.querySelector('.definition-list-item.selected');
+    next?.focus({ preventScroll: true });
+    main.querySelector('.species-detail-heading').scrollIntoView({ block: 'nearest' });
+    return;
+  }
   if (intent === 'edit-definition')
     return showDefinition(
       button.dataset.kind,
@@ -943,6 +1022,7 @@ document.addEventListener('click', async event => {
   if (intent === 'duplicate-definition') {
     const kind = button.dataset.kind,
       copy = structuredClone(catalog[kind].find(d => d.id === id));
+    if (kind === 'species') copy.palettePool = speciesPaletteNames(copy, catalog);
     delete copy.id;
     let suffix = 1,
       name = `${copy.name.slice(0, 65)} copy`;
@@ -1047,7 +1127,7 @@ document.addEventListener('click', async event => {
       render();
       main.querySelector('[data-action="search"]')?.focus({ preventScroll: true });
     } else if (intent === 'confirm-sell') {
-      await action('sell', { id });
+      await action('sell', { id, ...horseDialogs.pendingTame(id) });
       horseDialogs.close();
       confirmation.close();
       profile.close();
@@ -1223,6 +1303,12 @@ document.addEventListener('submit', async event => {
       } else if (payload.kind === 'palettes') {
         paletteEditor.dialog.close();
         render();
+        const card = main.querySelector('.palette-definition-card[data-id="' + CSS.escape(saved.id) + '"]');
+        const target =
+          card?.closest('details:not([open])')?.querySelector('summary') ||
+          card ||
+          main.querySelector('#palette-search');
+        target?.focus({ preventScroll: true });
       } else if (payload.kind === 'mutations') {
         mutationEditor.dialog.close();
         paletteEditor.dialog.close();
@@ -1285,11 +1371,33 @@ document.addEventListener('input', event => {
   }
   if (event.target.form?.id === 'rarity-settings-form') syncRarityControls(event.target.form);
   if (event.target.matches('[data-zone-palette-choice]')) syncZonePaletteChoice(event.target.form, event.target);
-  if (event.target.form?.id === 'species-palettes-form') syncZoneSelectionButtons(event.target.form);
+  if (event.target.form?.id === 'species-palettes-form') {
+    const form = event.target.form;
+    syncZoneSelectionButtons(form);
+    if (event.target.id === 'assigned-only') updateZonePalettes(form, catalog);
+    if (event.target.matches('[data-zone-palette-choice]')) {
+      form.querySelector('[data-assigned]').textContent =
+        form.querySelectorAll('[name="palettePool"]:checked').length + ' assigned';
+      const group = event.target.closest('.zone-palette-group');
+      if (group)
+        group.querySelector('button').textContent = group.querySelector('input:not(:checked)')
+          ? 'Select shown'
+          : 'Clear shown';
+      if (form.querySelector('#assigned-only').checked) {
+        const choices = [...form.querySelectorAll('[data-zone-palette-choice]')];
+        const index = choices.indexOf(event.target);
+        updateZonePalettes(form, catalog);
+        const remaining = form.querySelectorAll('[data-zone-palette-choice]');
+        (remaining[index] || remaining[index - 1] || form.querySelector('#assigned-only')).focus({
+          preventScroll: true
+        });
+      }
+    }
+  }
   updateFormState(event.target.form);
   syncSpeciesControls(main);
   if (event.target.id === 'eye-search') updateEyeGrid(main, catalog);
-  if (event.target.id === 'definition-search') {
+  if (event.target.id === 'definition-search' && !event.target.closest('#species-browser')) {
     const query = event.target.value.trim().toLowerCase();
     let matches = 0;
     for (const item of main.querySelectorAll('.definition-list-item,.theme-option')) {
@@ -1302,7 +1410,6 @@ document.addEventListener('input', event => {
   if (event.target.id === 'zone-species-search') updateZoneSpecies($('#zone-form'), catalog);
   if (event.target.id === 'zone-palette-search') updateZonePalettes(event.target.form, catalog);
   if (event.target.id === 'horse-search') updateStableSort();
-  if (event.target.id === 'palette-search') updatePaletteGrid(main, catalog);
   if (event.target.id === 'mutation-search') updateMutationGrid(main, catalog);
 });
 document.addEventListener('change', async event => {
@@ -1326,10 +1433,12 @@ document.addEventListener('change', async event => {
     syncZoneEditor(event.target.form, catalog, readZoneForm(event.target.form));
     updateFormState(event.target.form);
   }
-  if (event.target.id === 'species-sort') {
-    speciesSort = event.target.value;
+  if (event.target.matches('#species-sort,[data-action="species-sort-direction"]')) {
+    speciesSort = main.querySelector('#species-sort').value;
+    speciesSortDirection = main.querySelector('[data-action="species-sort-direction"]').value;
     selectedSpeciesId = main.querySelector('.species-manager').dataset.speciesId || undefined;
     updateSpeciesSort(main);
+    filterSpecies(main);
     return;
   }
   if (event.target.matches('[data-disable-developer-settings]') && event.target.checked) {
@@ -1345,9 +1454,6 @@ document.addEventListener('change', async event => {
     }
     return;
   }
-  if (event.target.id === 'palette-sort')
-    main.querySelector('[data-action="palette-sort-direction"]').dataset.direction = 'asc';
-  if (['palette-group', 'palette-sort', 'palette-scope'].includes(event.target.id)) updatePaletteGrid(main, catalog);
   if (event.target.id === 'mutation-sort')
     main.querySelector('[data-action="mutation-sort-direction"]').dataset.direction =
       event.target.value === 'weight' ? 'desc' : 'asc';
@@ -1396,7 +1502,8 @@ document.addEventListener('reset', event => {
   if (event.target.id === 'definition-form') {
     event.preventDefault();
     const kind = event.target.dataset.kind;
-    showDefinition(kind, catalog[kind].find(d => d.id === event.target.dataset.id) || draftDefinition(kind));
+    const returnId = event.target.dataset.id || event.target.dataset.returnSpecies;
+    showDefinition(kind, catalog[kind].find(d => d.id === returnId) || draftDefinition(kind));
   }
 });
 $('.scrim').addEventListener('click', closeMenu);
@@ -1472,33 +1579,3 @@ try {
   main.innerHTML = `<section class="panel"><h1>The sanctuary couldn’t open</h1><p>${e(error.message)}</p><p>Check that the local server is running, then reload this page. Existing save files have been preserved.</p><button class="button primary" id="retry-load">Try again</button></section>`;
   $('#retry-load').addEventListener('click', () => location.reload());
 }
-
-// Save variation only after leaving a changed field, without resetting palette filters.
-document.addEventListener('focusout', async event => {
-  const input = event.target;
-  if (input.id !== 'palette-variation') return;
-  const previous = catalog.spawning?.paletteVariationPercent ?? 25;
-  if (!input.value.trim() || !input.validity.valid) {
-    input.value = previous;
-    notify('Enter a color variation from 0 to 100%.', true);
-    return;
-  }
-  const value = Number(input.value);
-  if (value === previous) return;
-  input.disabled = true;
-  try {
-    await action('spawn-settings', { paletteVariationPercent: value });
-    notify('Color variation saved.');
-  } catch (error) {
-    input.value = previous;
-    notify(error.message, true);
-  } finally {
-    input.disabled = false;
-  }
-});
-document.addEventListener('keydown', event => {
-  if (event.target.id === 'palette-variation' && event.key === 'Enter') {
-    event.preventDefault();
-    event.target.blur();
-  }
-});

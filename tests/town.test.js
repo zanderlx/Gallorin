@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, cp } from 'node:fs/promises';
+import { mkdtemp, rm, readFile, writeFile, readdir, cp } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { horseSalePrice } from '../public/sale-pricing.js';
 import { GameStore } from '../src/store.js';
 import { generalStorePage } from '../public/general-store.js';
 import { gardenPage } from '../public/garden.js';
@@ -99,6 +100,46 @@ test('Invalid town settings leave the save untouched', async t => {
   }
 });
 
+test('Existing players receive five ordinary lassos once, even with no inventory or gold', async t => {
+  const { store, reopen, directory } = await fixture(t);
+  const legacy = store.snapshot();
+  delete legacy.starterLassosGranted;
+  delete legacy.inventory;
+  delete legacy.settings.startingLassos;
+  legacy.gold = 0;
+  await writeFile(store.file, JSON.stringify(legacy));
+
+  const upgraded = await reopen();
+  assert.equal(upgraded.state.gold, 0);
+  assert.deepEqual(upgraded.state.inventory, [{ id: 'lasso', name: 'Lassos', type: 'gear', count: 5 }]);
+  const backups = join(directory, 'backups');
+  const grants = async () => (await readdir(backups)).filter(name => name.startsWith('pre-starter-lassos-'));
+  const [backup] = await grants();
+  assert.deepEqual(JSON.parse(await readFile(join(backups, backup), 'utf8')), legacy);
+
+  const loaded = await reopen();
+  assert.deepEqual(loaded.state.inventory, upgraded.state.inventory);
+  await loaded.action('visit', { locationId: 'aetherion' });
+  await loaded.action('catch', { id: loaded.state.encounters.aetherion[0].id, method: 'lasso' });
+  await loaded.action('delete-item', { id: 'lasso', itemType: 'gear', count: 4 });
+  const final = await reopen();
+  assert.deepEqual(final.state.inventory, []);
+  assert.equal(final.state.horses.length, 1);
+  assert.deepEqual(await grants(), [backup]);
+});
+
+test('The one-time upgrade adds to owned lassos and preserves other items', async t => {
+  const { store, reopen } = await fixture(t);
+  const legacy = store.snapshot();
+  delete legacy.starterLassosGranted;
+  const apple = { id: 'apple', name: 'Red Apples', type: 'food', count: 2 };
+  legacy.inventory.push(apple);
+  await writeFile(store.file, JSON.stringify(legacy));
+  const upgraded = await reopen();
+  assert.deepEqual(upgraded.state.inventory, [{ ...legacy.inventory[0], count: 10 }, apple]);
+  assert.deepEqual((await reopen()).state.inventory, upgraded.state.inventory);
+});
+
 test('Starting lassos follow the local configuration only when a new player is created', async t => {
   const { store, reopen, directory } = await fixture(t);
   await store.action('delete-item', { id: 'lasso', itemType: 'gear', count: 2 });
@@ -112,6 +153,8 @@ test('Starting lassos follow the local configuration only when a new player is c
     await cp(join(directory, 'config'), join(fresh, 'config'), { recursive: true });
     const player = await new GameStore(fresh, catalog, defaults).init();
     assert.equal(player.state.settings.startingLassos, startingLassos);
+    const reopened = await new GameStore(fresh, catalog, defaults).init();
+    assert.deepEqual(reopened.state.inventory, player.state.inventory);
     assert.deepEqual(
       player.state.inventory,
       startingLassos ? [{ id: 'lasso', type: 'gear', name: 'Lassos', count: startingLassos }] : []
@@ -150,6 +193,47 @@ test('Custom costs persist, reject insufficient payment and charge only on succe
   await loaded.action('developer-settings', { lassosPerTame: 1, applesPerTame: 3 });
   await loaded.action('catch', { id: c.id, method: 'lasso' });
   assert.equal((await reopen()).state.inventory[0].count, 1);
+});
+
+test('Selling during taming pays once, keeps the stable unchanged and refills only the sold slot', async t => {
+  const { store, reopen } = await fixture(t);
+  await store.action('visit', { locationId: 'aetherion' });
+  const [a, b, c] = store.state.encounters.aetherion;
+  await store.action('catch', { id: a.id, method: 'lasso' });
+  await store.action('developer-settings', { stableCapacity: 1, ignoreStableLimit: false, sellOnTameEnabled: false });
+  const loaded = await reopen();
+  const sale = { tame: true, id: b.id, method: 'apples', name: 'Cider' };
+  await assert.rejects(loaded.action('sell', sale), /disabled/);
+  await loaded.action('developer-settings', { sellOnTameEnabled: defaults.sellOnTameEnabled });
+  const reset = await reopen();
+  const before = reset.snapshot();
+  await assert.rejects(reset.action('sell', sale), /3 apples/);
+  await assert.rejects(reset.action('sell', { ...sale, method: 'free' }), /enabled/);
+  assert.deepEqual(reset.snapshot(), before);
+  await reset.action('harvest-apple-tree', { id: 'permanent' });
+  const price = horseSalePrice(b, reset.state.settings).total;
+  const results = await Promise.allSettled([reset.action('sell', sale), reset.action('sell', sale)]);
+  assert.deepEqual(
+    results.map(r => r.status),
+    ['fulfilled', 'rejected']
+  );
+  const { state } = await reopen();
+  assert.deepEqual(state.inventory, before.inventory);
+  assert.deepEqual(state.horses, before.horses);
+  assert.equal(state.gold, before.gold + price);
+  assert.equal(state.sold.length, 1);
+  assert.equal(state.sold[0].id, b.id);
+  assert.equal(state.sold[0].name, 'Cider');
+  assert.ok(state.sold[0].caughtAt);
+  assert.equal(state.transactions.at(-1).amount, price);
+  assert.equal(state.encounters.aetherion[0].id, before.encounters.aetherion[0].id);
+  assert.notEqual(state.encounters.aetherion[1].id, b.id);
+  assert.equal(state.encounters.aetherion[2].id, c.id);
+  await reset.action('sell', { tame: true, id: c.id, method: 'lasso' });
+  assert.equal(reset.state.inventory[0].count, 3);
+  await reset.action('developer-settings', { appleTamingEnabled: false, lassoTamingEnabled: false });
+  await reset.action('sell', { tame: true, id: state.encounters.aetherion[0].id, method: 'free' });
+  assert.equal((await reopen()).state.inventory[0].count, 3);
 });
 
 test('Five starter lassos are granted once and only successful wild captures consume them', async t => {

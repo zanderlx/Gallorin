@@ -18,14 +18,14 @@ const cards = (entries, selected, showType) =>
       )}</span>${showType ? html`<span class="zone-palette-meta">${p.group || 'Custom'}</span>` : ''}</label>`
   );
 
-export function zonePaletteResults(entries, selected = [], sort = 'group', direction = 'asc') {
+export function zonePaletteResults(entries, selected = [], sort = 'group', direction = 'asc', species = false) {
   if (!entries.length) return html`<p class="zone-palette-empty" role="status">No palettes match your filters.</p>`;
   if (sort !== 'group') return html`<div class="zone-palette-grid">${cards(entries, selected, true)}</div>`;
   const groups = paletteGroups(entries);
   if (direction === 'desc') groups.reverse();
   return html`${groups.map(
     group =>
-      html`<section class="zone-palette-group"><h3>${group}</h3><div class="zone-palette-grid">${cards(
+      html`<section class="zone-palette-group"><h3>${group}${species ? html`<button type="button" class="text-button" data-action="palette-group-toggle" data-group="${group}">${entries.filter(p => (p.group || 'Custom') === group).every(p => selected.includes(p.name)) ? 'Clear shown' : 'Select shown'}</button>` : ''}</h3><div class="zone-palette-grid">${cards(
         entries.filter(p => (p.group || 'Custom') === group),
         selected,
         false
@@ -33,12 +33,12 @@ export function zonePaletteResults(entries, selected = [], sort = 'group', direc
   )}`;
 }
 
-export function zonePalettePicker(catalog, selected) {
+export function zonePalettePicker(catalog, selected, species = false) {
   const entries = zonePaletteOptions(catalog);
   return html`<div hidden data-zone-palette-pool>${entries.map(p => html`<input type="checkbox" name="palettePool" data-zone-palette-id="${p.id}" value="${p.name}" ${selected.includes(p.name) ? html`checked` : ''}>`)}</div>
   <div class="zone-palette-controls">${zoneSelectionButton('palettePool', 'palettes', entries.length > 0 && entries.every(p => selected.includes(p.name)))}<label class="zone-field zone-palette-search">Search Palettes<input id="zone-palette-search" type="search" placeholder="Search name, color, or type…"></label><label class="zone-field">Type<select id="zone-palette-type"><option value="">All Types</option>${paletteGroups(entries).map(group => html`<option value="${group}">${group}</option>`)}</select></label><div class="definition-sort-controls"><label class="zone-field">Sort By<select id="zone-palette-sort"><option value="group">Type</option><option value="name">Name</option></select></label><button type="button" class="icon-button sort-direction" data-action="zone-palette-sort-direction" data-direction="asc" aria-label="Ascending order. Switch to descending" title="Ascending order. Switch to descending">${raw(icon('arrow'))}</button></div></div>
 
-  <div id="zone-palette-results" class="zone-palette-results">${zonePaletteResults(filterPalettes(entries), selected)}</div>`;
+  <div id="zone-palette-results" class="zone-palette-results">${zonePaletteResults(filterPalettes(entries), selected, 'group', 'asc', species)}</div>`;
 }
 
 export function syncZonePaletteChoice(form, choice) {
@@ -64,5 +64,9 @@ export function updateZonePalettes(form, catalog) {
     direction
   );
   // Named selection inputs stay outside the filtered view so browsing never drops selections.
-  setHTML(form.querySelector('#zone-palette-results'), zonePaletteResults(entries, selected, sort, direction));
+  const species = form.id === 'species-palettes-form';
+  if (species) form.querySelector('[data-assigned]').textContent = selected.length + ' assigned';
+  const visible =
+    species && form.querySelector('#assigned-only').checked ? entries.filter(p => selected.includes(p.name)) : entries;
+  setHTML(form.querySelector('#zone-palette-results'), zonePaletteResults(visible, selected, sort, direction, species));
 }

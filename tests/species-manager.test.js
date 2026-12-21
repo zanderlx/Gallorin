@@ -1,3 +1,4 @@
+import { matchesSpecies } from '../public/species-browser.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -45,7 +46,7 @@ test('Species provides overview, traits and read-only spawning under one selecte
   assert.doesNotMatch(overview, /name="speciesZones"|id="traits-species"/);
   assert.match(overview, /data-tab="traits"/);
   assert.match(overview, /data-tab="zones"[^>]*>Zones</);
-  assert.ok(overview.indexOf('Create Species</button>') < overview.indexOf('Find A Species'));
+  assert.ok(overview.indexOf('Create Species</button>') < overview.indexOf('id="definition-search"'));
   assert.match(overview, /species-identity-fields[\s\S]*name="name"[\s\S]*name="rarityTier"[\s\S]*<\/div>/);
   const rarity = overview.match(/<select name="rarityTier">([\s\S]*?)<\/select>/)[1];
   assert.deepEqual(
@@ -67,12 +68,12 @@ test('Species provides overview, traits and read-only spawning under one selecte
   assert.match(traits, /Braided/);
   assert.doesNotMatch(traits, /id="definition-form"|id="traits-species"/);
   const spawning = speciesManagerPage(catalog, {}, species, 'zones');
-  assert.match(spawning, /Weight: -10 · 25%/);
+  assert.match(spawning, /<td>-10<\/td><td>25%<\/td><td>Active/);
+  assert.match(spawning, /Zone closed/);
+  assert.match(spawning, /Disabled \(zero weight\)/);
+  assert.match(spawning, /Assign to Zone/);
   assert.doesNotMatch(spawning, /of regular tickets/);
-  assert.doesNotMatch(
-    spawning,
-    /This overview reads|special spawn rules|Event zone|Active|Zone closed|Disabled \(zero weight\)|Manage Zones/
-  );
+  assert.doesNotMatch(spawning, /This overview reads|special spawn rules|Event zone|Manage Zones/);
   assert.match(spawning, /data-action="species-open-zone" data-id="valley"/);
   assert.doesNotMatch(spawning, /name="speciesZones"|name="weight:/);
 });
@@ -141,7 +142,7 @@ test('species list shows rarity with trait counts and sorts by rarity then name 
     ['zebra', 'ultra', 'rare', 'cosmic', 'common', 'akhal']
   );
   const page = speciesManagerPage({ ...catalog, species: entries }, {}, entries[0], 'overview', 'rarity');
-  assert.match(page, /<span class="species-rarity"[^>]*>Cosmic<\/span> · 1 Traits<\/small>/);
+  assert.match(page, /<span class="species-rarity"[^>]*>Cosmic<\/span> · 1 trait<\/small>/);
   assert.match(page, /value="rarity" selected/);
   assert.ok(page.indexOf('data-id="akhal"') < page.indexOf('data-id="cosmic"'));
 });
@@ -158,6 +159,11 @@ test('species rarity labels follow configured colors and list controls sit outsi
   assert.ok(page.indexOf('id="definition-search"') < page.indexOf('<section class="panel library-list-panel">'));
   assert.ok(page.indexOf('id="species-sort"') < page.indexOf('<section class="panel library-list-panel">'));
   assert.ok(page.indexOf('id="definition-search"') < page.indexOf('id="species-sort"'));
+  assert.match(page, /popovertarget="species-sort-options"/);
+  assert.match(
+    page,
+    /id="species-sort-options" popover[\s\S]*id="species-sort"[\s\S]*data-action="species-sort-direction"/
+  );
 });
 
 test('Group follows Name and Rarity with all built-in groups and existing custom values', () => {
@@ -169,11 +175,48 @@ test('Group follows Name and Rarity with all built-in groups and existing custom
   assert.match(groups, /value="Custom Group" selected/);
   assert.ok(page.indexOf('name="rarityTier"') < page.indexOf('name="event"'));
   assert.ok(page.indexOf('name="event"') < page.indexOf('name="description"'));
-  assert.doesNotMatch(
-    page,
-    /Acquisition or rarity notes|Event or group \(optional\)|duplicate-definition|Manage appearance in Traits/
-  );
+  assert.doesNotMatch(page, /Acquisition or rarity notes|Event or group \(optional\)|Manage appearance in Traits/);
+  assert.match(page, /data-action="duplicate-definition"/);
   assert.match(page, /type="hidden" name="restriction" value="Preserved metadata"/);
+});
+
+test('species filters intersect exact rarity, group, zone and missing assignments', () => {
+  const row = {
+    search: 'horse ultra rare halloween',
+    rarityTier: '1',
+    group: 'Halloween',
+    zones: '["valley"]',
+    palettes: '0',
+    count: '2'
+  };
+  const filters = { query: '  RARE ', tier: '1', group: '+Halloween', zone: '+valley', missing: 'palettes' };
+  assert.ok(matchesSpecies(row, filters));
+  for (const mismatch of [
+    { tier: '2' },
+    { group: '-' },
+    { zone: '-' },
+    { zone: '+other' },
+    { missing: 'count' },
+    { query: 'pony' }
+  ])
+    assert.equal(matchesSpecies(row, { ...filters, ...mismatch }), false);
+  assert.ok(matchesSpecies({ ...row, zones: '[]', group: '' }, { query: '', zone: '-', group: '-' }));
+});
+
+test('trait count and group ordering use names to break ties', () => {
+  const entries = [
+    { name: 'Z', event: 'Christmas', traits: { mane: ['a', 'b'] } },
+    { name: 'B', event: 'Christmas', traits: {} },
+    { name: 'C', event: 'Autumn', traits: { tail: ['a'] } }
+  ];
+  assert.deepEqual(
+    sortSpeciesEntries(entries, 'traits').map(e => e.name),
+    ['B', 'C', 'Z']
+  );
+  assert.deepEqual(
+    sortSpeciesEntries(entries, 'group').map(e => e.name),
+    ['C', 'B', 'Z']
+  );
 });
 
 test('sorting reorders existing rows while preserving filtered rows and selection', () => {
@@ -182,7 +225,7 @@ test('sorting reorders existing rows while preserving filtered rows and selectio
     { dataset: { name: 'Alpha', rarityTier: '3' }, selected: true }
   ];
   const appended = [];
-  const list = { children: rows, append: element => appended.push(element) };
+  const list = { querySelectorAll: () => rows, replaceChildren: (...elements) => appended.push(...elements) };
   updateSpeciesSort({
     querySelector: key =>
       key === '#species-sort' ? { value: 'rarity' } : key.includes('species-sort-direction') ? null : list

@@ -127,6 +127,7 @@ export const groups = [
     items: [
       ['town/garden', 'Garden'],
       ['town/store', 'General Store'],
+      ['town/quests', 'Quest Board'],
       ['town/gacha', 'Gacha Machine'],
       ['town/spirit', 'Spirit Tame'],
       ['town/plush', 'Plush Machine'],

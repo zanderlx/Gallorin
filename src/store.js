@@ -1,3 +1,6 @@
+import { questDefaults } from '../public/quest-rules.js';
+import { completeCare, groom, pet, feed } from './care.js';
+import { refreshQuests, recordForaging, recordCare, claimQuest } from './quests.js';
 import { validateTownSettings } from '../public/town-settings.js';
 import { validateDeveloperChanges } from '../public/developer-registry.js';
 import { rememberPlots, plantSeed, harvestGarden, buyPlot, clearPlot } from './garden.js';
@@ -58,6 +61,7 @@ const upgradeBackupPrefixes = [
   'pre-cosmic-palettes-',
   'pre-horse-updates-',
   'pre-owner-identity-',
+  'pre-starter-lassos-',
   'pre-sound-effects-'
 ];
 
@@ -76,6 +80,24 @@ function upgradeHorse(horse) {
     details = true;
   }
   return { version, details, unusedTraits, colors: migrateHorseColors(horse) };
+}
+
+function recordHorseSale(next, horse) {
+  const salePricing = horseSalePrice(horse, next.settings);
+  if (!Number.isSafeInteger(next.gold + salePricing.total))
+    throw new Error('This sale would exceed the supported gold balance.');
+  next.sold.push({ ...horse, soldAt: new Date().toISOString(), soldFor: salePricing.total, salePricing });
+  next.gold += salePricing.total;
+  next.transactions.push({
+    id: randomUUID(),
+    type: 'Horse sold',
+    horseId: horse.id,
+    horseName: horse.name,
+    species: horse.species,
+    amount: salePricing.total,
+    salePricing,
+    at: new Date().toISOString()
+  });
 }
 
 export class GameStore {
@@ -125,6 +147,7 @@ export class GameStore {
         settings: { ...structuredClone(this.defaults), startingLassos },
         horses: [],
         sold: [],
+        starterLassosGranted: true,
         inventory: startingLassos ? [{ id: 'lasso', name: 'Lassos', type: 'gear', count: startingLassos }] : [],
         transactions: [],
         encounters: {},
@@ -172,8 +195,18 @@ export class GameStore {
     await this.upgradeHorses();
     await this.initializeOwnerIdentity();
     await this.readConfiguration();
+    if (!this.state.starterLassosGranted) await this.grantLegacyLassos();
     await this.pruneOldBackups();
     return this;
+  }
+  async grantLegacyLassos() {
+    // Earlier saves have no receipt. The current stack cannot tell us what was spent.
+    const next = this.snapshot();
+    addItem(next, { id: 'lasso', name: 'Lassos', type: 'gear', count: 5 });
+    next.starterLassosGranted = true;
+    await copyFile(this.file, join(this.directory, 'backups', `pre-starter-lassos-${Date.now()}-${randomUUID()}.json`));
+    await this.persist(next, false);
+    this.state = next;
   }
   async initializeOwnerIdentity() {
     const legacyHorses = [...this.state.horses, ...this.state.sold].filter(horse => !horse.originalOwner);
@@ -511,7 +544,21 @@ export class GameStore {
         this.state = next;
         return next;
       }
-      if (type === 'complete-forage') {
+      const refreshed = refreshQuests(next);
+      if (type === 'refresh-quests') {
+        if (!refreshed) return this.state;
+        // Calendar housekeeping must not replace the player's one-step undo.
+        await this.persist(next, false);
+        this.state = next;
+        return next;
+      }
+      if (['care-groom', 'care-feed', 'care-pet'].includes(type)) {
+        const id = type.slice(5);
+        completeCare(next, payload, id, { feed, pet, groom }[id]);
+        recordCare(next, id, payload.id);
+      } else if (type === 'claim-quest') {
+        claimQuest(next, payload);
+      } else if (type === 'complete-forage') {
         if (
           typeof payload.roundId !== 'string' ||
           !/^[a-zA-Z0-9-]{1,64}$/.test(payload.roundId) ||
@@ -525,6 +572,7 @@ export class GameStore {
         )
           throw new Error('Choose valid forage totals.');
         if (next.foragingReceipts?.some(receipt => receipt.id === payload.roundId)) return this.state;
+        recordForaging(next, payload.counts);
         const rewards = Object.entries(payload.counts).flatMap(([food, count]) => forageRewards(food, count));
         for (const reward of rewards) addItem(next, reward);
         next.foragingReceipts = [...(next.foragingReceipts || []).slice(-63), { id: payload.roundId, rewards }];
@@ -549,6 +597,11 @@ export class GameStore {
           else target[key] = value;
           if (scope === 'itemSalePrices') next.settings.customItemSalePrices = true;
           if (key === 'searchCooldownEnabled' && !value) next.searchAvailableAt = 0;
+        }
+        const q = next.settings.quests;
+        for (const id of ['feed', 'groom']) {
+          if ((q?.[id + 'Min'] ?? questDefaults[id + 'Min']) > (q?.[id + 'Max'] ?? questDefaults[id + 'Max']))
+            throw new Error('The ' + id + ' minimum cannot exceed its maximum.');
         }
       } else if (type === 'town-settings') {
         const settings = validateTownSettings(payload);
@@ -675,24 +728,29 @@ export class GameStore {
           if (type === 'search' && next.settings.searchCooldownEnabled)
             next.searchAvailableAt = Date.now() + next.settings.searchCooldownSeconds * 1000;
         }
-      } else if (type === 'catch') {
+      } else if (type === 'catch' || (type === 'sell' && payload.tame === true)) {
+        const selling = type === 'sell';
+        if (selling && next.settings.sellOnTameEnabled === false) throw new Error('Selling during taming is disabled.');
+        if (selling && !payload.method) throw new Error('Choose a taming method.');
         if (next.horses.some(h => h.id === payload.id)) throw new Error('This horse is already in your stable.');
         const horse = Object.values(next.encounters)
           .flat()
           .find(h => h.id === payload.id);
         if (!horse) throw new Error('This horse has already left the clearing.');
-        if (!next.settings.ignoreStableLimit && next.horses.length >= next.settings.stableCapacity)
+        if (!selling && !next.settings.ignoreStableLimit && next.horses.length >= next.settings.stableCapacity)
           throw new Error('Your stable is full. Adjust capacity in Game Settings.');
         payForTaming(next, payload.method);
         const caughtAt = new Date().toISOString();
-        next.horses.push({
+        const caught = {
           ...horse,
           originalOwner: { id: next.keeperId, name: next.keeper?.name || 'Horsekeeper' },
           birthday: localCalendarDate(caughtAt),
           personalityDescription: horse.personalityDescription ?? horse.personality.description ?? '',
           name: payload.name === undefined ? horse.name : validateHorseName(payload.name),
           caughtAt
-        });
+        };
+        if (selling) recordHorseSale(next, caught);
+        else next.horses.push(caught);
         for (const key of Object.keys(next.encounters)) {
           const index = next.encounters[key].findIndex(h => h.id === horse.id);
           if (index < 0) continue;
@@ -708,24 +766,10 @@ export class GameStore {
         }
       } else if (type === 'sell') {
         const horse = next.horses.find(h => h.id === payload.id);
-        if (!horse) throw new Error('Tame the horse and save it to My Horses before selling.');
+        if (!horse) throw new Error('Sell from the taming prompt or My Horses.');
         next.horses = next.horses.filter(h => h.id !== horse.id);
         for (const folder of next.horseFolders || []) folder.horseIds = folder.horseIds.filter(id => id !== horse.id);
-        const salePricing = horseSalePrice(horse, next.settings);
-        if (!Number.isSafeInteger(next.gold + salePricing.total))
-          throw new Error('This sale would exceed the supported gold balance.');
-        next.sold.push({ ...horse, soldAt: new Date().toISOString(), soldFor: salePricing.total, salePricing });
-        next.gold += salePricing.total;
-        next.transactions.push({
-          id: randomUUID(),
-          type: 'Horse sold',
-          horseId: horse.id,
-          horseName: horse.name,
-          species: horse.species,
-          amount: salePricing.total,
-          salePricing,
-          at: new Date().toISOString()
-        });
+        recordHorseSale(next, horse);
       } else if (type === 'import-horse') {
         if (JSON.stringify(payload).length > limits.horseFileBytes)
           throw new Error(`Horse files must be ${formatLimit(limits.horseFileBytes)} or smaller.`);
@@ -1044,6 +1088,18 @@ export class GameStore {
           throw new Error('That system ID is already in use.');
         if (kind === 'palettes' && updated.speciesIds.some(sid => !catalog.species.some(s => s.id === sid)))
           throw new Error('Choose registered species for this palette.');
+        // Update only changed links. Zone additions and global availability are independent.
+        if (kind === 'palettes' && !isCosmicPalette(updated)) {
+          // The global editor hides species choices. A rename must never clear assignments.
+          if (updated.global && existing) updated.speciesIds = existing.speciesIds || [];
+          for (const species of catalog.species) {
+            if (!species.palettePool) continue;
+            const linked = updated.speciesIds.includes(species.id);
+            if (linked === !!existing?.speciesIds?.includes(species.id)) continue;
+            if (linked && !species.palettePool.includes(updated.name)) species.palettePool.push(updated.name);
+            if (!linked) species.palettePool = species.palettePool.filter(name => name !== updated.name);
+          }
+        }
         if (kind === 'species') {
           if (
             updated.palettePool?.some(
@@ -1051,6 +1107,17 @@ export class GameStore {
             )
           )
             throw new Error('Choose complete, non-Cosmic palettes.');
+          if (updated.palettePool && values.palettePool !== undefined) {
+            for (const palette of catalog.palettes) {
+              if (isCosmicPalette(palette) || !palette.complete) continue;
+              const linked = updated.palettePool.includes(palette.name);
+              if (existing?.palettePool && linked === existing.palettePool.includes(palette.name)) continue;
+              const ids = new Set(palette.speciesIds);
+              if (linked) ids.add(updated.id);
+              else ids.delete(updated.id);
+              palette.speciesIds = [...ids];
+            }
+          }
           const locations = [...catalog.locations, ...next.customLocations];
           if (
             values.zoneIds !== undefined &&

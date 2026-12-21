@@ -1,0 +1,240 @@
+import { html, raw, icon, setHTML } from './ui.js';
+import { horseArt } from './art.js';
+import { stall } from './care-stall.js';
+import { skillProgress } from './skill-progress.js';
+import { itemCount } from './store-items.js';
+import { careRules, careStatus, coatSpots, groomStages, supplies } from './care-rules.js';
+
+import { petting, strokeHorse } from './care-pet.js';
+import { feeding, offerTreat } from './care-feed.js';
+import { harvestIcon } from './harvest-icons.js';
+const activities = { groom: 'Groom', pet: 'Pet', feed: 'Feed' };
+function grooming(state, rules, wash, blocked) {
+  const items = supplies(wash, rules);
+  const missing = items.some(item => itemCount(state, item.id, 'gear') < Math.max(1, item.cost));
+  const choices = [false, true].map(
+    full => html`<button class="care-method" data-wash="${Number(full)}" aria-pressed="${full === wash}">
+ ${raw(icon(full ? 'hose' : 'brush'))}<span>${full ? 'Full Wash' : 'Quick Brush'}</span>+${full ? rules.washXP : rules.brushXP} XP</button>`
+  );
+  return {
+    disabled: missing || !!blocked,
+    tools: html`${choices}
+ <div class="care-supplies">${items.map(({ id, name, cost }) => {
+   const count = itemCount(state, id, 'gear');
+   return html`<span class="${count < Math.max(cost, 1) ? 'care-missing' : ''}">${raw(icon(id))}${name} <b>${cost ? 'Uses ' + cost + ' · ' + count + ' owned' : count ? 'Reusable' : 'Required'}</b></span>`;
+ })}</div>
+ ${missing && !blocked ? html`<a href="#town/store">Get supplies at the General Store →</a>` : ''}
+ <small>${rules.groomLimit === 1 ? 'One groom per horse each day.' : 'Both methods share the daily limit.'}</small>`
+  };
+}
+
+function puff(stage, x, y, kind) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const element = document.createElement('span');
+  element.className = 'care-puff ' + kind;
+  element.style.left = x + '%';
+  element.style.top = y + '%';
+  if (kind === 'hearts') setHTML(element, raw(icon('heart')));
+  stage.append(element);
+  element.addEventListener('animationend', () => element.remove(), { once: true });
+}
+function brush(stage, root, options) {
+  const { rules, wash, finish } = options;
+  const steps = groomStages(wash, rules);
+  const stages = [[]];
+  const spots = [...stage.querySelectorAll('[data-spot]')];
+  let done = false;
+  function update() {
+    const step = steps[stages.length - 1];
+    const marks = stages.at(-1);
+    stage.dataset.step = step.label;
+    root.querySelector('[data-task]').textContent = step.label + ' · ' + marks.length + ' / ' + step.required;
+    root.querySelector('progress').value = (stages.length - 1 + marks.length / step.required) / steps.length;
+    for (const [i, spot] of spots.entries()) {
+      spot.hidden = marks.includes(i);
+      if (!spot.hidden) setHTML(spot, raw(icon(step.tool)));
+    }
+  }
+  function touch(i) {
+    if (done || i < 0 || stages.at(-1).includes(i)) return;
+    const [x, y] = coatSpots[i];
+    puff(stage, x / 4.6, y / 3.1, steps[stages.length - 1].tool);
+    stages.at(-1).push(i);
+    if (stages.at(-1).length === steps[stages.length - 1].required) {
+      if (stages.length === steps.length) {
+        done = true;
+        update();
+        void finish({ stages, wash });
+        return;
+      }
+      stages.push([]);
+    }
+    update();
+  }
+  function move(e) {
+    const rect = stage.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) * 460) / rect.width,
+      y = ((e.clientY - rect.top) * 310) / rect.height;
+    touch(coatSpots.findIndex(([a, b]) => Math.hypot(x - a, y - b) < 15));
+  }
+  stage.onpointerdown = e => {
+    if (e.button === 0) {
+      stage.setPointerCapture(e.pointerId);
+      move(e);
+    }
+  };
+  stage.onpointermove = e => {
+    if (stage.hasPointerCapture(e.pointerId)) move(e);
+  };
+  stage.onclick = e => {
+    if (e.detail === 0) touch(spots.findIndex(s => !s.hidden));
+  };
+  update();
+}
+
+export function bindCare(profile, { getState, action, inspect }) {
+  let options = {},
+    timer;
+  const clear = () => {
+    clearInterval(timer);
+    options = {};
+  };
+  profile.addEventListener('close', clear);
+  profile.addEventListener('care-tab', () => {
+    clearInterval(timer);
+    const root = profile.querySelector('[data-profile-panel="care"]');
+    if (!root || root.hidden) return;
+    const state = getState();
+    const horse = state.horses.find(h => h.id === profile.dataset.horseId);
+    if (!horse) return;
+    const rules = careRules(state);
+    const { id = 'groom', wash = false, message = '', focus } = options;
+    const status = careStatus(horse, id, rules);
+    const { key, blocked } = status;
+    const skill = skillProgress(horse.skills.bond);
+    const { tools, disabled } =
+      id === 'feed'
+        ? feeding(state, rules, blocked)
+        : id === 'pet'
+          ? petting(rules, blocked)
+          : grooming(state, rules, wash, blocked);
+    const instruction =
+      id === 'feed'
+        ? 'Select a treat and offer it at the muzzle.'
+        : id === 'pet'
+          ? 'Stroke the horse or hold Space on the portrait.'
+          : 'Drag over the marks or press Space for each one.';
+    const summary =
+      id === 'feed'
+        ? disabled
+          ? 'Treats needed'
+          : 'Choose a treat · Uses ' + rules.feedCost
+        : id === 'pet'
+          ? 'Petting'
+          : disabled
+            ? 'Supplies needed'
+            : wash
+              ? 'Wet → Lather → Rinse → Brush'
+              : 'Quick Brush';
+    const art = horseArt({ ...horse, id: horse.id + '-care' }, true, stall);
+    const switcher = state.horses.length > 1;
+    const label = horse.name || horse.species;
+    const tabs = Object.entries(activities).map(
+      ([key, name]) =>
+        html`<button data-care="${key}" aria-pressed="${key === id}">${name}${careStatus(horse, key, rules).count ? raw(icon('check')) : ''}</button>`
+    );
+    setHTML(
+      root,
+      html`<div class="care-layout">
+   <div class="care-scene">
+     <button class="care-stage" type="button" aria-label="${activities[id]} ${label}. ${instruction}" ${disabled ? raw('disabled') : ''}>
+       ${raw(art)}
+       ${id === 'feed' ? html`<span class="muzzle">${options.food && !matchMedia('(prefers-reduced-motion: reduce)').matches ? harvestIcon(options.food) : ''}</span>` : ''}
+       ${!disabled && id === 'groom' ? coatSpots.map(([x, y], i) => html`<span data-spot="${i}" style="left:${x / 4.6}%;top:${y / 3.1}%"></span>`) : ''}
+       ${message ? html`<span class="care-heart">${raw(icon('heart'))}</span>` : ''}
+     </button>
+     <div class="care-bond">${raw(icon('heart'))} Bond · Lv. ${skill.level}<span class="care-meter"><i style="width:${skill.percent}%"></i></span>${skill.maxed ? 'MAX' : skill.xp + ' / ' + skill.xpNeeded + ' XP'}</div>
+   </div>
+   <div class="care-tools">
+     <div class="care-tabs" role="group" aria-label="Care activity">${tabs}</div>
+     ${tools}
+     ${disabled || id === 'feed' ? '' : html`<strong data-task></strong><progress aria-label="Care progress" max="1" value="0"></progress><small>${instruction}</small>`}
+   </div></div>
+   <div class="care-footer">
+   ${switcher ? html`<button data-move="-1" class="button secondary compact-action" aria-label="Previous horse">${raw(icon('arrow'))}</button>` : ''}
+   <span role="status">${message || blocked || summary}</span>
+   ${switcher ? html`<button data-move="1" class="button secondary compact-action">Next horse ${raw(icon('arrow'))}</button>` : ''}
+   </div>`
+    );
+    profile.querySelector('[data-care-name]').textContent = label;
+    root.closest('.profile-scroll-frame').scrollTop = 0;
+    const stage = root.querySelector('.care-stage');
+    if (id === 'pet') {
+      stage.classList.add('pet-stage');
+      stage.querySelector('svg').setAttribute('viewBox', '43 32 210 141.5');
+    }
+    let saving = false;
+    function redraw(next) {
+      options = next;
+      profile.dispatchEvent(new Event('care-tab'));
+    }
+    root.onclick = e => {
+      if (saving) return;
+      const button = e.target.closest('button');
+      if (!button) return;
+      const { care, wash: method, move } = button.dataset;
+      if (move) {
+        const list = state.horses;
+        const next = list[(list.indexOf(horse) + Number(move) + list.length) % list.length];
+        inspect(next.id, { id, wash, focus: '[data-move="' + move + '"]' });
+      } else if (care && care !== id) redraw({ id: care, wash, focus: '[data-care="' + care + '"]' });
+      else if (method !== undefined && Boolean(Number(method)) !== wash)
+        redraw({ id, wash: !wash, focus: '[data-wash="' + method + '"]' });
+    };
+    const finish = async details => {
+      if (saving || !root.isConnected || root.hidden || !profile.open) return;
+      saving = true;
+      root.inert = true;
+      try {
+        const result = await action('care-' + id, { ...details, key, id: horse.id, revision: horse.revision });
+        const updated = result.horses.find(h => h.id === horse.id);
+        if (!profile.open || !root.isConnected) return;
+        if (root.hidden) {
+          inspect(horse.id);
+          return;
+        }
+        const xp = updated.care[id].xp;
+        const quest = result.quests.daily.items.find(q => q.id === id);
+        const prior = state.quests.daily.items.find(q => q.id === id);
+        const credit =
+          quest && (quest.progress > (prior?.progress || 0) || result.quests.daily.key !== state.quests.daily.key);
+        const message =
+          (id === 'feed' ? 'Feeding' : id === 'pet' ? 'Petting' : wash ? 'Full Wash' : 'Quick Brush') +
+          ' complete' +
+          (xp ? ' · +' + xp + ' Bond XP' : '') +
+          (credit ? ' · Quest ' + quest.progress + '/' + quest.target : '');
+        inspect(horse.id, { id, wash, message, food: details.food, focus: '[data-care="' + id + '"]' });
+      } catch (error) {
+        if (root.isConnected && !root.hidden && profile.open) {
+          root.inert = false;
+          redraw({ id, wash, focus: '[data-care="' + id + '"]' });
+          root.querySelector('[role=status]').textContent = error.message;
+        }
+      }
+    };
+    if (id === 'pet') strokeHorse(stage, root, { rules, blocked, finish, puff });
+    else if (id === 'feed') {
+      if (!disabled) offerTreat(stage, root, { rules, finish });
+    } else if (!disabled) brush(stage, root, { rules, wash, finish });
+    if (focus) root.querySelector(focus)?.focus({ preventScroll: true });
+    options = { id, wash };
+    timer = setInterval(() => {
+      const current = careStatus(horse, id, rules);
+      if (!saving && (current.key !== key || current.blocked !== blocked)) redraw({ id, wash });
+    }, 1000);
+  });
+  return next => {
+    clear();
+    options = next || {};
+  };
+}

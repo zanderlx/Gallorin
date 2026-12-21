@@ -1,6 +1,8 @@
 import { activitySettings } from './foraging-engine.js';
 import { defaultSaleModifiers, saleModifierFields } from './sale-pricing.js';
 import { defaultItemSalePrices } from './item-sales.js';
+import { questDefaults } from './quest-rules.js';
+import { careSections } from './care-rules.js';
 import { townSections } from './town-settings.js';
 
 // Keys are also the allowlist for the atomic developer-settings action.
@@ -145,6 +147,12 @@ export function developerFields(defaults = {}) {
         value: 3
       },
       {
+        key: 'sellOnTameEnabled',
+        label: 'Sell During Taming',
+        hint: 'Offer a sale in the naming dialog for every taming method.',
+        value: true
+      },
+      {
         key: 'startingLassos',
         label: 'Starting Lassos',
         hint: 'Granted once to new players on this device. Existing inventories stay unchanged.',
@@ -199,6 +207,76 @@ export function developerFields(defaults = {}) {
     })),
     'money sell'
   );
+  add(
+    'Quest Board',
+    'Rewards',
+    'quests',
+    ['daily', 'weekly', 'monthly'].map(period => ({
+      key: period + 'Gold',
+      label: period[0].toUpperCase() + period.slice(1) + ' Gold per Quest',
+      value: questDefaults[period + 'Gold'],
+      min: 1,
+      hint: 'Applies to unclaimed and future rewards.'
+    })),
+    'quest gold payout'
+  );
+  add(
+    'Quest Board',
+    'Objectives',
+    'quests',
+    [
+      {
+        key: 'forageMax',
+        label: 'Maximum Foraging Rounds',
+        min: 1,
+        max: 100,
+        value: questDefaults.forageMax,
+        hint: 'From the next daily reset, draw a target between one and this many rounds.'
+      },
+      {
+        key: 'distinctHorses',
+        label: 'Require different horses',
+        value: questDefaults.distinctHorses,
+        hint: 'From the next daily reset. When off, repeated rewarded care can count up to the daily limit.'
+      },
+      ...['groom', 'feed'].flatMap(id =>
+        ['Min', 'Max'].map(bound => ({
+          key: id + bound,
+          label: (bound === 'Min' ? 'Minimum' : 'Maximum') + ' horses to ' + id,
+          min: 1,
+          max: 100,
+          value: questDefaults[id + bound],
+          hint: 'From the next daily reset. The draw accounts for the number of horses owned.'
+        }))
+      ),
+      {
+        key: 'petGoal',
+        label: 'Horses to pet',
+        min: 1,
+        max: 100,
+        value: questDefaults.petGoal,
+        hint: 'From the next daily reset. Limited by the size of your stable.'
+      },
+      {
+        key: 'dailyGoal',
+        label: 'Daily Quests Required Each Week',
+        min: 1,
+        max: 35,
+        value: questDefaults.dailyGoal,
+        hint: 'Daily completions required from next Monday. Five are playable each day.'
+      },
+      {
+        key: 'weeklyGoal',
+        label: 'Weekly Quests Required Each Month',
+        min: 1,
+        max: 4,
+        value: questDefaults.weeklyGoal,
+        hint: 'Weekly completions required from next month. One is playable each week.'
+      }
+    ],
+    'quest targets missions'
+  );
+  for (const [tab, rows] of Object.entries(careSections)) add('Horse Care', tab, 'care', rows, 'horse care');
   for (const [section, rows] of townSections) {
     const store = section === 'General Store Prices';
     const produce = section === 'Produce Sale Prices';

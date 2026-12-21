@@ -21,8 +21,6 @@ const textField = (label, key, value, required = false, suggestions = []) =>
   `<label class="zone-field">${label}<input name="${key}" value="${e(value || '')}" maxlength="${key === 'name' ? 80 : 100}" ${required ? 'required' : ''} ${suggestions.length ? `list="${key}-suggestions"` : ''}></label>${suggestions.length ? `<datalist id="${key}-suggestions">${[...new Set(suggestions.filter(Boolean))].map(v => `<option value="${e(v)}"></option>`).join('')}</datalist>` : ''}`;
 const jsonField = (label, key, value) =>
   `<label class="zone-field">${label}<textarea name="${key}" rows="4" maxlength="8192">${e(JSON.stringify(value, null, 2))}</textarea></label>`;
-const checkbox = (label, key, checked) =>
-  `<label class="zone-choice"><input type="checkbox" name="${key}" ${checked ? 'checked' : ''}><span>${label}</span></label>`;
 const editorGuidance = {
   species: [
     'Manage species, rarity tiers, and zone assignments.',
@@ -126,19 +124,23 @@ export function libraryEditorPage(kind, catalog, state, draft) {
     personalities: 'Personalities'
   };
   let fields = '';
-  if (kind === 'palettes')
-    fields = `<label class="zone-field">Type<select name="group" required>${[
-      ...new Set([...catalog.palettes.map(p => p.group), draft.group || 'Custom'])
-    ]
+  if (kind === 'palettes') {
+    const baseline = catalog.spawning?.paletteVariationPercent ?? 25;
+    const global = draft.global ?? !draft.speciesIds?.length;
+    const groups = [...new Set([...catalog.palettes.map(p => p.group), draft.group || 'Custom'])]
       .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b))
-      .map(group => `<option value="${e(group)}" ${group === draft.group ? 'selected' : ''}>${e(group)}</option>`)
-      .join('')}</select></label>
-    <label class="zone-field palette-variance-field">Color Variance Override (%)<input type="number" name="variationPercent" min="0" max="100" step="1" required value="${draft.variationPercent ?? catalog.spawning?.paletteVariationPercent ?? 25}" data-default-variance="${catalog.spawning?.paletteVariationPercent ?? 25}" title="Use the default value to follow the main Color Variation setting"><small>0=disabled, max 100 · Default: ${catalog.spawning?.paletteVariationPercent ?? 25}</small></label>
-    <div class="color-editor-grid">${regions.map(r => html`<div class="color-control"><span>${r}</span><span class="color-inputs">${horseSwatch(r, draft.colors?.[r] || '#D6B4DF', html`name="color:${r}" data-palette-region="${r}"`)}</span></div>`).join('')}</div>
-    ${checkbox('Global (available to all species)', 'global', draft.global ?? !draft.speciesIds?.length)}
-    <fieldset class="zone-pool palette-species-links"><legend>Species Linked</legend>${catalog.species.map(sp => `<label class="zone-choice"><input type="checkbox" name="speciesIds" value="${e(sp.id)}" ${(draft.speciesIds || []).includes(sp.id) ? 'checked' : ''}><span>${e(sp.name)}</span></label>`).join('')}</fieldset>
-    <input type="hidden" name="assetSkins" value="${e((draft.assetSkins || []).join('\n'))}">`;
+      .sort((a, b) => a.localeCompare(b));
+    fields = html`<label class="zone-field">Type<select name="group" required>${groups.map(g => html`<option value="${g}" ${g === (draft.group || 'Custom') ? raw('selected') : ''}>${g}</option>`)}</select></label>
+<div class="color-editor-grid">${regions.map(r => html`<div class="color-control"><span>${r}</span><span class="color-inputs">${horseSwatch(r, draft.colors?.[r] || '#D6B4DF', html`name="color:${r}" data-palette-region="${r}"`)}</span></div>`)}</div>
+<label class="zone-field">Availability<select name="global"><option value="all">All species</option><option value="linked" ${global ? '' : raw('selected')}>Selected species</option></select></label>
+<fieldset class="palette-species-links"><legend>Linked species</legend>
+<div><input type="search" placeholder="Search species…" aria-label="Search species" data-browse><label><input type="checkbox" data-selected-only data-browse> Selected only</label><output></output></div>
+<section>${[...catalog.species].sort((a, b) => a.name.localeCompare(b.name)).map(sp => html`<label><input type="checkbox" name="speciesIds" value="${sp.id}" ${draft.speciesIds?.includes(sp.id) ? raw('checked') : ''}> ${sp.name}</label>`)}<p hidden>No matching species.</p></section></fieldset>
+<details class="palette-variation"><summary>Color variation · <span data-variation-summary></span></summary>
+<label><input type="checkbox" name="inheritVariation" ${draft.variationPercent == null ? raw('checked') : ''}> Use default (${baseline}%)</label>
+<label>Custom (%) <input type="number" name="variationPercent" min="0" max="100" step="any" required value="${draft.variationPercent ?? baseline}" data-default-variance="${baseline}"></label></details>
+<input type="hidden" name="assetSkins" value="${(draft.assetSkins || []).join('\n')}">`;
+  }
   if (kind === 'eyes')
     fields =
       `<input type="hidden" name="cosmicType" value="${e(draft.cosmicType || '')}">` +
@@ -230,6 +232,7 @@ export function readDefinitionForm(form) {
   };
   if (kind === 'species') {
     values.rarityTier = Number(values.rarityTier);
+    if (data.has('palettePool')) values.palettePool = json('palettePool');
     if (data.has('traits')) values.traits = json('traits');
     if (data.has('attributes')) values.attributes = json('attributes');
   }
@@ -242,17 +245,19 @@ export function readDefinitionForm(form) {
     values.sizeShift = Number(values.sizeShift);
   }
   if (kind === 'palettes') {
+    const inherit = data.has('inheritVariation');
     const variance = Number(data.get('variationPercent'));
     if (
-      !String(data.get('variationPercent') ?? '').trim() ||
-      !Number.isFinite(variance) ||
-      variance < 0 ||
-      variance > 100
+      !inherit &&
+      (!String(data.get('variationPercent') ?? '').trim() ||
+        !Number.isFinite(variance) ||
+        variance < 0 ||
+        variance > 100)
     )
-      throw new Error('Color variance must be between 0 and 100%.');
-    values.variationPercent =
-      variance === Number(form.elements.variationPercent.dataset.defaultVariance) ? null : variance;
-    values.global = form.elements.global.checked;
+      throw new Error('Color variation must be between 0 and 100%.');
+    values.variationPercent = inherit ? null : variance;
+    delete values.inheritVariation;
+    values.global = data.get('global') === 'all';
     values.speciesIds = data.getAll('speciesIds');
     values.assetSkins = lines('assetSkins');
   }

@@ -1,0 +1,317 @@
+// Focused layout inspection with muted audio and isolated saves.
+const { app, BrowserWindow } = require('electron');
+const { mkdtemp, writeFile } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const { join, resolve } = require('node:path');
+const { pathToFileURL } = require('node:url');
+const assert = require('node:assert/strict');
+app.commandLine.appendSwitch('mute-audio');
+app.disableHardwareAcceleration();
+app.on('window-all-closed', () => {});
+const deadline = setTimeout(() => app.exit(1), 120000);
+(async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'gallorin-care-'));
+  console.log('Diagnostics: ' + directory);
+  app.setPath('userData', join(directory, 'browser'));
+  process.env.HORSE_DATA_DIR = join(directory, 'data');
+  process.env.PORT = '0';
+  await app.whenReady();
+  const backend = await import(pathToFileURL(resolve(__dirname, '../server.js')).href);
+  const origin = await backend.serverReady;
+  const win = new BrowserWindow({
+    show: false,
+    width: 1440,
+    height: 1000,
+    webPreferences: { offscreen: true, backgroundThrottling: false }
+  });
+  win.webContents.setAudioMuted(true);
+  const run = fn => win.webContents.executeJavaScript('(' + fn.toString() + ')()');
+  const waitFor = async predicate => {
+    for (let i = 0; i < 100; i++) {
+      if (await run(predicate)) return;
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    assert.fail('Timed out waiting for ' + predicate);
+  };
+
+  const pause = ms => new Promise(f => setTimeout(f, ms));
+  const go = async route => {
+    await win.webContents.executeJavaScript('location.hash=' + JSON.stringify(route));
+    await pause(220);
+  };
+  const click = async selector => {
+    await win.webContents.executeJavaScript('document.querySelector(' + JSON.stringify(selector) + ').click()');
+    await pause(220);
+  };
+  const shot = async name => {
+    await pause(200);
+    const pic = await win.webContents.capturePage();
+    await writeFile(join(directory, name + '.png'), pic.resize({ width: Math.min(pic.getSize().width, 940) }).toPNG());
+  };
+  await win.loadURL(origin + '/#dev/appearance');
+  await waitFor(() => !!document.querySelector('.theme-grid'));
+  const post = async (type, payload = {}) => {
+    const response = await fetch(origin + '/api/action', {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, payload })
+    });
+    const result = await response.json();
+    assert.ok(response.ok, result.error);
+    return result.state;
+  };
+  await post('save-profile', { name: 'Keeper', about: 'i<3horses', avatarSeed: 11 });
+  await post('developer-settings', { 'activities.noTimer': true, 'activities.foodCount': 1, 'activities.gridSize': 4 });
+  const result = await post('visit', { locationId: 'aetherion' });
+  for (const [i, h] of result.encounters.aetherion.entries()) {
+    await post('catch', { id: h.id, name: ['Willow', 'Ash', 'Moss'][i] });
+    await post('favorite', { id: h.id });
+  }
+  await post('current-gold', { gold: 60 });
+  await win.loadURL(origin + '/?check=care#stable/all');
+  await waitFor(() => !!document.querySelector('.horse-card-open'));
+  assert.equal(await run(() => document.documentElement.dataset.theme), 'default');
+  const open = async () => {
+    await click('.horse-card-open');
+    if (!(await run(() => document.querySelector('.care-stage')?.offsetWidth > 0)))
+      await click('[data-profile-tab="care"]');
+  };
+  await open();
+  await shot('missing');
+  await click('.care-tools a');
+  for (const id of ['brush', 'hose', 'soap']) {
+    await click('[data-product="' + id + '"]');
+    await click('.shop-dialog [type="submit"]');
+  }
+  await click('[data-basket]');
+  await click('.shop-dialog [type="submit"]');
+  await go('stable/all');
+  await open();
+  await click('[data-wash="1"]');
+  const { width, height } = require('electron').screen.getPrimaryDisplay().workAreaSize;
+  console.log(width, height);
+  const sizes = [
+    [800, 640],
+    [1024, 768],
+    [1280, 800],
+    [1440, 960],
+    [1920, 1080],
+    [width, height]
+  ];
+  async function layouts(name) {
+    for (const [w, h] of sizes) {
+      win.setContentSize(w, h);
+      await pause(140);
+      await shot(name + w);
+      assert.ok(
+        await run(
+          () =>
+            [...document.querySelectorAll('.care-layout,.care-tools,.care-footer,.care-scene')].every(
+              el => el.scrollWidth <= el.clientWidth + 1
+            ) && document.querySelector('.care-footer').getBoundingClientRect().bottom <= innerHeight
+        ),
+        name + w
+      );
+    }
+    win.setContentSize(1440, 960);
+    await pause(200);
+  }
+  await layouts('wash');
+  const stroke = async () => {
+    const point = await run(() => {
+      const b = document.querySelector('[data-spot]:not([hidden])').getBoundingClientRect();
+      return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+    });
+    for (const type of ['mouseDown', 'mouseUp']) {
+      win.webContents.sendInputEvent({ type, ...point, button: 'left', clickCount: 1 });
+      await pause(45);
+    }
+  };
+  await stroke();
+  await click('[data-profile-tab="overview"]');
+  await click('[data-profile-tab="care"]');
+  assert.ok(await run(() => document.querySelector('[data-task]').textContent.includes('0 / 5')));
+  for (let i = 0; i < 22; i++) await stroke();
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+20'));
+  await shot('washed');
+  await click('[data-move="1"]');
+  await click('[data-wash="0"]');
+  await run(() => document.querySelector('.care-stage').focus());
+  for (let i = 0; i < 7; i++) {
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' });
+    win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
+    await pause(45);
+  }
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+10'));
+  await shot('brushed');
+  await click('[data-care="pet"]');
+  await layouts('pet');
+  const point = await run(() => {
+    const b = document.querySelector('.pet-stage').getBoundingClientRect();
+    return { x: Math.round(b.x + b.width * 0.4), y: Math.round(b.y + b.height * 0.45) };
+  });
+  win.webContents.sendInputEvent({ type: 'mouseDown', ...point, button: 'left', clickCount: 1 });
+  for (let i = 0; i < 18; i++) {
+    win.webContents.sendInputEvent({
+      type: 'mouseMove',
+      modifiers: ['leftButtonDown'],
+      ...point,
+      x: point.x + i,
+      button: 'left'
+    });
+    await pause(50);
+  }
+  win.webContents.sendInputEvent({ type: 'mouseUp', ...point, button: 'left', clickCount: 1 });
+  await shot('stroking');
+  assert.ok(await run(() => document.querySelector('.care-tools progress').value > 0));
+  const hold = async () => {
+    await run(() => document.querySelector('.pet-stage').focus());
+    assert.ok(await run(() => document.activeElement.classList.contains('pet-stage')));
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' });
+    await pause(3350);
+    win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
+  };
+  await hold();
+  await shot('held');
+  console.log(
+    await run(
+      () => document.querySelector('.care-tools').innerText + ' ' + document.querySelector('.care-footer').innerText
+    )
+  );
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+5'));
+  await hold();
+  assert.ok(await run(() => document.querySelector('.care-bond').textContent.includes('15 / 125')));
+  await shot('petted');
+  await click('[data-care="feed"]');
+  await shot('empty');
+  await click('.care-tools a[href="#town/garden"]');
+  await click('[data-action="harvest-all"]');
+  await go('inventory/food');
+  await shot('harvest');
+  await go('stable/all');
+  await open();
+  await click('[data-care="feed"]');
+  await layouts('feed');
+  await click('[data-treat="apple"]');
+  await shot('offer');
+  const muzzle = await run(() => {
+    const b = document.querySelector('.muzzle').getBoundingClientRect();
+    return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+  });
+  for (const type of ['mouseDown', 'mouseUp'])
+    win.webContents.sendInputEvent({ type, ...muzzle, button: 'left', clickCount: 1 });
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+5'));
+  await shot('fed');
+  assert.ok(await run(() => document.querySelector('[data-treat=apple]').textContent.includes('×2')));
+  await go('inventory/food');
+  await shot('remaining');
+  // Force a single carrot board only during the draw. Earn the treat through a real chain.
+  await go('activities/foraging');
+  await run(() => {
+    const random = Math.random;
+    try {
+      Math.random = () => 0;
+      document.querySelector('[data-foraging-start]').click();
+    } finally {
+      Math.random = random;
+    }
+  });
+  await waitFor(() => document.querySelector('#foraging-status').textContent.includes('Find a matching'));
+  const chain = await run(() =>
+    [0, 1, 2, 3, 7, 6, 5, 4, 8, 9].map(i => {
+      const b = document.querySelector('[data-cell="' + i + '"]').getBoundingClientRect();
+      return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+    })
+  );
+  for (const [i, p] of chain.entries()) {
+    win.webContents.sendInputEvent({ type: i ? 'mouseMove' : 'mouseDown', ...p, button: 'left', clickCount: 1 });
+    await pause(65);
+  }
+  win.webContents.sendInputEvent({ type: 'mouseUp', ...chain.at(-1), button: 'left', clickCount: 1 });
+  await waitFor(() => document.querySelector('[data-foraging-count="carrot"]')?.textContent === '10');
+  await waitFor(() => document.querySelector('#foraging-status').textContent.includes('Find a matching'));
+  await click('[data-foraging-finish]');
+  await waitFor(() => document.querySelector('[data-foraging-start]').textContent === 'Play Again');
+  await go('stable/all');
+  await open();
+  await click('[data-care="feed"]');
+  await click('[data-move="1"]');
+  const points = await run(() =>
+    ['[data-treat="carrot"]', '.muzzle'].map(sel => {
+      const b = document.querySelector(sel).getBoundingClientRect();
+      return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+    })
+  );
+  for (const [i, type] of ['mouseDown', 'mouseMove', 'mouseUp'].entries()) {
+    win.webContents.sendInputEvent({
+      type,
+      ...points[i ? 1 : 0],
+      button: 'left',
+      modifiers: ['leftButtonDown'],
+      clickCount: 1
+    });
+    await pause(90);
+  }
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+5'));
+  assert.ok(
+    await run(
+      () =>
+        !document.querySelector('[data-treat="carrot"]') &&
+        document.querySelector('[data-treat="apple"]').textContent.includes('×2')
+    )
+  );
+  await go('inventory/gear');
+  await shot('gear');
+  assert.ok(await run(() => !document.querySelector('main').innerText.includes('Soap')));
+  await go('town/quests');
+  await shot('care-quests');
+  assert.equal(await run(() => document.querySelectorAll('[data-claim]').length >= 4), true);
+  for (const id of ['feed', 'groom', 'pet']) await click('[data-claim="' + id + '"]');
+  await click('.quest-tabs [data-period=weekly]');
+  await waitFor(() => !!document.querySelector('[data-claim=dailies]'));
+  await click('[data-claim=dailies]');
+  await win.loadURL(origin + '/?check=claimed#town/quests');
+  await waitFor(() => document.querySelectorAll('.quest-paid').length === 3);
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '85');
+  // Confirm a saved setting changes play in the alternate artwork and reduced-motion modes.
+  await go('dev/settings');
+  await click('[data-category="Horse Care"]');
+  await click('[data-tab="Petting"]');
+  const save = async () => {
+    await click('#developer-form [type="submit"]');
+    await waitFor(() => document.querySelector('.dev-saved').textContent === 'Saved');
+  };
+  await run(() => {
+    const field = document.querySelector('[name="petSeconds"]');
+    field.value = '1';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await save();
+  await shot('settings');
+  await post('horse-artwork-preference', { providedHorseArtwork: false });
+  win.webContents.debugger.attach('1.3');
+  await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+  });
+  await win.loadURL(origin + '/?check=custom#stable/care/pet');
+  await waitFor(() => !!document.querySelector('.pet-stage [data-horse-model="layered"]'));
+  assert.ok(await run(() => document.querySelector('[data-task]').textContent.endsWith('/ 1 s')));
+  await shot('custom');
+  await hold();
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+5'));
+  await go('dev/settings');
+  await click('[data-category="Horse Care"]');
+  await click('[data-tab="Petting"]');
+  await click('[data-field="care.petSeconds"] [data-restore]');
+  await save();
+  await win.loadURL(origin + '/?check=default#stable/care/pet');
+  await waitFor(() => document.querySelector('[data-task]')?.textContent.endsWith('/ 3 s'));
+  await shot('restored');
+  win.webContents.debugger.detach();
+  console.log('Horse care passed');
+  clearTimeout(deadline);
+  app.exit(0);
+})().catch(err => {
+  console.error(err);
+  app.exit(1);
+});

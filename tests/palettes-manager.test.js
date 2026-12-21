@@ -50,6 +50,28 @@ test('palette search combines text, color names, type, skins, scope and sort dir
     ['a', 'b', 'c']
   );
 });
+test('palette filters combine type choices, hex, species names and links without repeating global labels', () => {
+  const linked = { ...entries[1], speciesIds: ['pony'] };
+  const species = [{ id: 'pony', name: 'Mountain Pony' }];
+  assert.deepEqual(
+    filterPalettes(
+      [...entries, linked],
+      'mountain #112233',
+      ['Natural', 'Unnatural'],
+      'name',
+      'asc',
+      'linked',
+      species,
+      'pony'
+    ),
+    [linked]
+  );
+  assert.doesNotMatch(paletteCards(entries), />Global</);
+  assert.match(paletteCards([linked], true, species), /Mountain Pony/);
+  const closed = new Set(['Natural']);
+  assert.doesNotMatch(paletteResults([entries[0]], 'group', 'asc', { closed }), / open>/);
+  assert.match(paletteResults([entries[0]], 'group', 'asc', { closed, query: 'amber' }), / open>/);
+});
 test('palette cards group by type with shared mutation grid and safe nine-region swatches', () => {
   const html = paletteResults(filterPalettes(entries));
   assert.ok(html.indexOf('<h2>Natural') < html.indexOf('<h2>Unnatural'));
@@ -69,6 +91,8 @@ test('palette page matches manager controls and retains every palette editing fi
   const page = palettesManagerPage(catalog);
   for (const id of [
     'palette-search',
+    'palette-toggle-all',
+    'palette-defaults',
     'palette-group',
     'palette-scope',
     'palette-sort',
@@ -79,6 +103,11 @@ test('palette page matches manager controls and retains every palette editing fi
   assert.match(page, /definitions-header eye-manager-header/);
   assert.match(page, /class="eye-grid-controls"/);
   assert.match(page, /data-action="palette-sort-direction"/);
+  assert.match(page, /popovertarget="palette-sort-options"/);
+  assert.match(
+    page,
+    /<form id="palette-defaults">[\s\S]*id="palette-density"[\s\S]*name="variation"[\s\S]*>Restore Defaults<\/button>[\s\S]*<\/form>/
+  );
   const form = libraryEditorPage(
     'palettes',
     catalog,
