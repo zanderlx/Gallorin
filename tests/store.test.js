@@ -1,8 +1,8 @@
 import { HARVESTS } from '../public/harvest-rewards.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile, rm, readdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile, rm, readdir } from 'node:fs/promises';
+import { createRunDirectory, runRoot } from '../scripts/lib/run-directory.cjs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { GameStore } from '../src/store.js';
 import { newZoneDraft } from '../public/zones.js';
@@ -15,9 +15,9 @@ import { foodSalePrice } from '../public/item-sales.js';
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url), 'utf8'));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url), 'utf8'));
 async function fixture(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'aetherion-test-'));
+  const directory = createRunDirectory('aetherion-test-');
   t.after(async () => {
-    assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
+    assert.equal(dirname(resolve(directory)), runRoot);
     assert.ok(basename(directory).startsWith('aetherion-test-'));
     await rm(directory, { recursive: true, force: true });
   });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, writeFile, readdir, rm, copyFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile, writeFile, readdir, rm, copyFile } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { GameStore } from '../src/store.js';
 import { pruneBackups, replaceDurable } from '../src/durable-file.js';
@@ -11,7 +11,7 @@ const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.js
 const fixtures = new URL('./fixtures/saves/', import.meta.url);
 
 async function tempDir(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-save-safety-'));
+  const directory = createRunDirectory('gallorin-save-safety-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   return directory;
 }

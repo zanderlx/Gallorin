@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile, rm, unlink } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile, rm, unlink } from 'node:fs/promises';
+import { createRunDirectory, runRoot } from '../scripts/lib/run-directory.cjs';
 import { join, resolve, dirname, basename } from 'node:path';
 import { GameStore } from '../src/store.js';
 import { draftDefinition } from '../public/definitions.js';
@@ -10,9 +10,9 @@ import { defaultRaritySettings, validateRaritySettings } from '../public/rarity-
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url), 'utf8'));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url), 'utf8'));
 async function fixture(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'aetherion-config-test-'));
+  const directory = createRunDirectory('aetherion-config-test-');
   t.after(async () => {
-    assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
+    assert.equal(dirname(resolve(directory)), runRoot);
     assert.ok(basename(directory).startsWith('aetherion-config-test-'));
     await rm(directory, { recursive: true, force: true });
   });

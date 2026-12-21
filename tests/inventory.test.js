@@ -19,14 +19,14 @@ test('type sorting keeps food rarities common to epic in either type direction',
     assert.equal(sorted[0].id, direction === 'asc' ? 'apple' : 'carrot');
   }
 });
-import { mkdtemp, mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 test('sample command backs up its selected save and grants only once', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-inventory-'));
+  const directory = createRunDirectory('gallorin-inventory-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   await mkdir(join(directory, 'player'));
   const file = join(directory, 'player', 'save.json');

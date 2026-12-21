@@ -2,9 +2,8 @@
 // that none of it reaches the page as markup.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFile, rm } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { GameStore } from '../src/store.js';
 import { wildPage, stablePage, collectionCards, settingsPage, savesPage } from '../public/pages.js';
 import { profileContent } from '../public/profile.js';
@@ -44,7 +43,7 @@ function poison(value, depth = 0) {
 
 const catalogFile = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url), 'utf8'));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url), 'utf8'));
-const directory = await mkdtemp(join(tmpdir(), 'gallorin-escaping-'));
+const directory = createRunDirectory('gallorin-escaping-');
 const store = await new GameStore(directory, catalogFile, defaults, { rng: () => 0.5 }).init();
 await store.action('visit', { locationId: 'aetherion' });
 const [first, second] = store.state.encounters.aetherion;

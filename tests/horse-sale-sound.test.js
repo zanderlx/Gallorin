@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm, readFile } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MusicLibrary } from '../src/music-library.js';
@@ -29,7 +29,7 @@ test('Horse Sold is configurable and defaults to a playable Clinking Coins effec
 
 for (const choice of ['missing', 'empty', 'custom'])
   test('new sale event preserves existing preferences and ' + choice + ' assignment', async t => {
-    const directory = await mkdtemp(join(tmpdir(), 'gallorin-sale-sound-'));
+    const directory = createRunDirectory('gallorin-sale-sound-');
     t.after(() => rm(directory, { recursive: true, force: true }));
     const old = new MusicLibrary(directory),
       music = (await old.import('custom.mp3', bytes)).tracks[0];

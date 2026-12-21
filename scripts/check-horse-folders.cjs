@@ -1,7 +1,7 @@
 // Focused, muted renderer checks. All saves and screenshots use isolated temporary data.
 const { app, BrowserWindow } = require('electron');
-const { mkdtemp, writeFile } = require('node:fs/promises');
-const { tmpdir } = require('node:os');
+const { writeFile } = require('node:fs/promises');
+const { createRunDirectory } = require('./lib/run-directory.cjs');
 const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 function verifyFolderArrows(open) {
@@ -21,7 +21,7 @@ app.commandLine.appendSwitch('mute-audio');
 app.on('window-all-closed', () => {});
 const deadline = setTimeout(() => app.exit(1), 60000);
 (async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-folders-'));
+  const directory = createRunDirectory('gallorin-folders-');
   app.setPath('userData', join(directory, 'browser'));
   process.env.HORSE_DATA_DIR = join(directory, 'data');
   process.env.PORT = '0';

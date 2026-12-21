@@ -2,15 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rm } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { fileURLToPath } from 'node:url';
 test(
   'music HTTP APIs enforce origin and stream seekable imports without exposing arbitrary files',
   { timeout: 20000 },
   async t => {
-    const directory = await mkdtemp(join(tmpdir(), 'gallorin-music-http-'));
+    const directory = createRunDirectory('gallorin-music-http-');
     const child = spawn(process.execPath, ['server.js'], {
       cwd: fileURLToPath(new URL('../', import.meta.url)),
       env: { ...process.env, PORT: '0', HORSE_DATA_DIR: directory },

@@ -1,14 +1,14 @@
 import { createMusicEngine } from '../public/music-engine.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm, readFile, writeFile } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { MusicLibrary } from '../src/music-library.js';
 import { effectForEvent } from '../public/music-effects.js';
 const bytes = Buffer.from('ID3test effect');
 async function fixture(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-event-volume-'));
+  const dir = createRunDirectory('gallorin-event-volume-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const store = new MusicLibrary(dir);
   const library = await store.import('quiet.mp3', bytes, 'effect');

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, writeFile, rm, readdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile, writeFile, rm, readdir } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { importLegacyData } from '../desktop/data-migration.js';
 
 test('desktop migration copies saves/config/backups and never overwrites source or target', async () => {
-  const temp = await mkdtemp(join(tmpdir(), 'aetherion-migration-'));
+  const temp = createRunDirectory('aetherion-migration-');
   try {
     const source = join(temp, 'source'),
       target = join(temp, 'desktop');

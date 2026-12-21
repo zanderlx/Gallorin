@@ -1,13 +1,12 @@
 const { app, BrowserWindow } = require('electron');
 const { createServer } = require('node:http');
 const { readFile, writeFile, mkdir } = require('node:fs/promises');
-const { mkdtempSync } = require('node:fs');
-const { tmpdir } = require('node:os');
+const { createRunDirectory } = require('./lib/run-directory.cjs');
 const { join, resolve, extname } = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const root = resolve(__dirname, '..');
-const directory = mkdtempSync(join(tmpdir(), 'gallorin-art-check-'));
+const directory = createRunDirectory('gallorin-art-check-');
 app.setPath('userData', directory);
 app.commandLine.appendSwitch('mute-audio');
 app.disableHardwareAcceleration();

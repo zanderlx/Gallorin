@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile, rm } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { verifyReleaseAssets } from '../scripts/verify-release-assets.js';
 async function fixture(run) {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-assets-'));
+  const directory = createRunDirectory('gallorin-assets-');
   const bytes = Buffer.from('test installer'),
     hash = createHash('sha512').update(bytes).digest('base64');
   const manifest =

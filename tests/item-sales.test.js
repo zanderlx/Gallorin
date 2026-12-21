@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { rm, readFile } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { GameStore } from '../src/store.js';
 import { harvestItems } from '../public/harvest-rewards.js';
 import { foodSalePrice, itemSalePrices } from '../public/item-sales.js';
@@ -12,7 +11,7 @@ import { inventoryPage } from '../public/inventory.js';
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url)));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url)));
 async function fixture(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-item-sales-'));
+  const directory = createRunDirectory('gallorin-item-sales-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   const store = await new GameStore(directory, catalog, defaults).init();
   store.state.inventory = [

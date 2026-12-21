@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, mkdir, writeFile, readdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm, readFile, mkdir, writeFile, readdir } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { MusicLibrary } from '../src/music-library.js';
 import { newCosmicEncounters } from '../public/music-effects.js';
@@ -9,7 +9,7 @@ import { musicManagerPage } from '../public/music-manager.js';
 import { createMusicEngine } from '../public/music-engine.js';
 const bytes = Buffer.from('ID3test effect');
 test('legacy twinkle moves to effects once with backup and unchanged media', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-sfx-migrate-'));
+  const dir = createRunDirectory('gallorin-sfx-migrate-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const id = 'b3f0c272-1922-47e7-9ef3-d30dd0399e96';
   await mkdir(join(dir, 'music'), { recursive: true });
@@ -43,7 +43,7 @@ test('legacy twinkle moves to effects once with backup and unchanged media', asy
   assert.deepEqual((await new MusicLibrary(dir).read()).assignments['effect/cosmic-spawn'], []);
 });
 test('effects import edit assign and delete separately from music', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-sfx-crud-'));
+  const dir = createRunDirectory('gallorin-sfx-crud-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const store = new MusicLibrary(dir),
     music = await store.import('song.mp3', bytes),
@@ -184,7 +184,7 @@ test('music volume and mute leave playing and newly triggered effects audible', 
 });
 
 test('sound event assignments replace one cue and report both track IDs', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-single-event-'));
+  const dir = createRunDirectory('gallorin-single-event-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const store = new MusicLibrary(dir);
   const first = (await store.import('first.mp3', bytes, 'effect')).tracks[0].id;
@@ -205,7 +205,7 @@ test('sound event assignments replace one cue and report both track IDs', async 
 });
 
 test('inline effect edits save metadata and event replacement together without changing duration', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-event-edit-'));
+  const dir = createRunDirectory('gallorin-event-edit-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const store = new MusicLibrary(dir);
   const first = (await store.import('first.mp3', bytes, 'effect')).tracks[0].id;

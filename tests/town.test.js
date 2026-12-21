@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, writeFile, readdir, cp } from 'node:fs/promises';
+import { rm, readFile, writeFile, readdir, cp } from 'node:fs/promises';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { horseSalePrice } from '../public/sale-pricing.js';
 import { GameStore } from '../src/store.js';
 import { generalStorePage } from '../public/general-store.js';
@@ -14,7 +14,7 @@ import { developerPage } from '../public/developer-settings.js';
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url)));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url)));
 async function fixture(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-town-'));
+  const directory = createRunDirectory('gallorin-town-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   const reopen = () => new GameStore(directory, catalog, defaults).init();
   return { store: await reopen(), reopen, directory };

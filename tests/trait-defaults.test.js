@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile, readdir, rm } from 'node:fs/promises';
+import { createRunDirectory, runRoot } from '../scripts/lib/run-directory.cjs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { GameStore } from '../src/store.js';
 import { traitDefaultsVersion, withTraitDefaults } from '../src/trait-defaults.js';
@@ -13,9 +13,9 @@ const json = async path => JSON.parse(await readFile(path, 'utf8'));
 const write = (path, data) => writeFile(path, JSON.stringify(data, null, 2));
 
 async function fixture(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-trait-defaults-'));
+  const directory = createRunDirectory('gallorin-trait-defaults-');
   t.after(async () => {
-    assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
+    assert.equal(dirname(resolve(directory)), runRoot);
     assert.ok(basename(directory).startsWith('gallorin-trait-defaults-'));
     await rm(directory, { recursive: true, force: true });
   });

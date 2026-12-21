@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, mkdtemp, rm } from 'node:fs/promises';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { readFile, rm } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { fileURLToPath } from 'node:url';
 import { withLocalDefaults } from '../public/local-defaults.js';
 import { GameStore } from '../src/store.js';
@@ -17,7 +16,7 @@ const seeds = musicDefaults.tracks.map(track => ({
 }));
 const builtin = seeds[0].source;
 async function directory(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-override-test-'));
+  const dir = createRunDirectory('gallorin-override-test-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   return dir;
 }

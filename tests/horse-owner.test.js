@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, mkdtemp, rm, readdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, rm, readdir } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { GameStore } from '../src/store.js';
 import { normalizeCatalog } from '../public/definitions.js';
@@ -61,7 +61,7 @@ test('Owner has an Identity override that validates, transfers, and restores the
 });
 
 async function storeFixture(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-owners-'));
+  const directory = createRunDirectory('gallorin-owners-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   const store = await new GameStore(directory, catalog, settings, { rng: () => 0.5 }).init();
   await store.action('visit', { locationId: 'aetherion' });

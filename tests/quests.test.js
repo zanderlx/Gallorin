@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
+import { rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { GameStore } from '../src/store.js';
 import { refreshQuests } from '../src/quests.js';
 import { questCalendar, questDefaults, questsDue } from '../public/quest-rules.js';
@@ -13,7 +13,7 @@ const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.j
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url)));
 async function fixture(t) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 5, 1, 12).getTime() });
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-quests-'));
+  const dir = createRunDirectory('gallorin-quests-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const reopen = () => new GameStore(dir, catalog, defaults).init();
   return { store: await reopen(), reopen, dir };

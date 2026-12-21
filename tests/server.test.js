@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFile, mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, rm } from 'node:fs/promises';
+import { createRunDirectory, runRoot } from '../scripts/lib/run-directory.cjs';
 import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +12,7 @@ test(
   'HTTP application serves all assets, persists actions, exports data and rejects cross-origin writes',
   { timeout: 15000 },
   async t => {
-    const directory = await mkdtemp(join(tmpdir(), 'aetherion-http-test-'));
+    const directory = createRunDirectory('aetherion-http-test-');
     const child = spawn(process.execPath, ['server.js'], {
       cwd: fileURLToPath(new URL('../', import.meta.url)),
       env: { ...process.env, PORT: '0', HORSE_DATA_DIR: directory },
@@ -25,7 +25,7 @@ test(
         child.kill();
         await exited;
       }
-      assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
+      assert.equal(dirname(resolve(directory)), runRoot);
       assert.ok(basename(directory).startsWith('aetherion-http-test-'));
       await rm(directory, { recursive: true, force: true });
     });

@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFile, rm } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { fileURLToPath } from 'node:url';
 import { MusicLibrary } from '../src/music-library.js';
 import { defaultAudioPreferences } from '../public/audio-preferences.js';
@@ -14,7 +13,7 @@ const seeds = defaults.tracks.map(track => ({
 }));
 const builtin = fileURLToPath(new URL('../desktop/assets/music/main-menu.mp3', import.meta.url));
 test('new libraries receive the promoted local playlist and audio defaults', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-promoted-defaults-'));
+  const dir = createRunDirectory('gallorin-promoted-defaults-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const library = await new MusicLibrary(dir, builtin, seeds, defaults).read();
   assert.deepEqual(library.assignments, defaults.assignments);
@@ -39,7 +38,7 @@ test('new libraries receive the promoted local playlist and audio defaults', asy
   assert.equal(sound('barrel').filename, 'foraging-barrel.mp3');
 });
 test('updated repo defaults never replace existing playlist choices or crossfade', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-preserved-defaults-'));
+  const dir = createRunDirectory('gallorin-preserved-defaults-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const store = new MusicLibrary(dir, builtin, seeds, defaults);
   await store.ready;

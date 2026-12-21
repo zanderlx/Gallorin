@@ -1,11 +1,12 @@
 const { app, BrowserWindow } = require('electron');
-const { mkdtempSync, mkdirSync } = require('node:fs');
-const { tmpdir } = require('node:os');
+const { mkdirSync } = require('node:fs');
+const { createRunDirectory } = require('./lib/run-directory.cjs');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
-const directory = mkdtempSync(join(tmpdir(), 'gallorin-color-controls-'));
+const directory = createRunDirectory('gallorin-color-controls-');
 mkdirSync(join(directory, 'browser'));
 app.setPath('userData', join(directory, 'browser'));
+app.commandLine.appendSwitch('mute-audio');
 app.disableHardwareAcceleration();
 app
   .whenReady()
@@ -20,6 +21,7 @@ app
       height: 500,
       webPreferences: { contextIsolation: true, sandbox: true }
     });
+    win.webContents.setAudioMuted(true);
     await win.loadURL(
       'data:text/html;charset=utf-8,' +
         encodeURIComponent(
