@@ -10,9 +10,10 @@ import {
   growthMinutes,
   secondsToHarvest,
   seeds,
-  cropReward
+  cropFamily
 } from './orchard.js';
 import { harvestIcon } from './harvest-icons.js';
+import { HARVESTS } from './harvest-rewards.js';
 import { foodSalePrice } from './item-sales.js';
 
 function statusText(seconds) {
@@ -28,9 +29,7 @@ function stage(tree, seconds, state) {
 
 function title(index, tree) {
   if (!index) return 'Permanent Apple Tree';
-  return (
-    seeds.find(seed => seed.crop === (tree.crop ?? 'apple')).name.replace(/ Seed$/, '') + ' · ' + number(index + 1)
-  );
+  return seeds.find(seed => seed.crop === (tree.crop ?? 'apple')).name.replace(/ Seed$/, '');
 }
 
 let page = 0;
@@ -45,11 +44,11 @@ function plot(tree, index, owned, next, state) {
   if (!tree)
     return html`<button type="button" class="orchard-plot" data-plot="" data-slot="${index}">
           <span class="orchard-bed" aria-hidden="true">${raw(icon('plus'))}</span>
-          <span class="plot-sign">Plot ${number(index + 1)}<small>Plant a seed</small></span>
+          <span class="plot-sign">Plant a seed</span>
         </button>`;
   const seconds = secondsToHarvest(tree, state);
   return html`<button type="button" class="orchard-plot" data-slot="${index}" data-plot="${tree.id}" data-stage="${stage(tree, seconds, state)}">
-    <span class="orchard-tree" data-crop="${tree.crop ?? 'apple'}" aria-hidden="true">${[1, 2, 3].map(() => harvestIcon(cropReward(tree.crop).id))}</span>
+    <span class="orchard-tree" data-crop="${tree.crop ?? 'apple'}" aria-hidden="true">${[1, 2, 3].map(() => harvestIcon(cropFamily(tree.crop).id))}</span>
     <span class="plot-sign">${title(index, tree)}<small data-tree-status>${statusText(seconds)}</small></span>
   </button>`;
 }
@@ -63,7 +62,7 @@ export function gardenPage(state) {
   page = Math.min(page, pages - 1);
   const start = page * plotsPerPage;
   const ready = trees.filter(tree => tree && !secondsToHarvest(tree, state)).length;
-  return String(html`<div class="page-heading orchard-heading"><h1>Garden</h1>
+  return String(html`<div class="page-heading orchard-heading"><div class="garden-title"><h1>Garden</h1><button type="button" class="icon-button" data-garden-guide aria-label="Garden guide" title="Garden guide">${raw(icon('info'))}</button></div>
     <a class="button secondary" href="#town/store">General Store</a></div>
     <div class="orchard panel">
       <div class="orchard-field">
@@ -113,16 +112,18 @@ function seedPicker(state, index, replacing = false) {
 
 function inspectPlant(tree, index, state) {
   const seconds = secondsToHarvest(tree, state);
-  const produce = cropReward(tree.crop).name.toLowerCase();
-  const price = foodSalePrice({ ...cropReward(tree.crop), type: 'food' }, state.settings);
+  const produce = cropFamily(tree.crop).name.toLowerCase();
+  const prices = HARVESTS[tree.crop ?? 'apple'].map(item => foodSalePrice({ ...item, type: 'food' }, state.settings));
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
   return html`<h2 id="plot-title">${title(index, tree)}</h2>
     <p data-countdown>${statusText(seconds)}</p>
-    <p>${tree.plantedAt ? 'Planted ' + new Date(tree.plantedAt).toLocaleString() + '. ' : ''}Sell ${produce} for ${number(price)}g each.</p>
+    <p>${tree.plantedAt ? 'Planted ' + new Date(tree.plantedAt).toLocaleString() + '. ' : ''}${cropFamily(tree.crop).name} sell for ${number(low)}${high === low ? '' : '–' + number(high)}g each.</p>
     <button type="button" class="button primary" data-action="harvest-plot" data-id="${tree.id}" ${seconds ? raw('disabled') : ''}>Harvest ${number(itemsPerHarvest(state, tree.crop))} ${produce}</button>
     ${
       index
-        ? html`<div class="form-actions"><button type="button" class="button secondary" data-replace>Replace plant</button>
-    <button type="button" class="text-button" data-clear>Remove plant</button></div>`
+        ? html`<div class="garden-plant-actions"><button type="button" class="button secondary" data-replace>Replace plant</button>
+    <button type="button" class="button secondary" data-clear>Remove plant</button></div>`
         : ''
     }`;
 }
@@ -151,6 +152,15 @@ export function bindGarden(root, state, render) {
     if (!dialog.open) dialog.showModal();
     (dialog.querySelector('[data-back]') || dialog.querySelector('.icon-button')).focus();
   }
+  root.querySelector('[data-garden-guide]').onclick = () => {
+    selected = null;
+    dialog.onclick = null;
+    show(html`<h2 id="plot-title">Garden guide</h2>
+      <p><strong>Plant.</strong> Buy seeds at the General Store and choose an empty plot. Unlock more plots with gold. The permanent apple tree is yours from the start.</p>
+      <p><strong>Harvest.</strong> Plants grow while you’re away and regrow after picking. Each item is drawn from the plant’s crop family. Common varieties drop more often by default.</p>
+      <p><strong>Collect.</strong> Choose a ripe plant or use Harvest All to collect every ready plot across all pages. Produce goes to Inventory.</p>
+      <p><strong>Replant.</strong> Replacing or removing a plant collects ripe produce. Unfinished growth is lost, and the plot stays yours.</p>`);
+  };
   plots.forEach(
     (button, offset) =>
       (button.onclick = () => {

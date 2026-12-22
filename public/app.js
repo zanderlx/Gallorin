@@ -26,6 +26,7 @@ import { generalStorePage, bindStore } from './general-store.js';
 import { questBoardPage, bindQuestBoard } from './quest-board.js';
 import { careStatus, careRules } from './care-rules.js';
 import { careObjectives, questPeriods, questPreviews, questsDue } from './quest-rules.js';
+import { gardenPlants, secondsToHarvest } from './orchard.js';
 import { gardenPage, bindGarden } from './garden.js';
 import { foragingPage, bindForaging } from './foraging.js';
 import { handleInvalidHex, validHex, hexInputValue, protectHexSelection } from './hex-inputs.js';
@@ -246,7 +247,7 @@ async function action(type, payload, signal) {
   const goldChange = result.state.gold - state.gold;
   const previousState = state;
   state = result.state;
-  updateQuestBadge();
+  updateTownBadges();
   updateEncounterCooldown();
   if (route.startsWith('wilds/'))
     void musicPlayer
@@ -265,7 +266,33 @@ function notify(message, error = false) {
   $('#toast').append(toast);
   setTimeout(() => toast.remove(), error ? 8000 : 4500);
 }
-function updateQuestBadge() {
+let gardenBadgeTimer;
+function updateGardenBadge() {
+  clearTimeout(gardenBadgeTimer);
+  const now = Date.now();
+  const remaining = gardenPlants(state).reduce(
+    (soonest, tree) => Math.min(soonest, secondsToHarvest(tree, state, now)),
+    Infinity
+  );
+  const badge = $('#sidebar .garden-badge');
+  if (remaining > 0) {
+    badge?.remove();
+    gardenBadgeTimer = setTimeout(updateGardenBadge, Math.min(remaining * 1000, 2147483647));
+    return;
+  }
+  const label = openGroups.has('Town')
+    ? $('#sidebar a[href="#town/garden"] > span')
+    : $('#sidebar [data-group="Town"] summary > span');
+  if (!label || label.contains(badge)) return;
+  if (badge) label.append(badge);
+  else
+    appendHTML(
+      label,
+      html`<span class="garden-badge" role="img" title="Garden harvest ready" aria-label="Garden harvest ready">🍎</span>`
+    );
+}
+function updateTownBadges() {
+  updateGardenBadge();
   const ready = Object.keys(questPeriods).some(period =>
     state.quests[period].items.some(q => !questPreviews[q.id] && !q.claimed && q.progress === q.target)
   );
@@ -298,12 +325,12 @@ function renderChrome() {
   applyWebsiteTheme(catalog, state);
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
   $('#sidebar').innerHTML = sidebar(route, state, openGroups, catalog, appVersion);
-  updateQuestBadge();
+  updateTownBadges();
   bindNavigationDisclosures($('#sidebar'), {
     onChange: (group, open) => {
       if (open) openGroups.add(group);
       else openGroups.delete(group);
-      if (group === 'Town') updateQuestBadge();
+      if (group === 'Town') updateTownBadges();
     },
     onWildsOpen: () => {
       location.hash = 'wilds/aetherion';

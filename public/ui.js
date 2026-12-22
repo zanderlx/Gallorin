@@ -40,6 +40,7 @@ export const html = (strings, ...values) =>
   new SafeHTML(strings.reduce((out, text, i) => out + text + (i < values.length ? htmlPart(values[i]) : ''), ''));
 export const number = value => Number(value).toLocaleString();
 export const icons = {
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.5"/>',
   brush:
     '<rect x="3" y="7" width="18" height="8" rx="3"/><path d="M7 7a5 4 0 0 1 10 0M5 15v5m3-5v5m4-5v5m4-5v5m3-5v5"/>',
   hose: '<circle cx="10" cy="13" r="8"/><circle cx="10" cy="13" r="4"/><path d="M10 21h7q5 0 5-5V9h-3v4M19 9l-1-4h5l-1 4M20 2h1"/>',

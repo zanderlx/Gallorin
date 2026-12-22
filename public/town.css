@@ -71,7 +71,8 @@
   height: calc(var(--tree-width) * 0.75 + var(--sky) + 6px);
   background:
     linear-gradient(transparent 65%, #628646),
-    url('/assets/zones/sunlit-meadow.svg') center 43% / cover;
+    radial-gradient(ellipse 65% 55% at 17% 103%, #87a66c 98%, transparent 100%),
+    radial-gradient(ellipse 86% 65% at 88% 100%, #9db686 98%, transparent 100%), linear-gradient(#85b3bd, #dce0b7);
 }
 .orchard-field:after {
   top: calc(var(--tree-width) * 0.75 + var(--sky) - 46px);
@@ -105,9 +106,6 @@
   color: #fff2cb;
   background: none;
   padding: 0;
-}
-.orchard-plot[data-stage='seedling']:before {
-  width: 40%;
 }
 .orchard-bar + .orchard-bar {
   padding-top: 0;
@@ -155,16 +153,6 @@
 }
 .orchard-dialog .form-actions {
   flex-wrap: wrap;
-}
-.orchard-plot:before {
-  content: '';
-  position: absolute;
-  bottom: calc(var(--sign-height) - 2px);
-  width: 85%;
-  height: 31px;
-  border-radius: 50%;
-  background: #162d21aa;
-  z-index: -1;
 }
 .orchard-tree {
   width: 100%;
@@ -230,7 +218,7 @@
   width: 78%;
   max-width: 215px;
   height: 49px;
-  margin-bottom: 8px;
+  margin-bottom: 0;
   display: grid;
   place-items: center;
 }
@@ -488,4 +476,15 @@
 }
 .seed-option small {
   color: var(--muted);
+}
+
+.garden-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.garden-plant-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
