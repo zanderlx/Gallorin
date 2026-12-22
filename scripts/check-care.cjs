@@ -44,6 +44,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
     await pause(220);
   };
   const shot = async name => {
+    if (process.argv.includes('--no-screenshots')) return;
     await pause(200);
     const pic = await win.webContents.capturePage();
     await writeFile(join(directory, name + '.png'), pic.resize({ width: Math.min(pic.getSize().width, 940) }).toPNG());
@@ -173,7 +174,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await layouts('pet');
   const point = await run(() => {
     const b = document.querySelector('.pet-stage').getBoundingClientRect();
-    return { x: Math.round(b.x + b.width * 0.74), y: Math.round(b.y + b.height * 0.45) };
+    return { x: Math.round(b.x + b.width * 0.65), y: Math.round(b.y + b.height * 0.8) };
   });
   win.webContents.sendInputEvent({ type: 'mouseDown', ...point, button: 'left', clickCount: 1 });
   const progress = () => run(() => document.querySelector('.care-tools progress').value);
@@ -187,6 +188,21 @@ const deadline = setTimeout(() => app.exit(1), 120000);
       x: point.x + (i % 2 ? 18 : -18),
       button: 'left'
     });
+  const background = await run(() => {
+    const b = document.querySelector('.pet-stage').getBoundingClientRect();
+    return { x: Math.round(b.x + b.width * 0.1), y: Math.round(b.y + b.height * 0.1) };
+  });
+  for (const offset of [0, 12, 0]) {
+    win.webContents.sendInputEvent({
+      type: 'mouseMove',
+      modifiers: ['leftButtonDown'],
+      x: background.x + offset,
+      y: background.y,
+      button: 'left'
+    });
+    await pause(50);
+  }
+  assert.equal(await progress(), 0, 'Dragging across the stable must not count as petting');
   for (let i = 0; i < 18; i++) {
     move(i);
     await pause(50);

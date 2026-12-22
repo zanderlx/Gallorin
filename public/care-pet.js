@@ -5,7 +5,7 @@ export function petting(rules, blocked) {
     disabled: false,
     tools: html`<div class="pet-heart">${raw(icon('heart'))}${raw(icon('heart'))}</div>
  <strong>${blocked ? 'Pet for fun' : '+' + rules.petXP + ' Bond XP'}</strong>
- <small>${blocked ? 'No extra rewards until the next turn.' : 'Stroke anywhere on the portrait.'}</small>`
+ <small>${blocked ? 'No extra rewards until the next turn.' : 'Stroke anywhere on the horse.'}</small>`
   };
 }
 export function strokeHorse(stage, root, { rules, blocked, finish, puff }) {
@@ -42,23 +42,25 @@ export function strokeHorse(stage, root, { rules, blocked, finish, puff }) {
     }
     paint();
   }
+  const horse = stage.querySelector('[data-horse-model]');
+  const onHorse = e => horse.contains(document.elementFromPoint(e.clientX, e.clientY));
   let pointerId = null;
   let previous;
   stage.onpointerdown = e => {
     if (e.button !== 0 || pointerId !== null) return;
     pointerId = e.pointerId;
-    previous = e;
+    previous = onHorse(e) ? e : null;
     stage.setPointerCapture(pointerId);
   };
   stage.onpointermove = e => {
     if (pointerId !== e.pointerId || held) return;
-    const b = stage.getBoundingClientRect();
-    const x = ((e.clientX - b.left) * 100) / b.width;
-    const y = ((e.clientY - b.top) * 100) / b.height;
-    if (x < 0 || x > 100 || y < 0 || y > 100) {
+    if (!onHorse(e)) {
       previous = null;
       return;
     }
+    const b = stage.getBoundingClientRect();
+    const x = ((e.clientX - b.left) * 100) / b.width;
+    const y = ((e.clientY - b.top) * 100) / b.height;
     if (previous && (e.clientX !== previous.clientX || e.clientY !== previous.clientY)) {
       // Sparse mouse events still count, but resuming after a rest cannot bank idle time.
       const interval = e.timeStamp - previous.timeStamp;

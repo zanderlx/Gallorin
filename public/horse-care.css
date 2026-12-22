@@ -178,9 +178,13 @@ dialog .dialog-top .care-guide-button,
   outline-offset: -4px;
 }
 .care-stage.pet-stage {
+  cursor: default;
+}
+.pet-stage [data-horse-model] {
+  pointer-events: visiblePainted;
   cursor: grab;
 }
-.care-stage.pet-stage:active {
+.pet-stage:active [data-horse-model] {
   cursor: grabbing;
 }
 .pet-heart {
