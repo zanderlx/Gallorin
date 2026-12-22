@@ -74,7 +74,10 @@
   display: flex;
   flex-direction: column;
   overflow: auto;
-  max-height: min(300px, 34dvh);
+  /* Let the stall set the row height even when every treat is available. */
+  contain: size;
+  flex: 1;
+  min-height: 0;
   gap: 6px;
   padding: 4px;
 }
