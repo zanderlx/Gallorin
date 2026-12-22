@@ -43,7 +43,12 @@ export function strokeHorse(stage, root, { rules, blocked, finish, puff }) {
     paint();
   }
   const horse = stage.querySelector('[data-horse-model]');
-  const onHorse = e => horse.contains(document.elementFromPoint(e.clientX, e.clientY));
+  function onHorse(e) {
+    const hit = horse.contains(document.elementFromPoint(e.clientX, e.clientY));
+    // During pointer capture the stage supplies the cursor, even over the horse.
+    stage.classList.toggle('petting-hover', hit);
+    return hit;
+  }
   let pointerId = null;
   let previous;
   stage.onpointerdown = e => {
@@ -72,7 +77,9 @@ export function strokeHorse(stage, root, { rules, blocked, finish, puff }) {
     stage.onpointerup =
     stage.onpointercancel =
       e => {
-        if (pointerId === e.pointerId) pointerId = null;
+        if (pointerId !== e.pointerId) return;
+        pointerId = null;
+        stage.classList.remove('petting-hover');
       };
   let timer;
   function tick() {

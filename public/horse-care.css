@@ -182,10 +182,13 @@ dialog .dialog-top .care-guide-button,
 }
 .pet-stage [data-horse-model] {
   pointer-events: visiblePainted;
-  cursor: grab;
 }
-.pet-stage:active [data-horse-model] {
-  cursor: grabbing;
+.pet-stage:has([data-horse-model]:hover):not(:active),
+.pet-stage.petting-hover,
+.pet-stage [data-horse-model] {
+  cursor:
+    url('/assets/petting-hand.svg') 9 7,
+    grab;
 }
 .pet-heart {
   position: relative;
