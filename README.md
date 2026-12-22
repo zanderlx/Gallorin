@@ -1,8 +1,8 @@
 <div align="center">
 
-![Gallorin v1.5.0](docs/assets/gallorin-banner.svg)
+![Gallorin v1.5.1](docs/assets/gallorin-banner.svg)
 
-# Gallorin v1.5.0: The Quest Board
+# Gallorin v1.5.1
 
 **Desktop horse collection game · Windows**
 
