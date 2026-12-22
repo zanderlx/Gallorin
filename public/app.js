@@ -261,13 +261,35 @@ async function actionWithResult(type, payload, signal) {
   if (result.catalog) catalog = result.catalog;
   return result;
 }
-function notify(message, error = false) {
+function notify(message, error = false, onDismiss) {
   const toast = document.createElement('div');
   toast.className = `notification-toast ${error ? 'error' : ''}`;
   toast.textContent = message;
   toast.setAttribute('role', error ? 'alert' : 'status');
   $('#toast').append(toast);
-  setTimeout(() => toast.remove(), error ? 8000 : 4500);
+  setTimeout(
+    () => {
+      toast.remove();
+      onDismiss?.();
+    },
+    error ? 8000 : 4500
+  );
+}
+const pendingHarvest = [];
+let visibleHarvest = 0;
+function notifyHarvest(items) {
+  pendingHarvest.push(...items);
+  showNextHarvest();
+}
+function showNextHarvest() {
+  while (visibleHarvest < 3 && pendingHarvest.length) {
+    const { name, count } = pendingHarvest.shift();
+    visibleHarvest++;
+    notify(`Added to Inventory: ${name} ×${number(count)}.`, false, () => {
+      visibleHarvest--;
+      showNextHarvest();
+    });
+  }
 }
 let gardenBadgeTimer;
 function updateGardenBadge() {
@@ -1178,8 +1200,8 @@ document.addEventListener('click', async event => {
         'replace-plant': 'New seed planted.',
         'plant-seed': 'Seed planted.'
       };
-      const items = harvest?.map(item => item.name + ' ×' + number(item.count)).join(', ');
-      notify([messages[intent], items && `Added to Inventory: ${items}.`].filter(Boolean).join(' '));
+      if (messages[intent]) notify(messages[intent]);
+      if (harvest?.length) notifyHarvest(harvest);
     } else if (intent === 'apply-theme') {
       await action('website-theme', { id });
       render();
