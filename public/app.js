@@ -243,6 +243,9 @@ const updateEncounterCooldown = bindEncounterCooldown(
   }
 );
 async function action(type, payload, signal) {
+  return (await actionWithResult(type, payload, signal)).state;
+}
+async function actionWithResult(type, payload, signal) {
   const result = await request('/api/action', { type, payload }, signal);
   const goldChange = result.state.gold - state.gold;
   const previousState = state;
@@ -256,7 +259,7 @@ async function action(type, payload, signal) {
   if (type === 'sell') void musicPlayer.playEvent('effect/horse-sold').catch(error => notify(error.message, true));
   showGoldChange(goldChange);
   if (result.catalog) catalog = result.catalog;
-  return state;
+  return result;
 }
 function notify(message, error = false) {
   const toast = document.createElement('div');
@@ -1159,7 +1162,10 @@ document.addEventListener('click', async event => {
       ['plant-seed', 'buy-plot', 'replace-plant', 'clear-plot', 'harvest-plot', 'harvest-all'].includes(intent)
     ) {
       const { slot, plant } = button.dataset;
-      await action(intent, slot === undefined ? { id } : { id, plot: Number(slot), plantId: plant });
+      const { harvest } = await actionWithResult(
+        intent,
+        slot === undefined ? { id } : { id, plot: Number(slot), plantId: plant }
+      );
       render();
       const target =
         slot !== undefined
@@ -1172,7 +1178,8 @@ document.addEventListener('click', async event => {
         'replace-plant': 'New seed planted.',
         'plant-seed': 'Seed planted.'
       };
-      notify(messages[intent] || 'Harvest added to Inventory.');
+      const items = harvest?.map(item => item.name + ' ×' + number(item.count)).join(', ');
+      notify([messages[intent], items && `Added to Inventory: ${items}.`].filter(Boolean).join(' '));
     } else if (intent === 'apply-theme') {
       await action('website-theme', { id });
       render();

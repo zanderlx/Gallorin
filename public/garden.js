@@ -47,8 +47,9 @@ function plot(tree, index, owned, next, state) {
           <span class="plot-sign">Plant a seed</span>
         </button>`;
   const seconds = secondsToHarvest(tree, state);
+  const fruit = harvestIcon(tree.crop === 'berry' ? 'strawberry' : cropFamily(tree.crop).id);
   return html`<button type="button" class="orchard-plot" data-slot="${index}" data-plot="${tree.id}" data-stage="${stage(tree, seconds, state)}">
-    <span class="orchard-tree" data-crop="${tree.crop ?? 'apple'}" aria-hidden="true">${[1, 2, 3].map(() => harvestIcon(cropFamily(tree.crop).id))}</span>
+    <span class="orchard-tree" data-crop="${tree.crop ?? 'apple'}" aria-hidden="true">${[fruit, fruit, fruit]}</span>
     <span class="plot-sign">${title(index, tree)}<small data-tree-status>${statusText(seconds)}</small></span>
   </button>`;
 }

@@ -544,12 +544,18 @@ test('Berry art stays the same while each item rolls within the berry family', a
   await store.action('buy-item', { id: 'berry-bush-seed' });
   await store.action('plant-seed', { id: 'berry-bush-seed', plot: 1 });
   const { id } = store.state.garden.trees[0];
-  const pick = s => s.action('harvest-plot', { id });
+  const receipt = {};
+  const pick = s => s.action('harvest-plot', { id }, receipt);
   t.mock.timers.tick(900000);
-  assert.match(gardenPage(store.state), /data-crop="berry"[^>]*>\s*<img[^>]+berry\.webp/);
+  assert.match(gardenPage(store.state), /data-crop="berry"[^>]*>\s*<img[^>]+\/strawberry\.webp/);
   const rolls = [0.79, 0.81, 0.98];
   roll = () => rolls.shift() ?? 0.5;
   await pick(store);
+  assert.deepEqual(receipt.harvest, [
+    { id: 'strawberry', name: 'Strawberries', count: 1 },
+    { id: 'mint', name: 'Mint', count: 1 },
+    { id: 'pineberry', name: 'Pineberries', count: 1 }
+  ]);
   const loaded = await reopen();
   for (const variant of ['strawberry', 'mint', 'pineberry']) {
     assert.equal(loaded.state.inventory.find(item => item.id === variant).count, 1);

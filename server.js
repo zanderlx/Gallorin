@@ -172,7 +172,9 @@ const server = createServer(async (req, res) => {
       }
       const { type, payload } = JSON.parse(body);
       if (type === 'preview-horse-updates') return send(res, 200, await store.previewHorseUpdates(payload));
-      return send(res, 200, { state: await store.action(type, payload), catalog: store.getCatalog() });
+      const receipt = {};
+      const state = await store.action(type, payload, receipt);
+      return send(res, 200, { state, catalog: store.getCatalog(), ...receipt });
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not supported.' });
     const path = resolve(publicRoot, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));

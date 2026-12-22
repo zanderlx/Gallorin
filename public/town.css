@@ -9,6 +9,7 @@
 }
 .orchard-tree[data-crop='berry'] {
   background-image: url('/assets/berry-bush.svg');
+  translate: 0 4%;
 }
 .orchard-tree:is([data-crop='carrot'], [data-crop='flower']) {
   background-image: url('/assets/vegetable-bed.svg');

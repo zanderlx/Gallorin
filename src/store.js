@@ -531,7 +531,7 @@ export class GameStore {
     this.queue = run.catch(() => {});
     return run;
   }
-  action(type, payload = {}) {
+  action(type, payload = {}, receipt = {}) {
     const run = this.queue.then(async () => {
       await this.readConfiguration();
       const next = this.snapshot();
@@ -655,12 +655,12 @@ export class GameStore {
       } else if (type === 'buy-plot') {
         buyPlot(next, payload.plot);
       } else if (type === 'clear-plot' || type === 'replace-plant') {
-        clearPlot(next, payload.plot, payload.plantId, this.rng);
+        receipt.harvest = clearPlot(next, payload.plot, payload.plantId, this.rng);
         if (type === 'replace-plant') plantSeed(next, payload.plot, payload.id);
       } else if (type === 'plant-seed' || type === 'plant-apple-tree') {
         plantSeed(next, payload.plot, type === 'plant-apple-tree' ? 'apple-tree-seed' : payload.id);
       } else if (['harvest-plot', 'harvest-apple-tree', 'harvest-all'].includes(type)) {
-        harvestGarden(next, payload.id, type === 'harvest-all', this.rng);
+        receipt.harvest = harvestGarden(next, payload.id, type === 'harvest-all', this.rng);
       } else if (type === 'checkout') {
         checkout(next, payload.items);
       } else if (type === 'buy-item') {
