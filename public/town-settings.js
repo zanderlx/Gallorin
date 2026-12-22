@@ -1,5 +1,6 @@
+import { harvestItems } from './harvest-rewards.js';
 import { storeItems } from './store-items.js';
-import { defaultGardenRows, plotDefaults, seeds, cropReward, growthMinutes, itemsPerHarvest } from './orchard.js';
+import { defaultGardenRows, plotDefaults, seeds, cropFamily, growthMinutes, itemsPerHarvest } from './orchard.js';
 
 export const townSections = [
   [
@@ -45,9 +46,20 @@ export const townSections = [
     'Items per Harvest',
     seeds.map(({ crop }) => ({
       key: 'yield-' + crop,
-      label: cropReward(crop).name,
+      label: cropFamily(crop).name,
       value: itemsPerHarvest({}, crop),
       min: 1
+    }))
+  ],
+  [
+    'Harvest Weights',
+    harvestItems.map(({ id, name, chance }) => ({
+      key: 'weight-' + id,
+      label: name,
+      value: Math.round(chance * 100),
+      min: 1,
+      max: 1000,
+      hint: 'Relative chance per item within its crop family.'
     }))
   ],
   [
@@ -56,8 +68,7 @@ export const townSections = [
   ],
   [
     'Produce Sale Prices',
-    seeds.map(({ crop }) => {
-      const { id, name } = cropReward(crop);
+    harvestItems.map(({ id, name }) => {
       return { key: 'sale-' + id, label: name + ' (g)', value: '' };
     })
   ]

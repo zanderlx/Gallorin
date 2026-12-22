@@ -582,7 +582,7 @@ details[open] > .chevron,
 details[open] > summary .chevron {
   transform: rotate(180deg);
 }
-.quest-badge {
+:is(.quest-badge, .garden-badge) {
   display: inline-block;
   width: 20px;
   height: 20px;
@@ -598,7 +598,7 @@ details[open] > summary .chevron {
   height: 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .quest-badge {
+  :is(.quest-badge, .garden-badge) {
     animation: quest-gift-wiggle 4s ease-in-out infinite;
   }
 }

@@ -15,7 +15,7 @@ async function fixture(t) {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 5, 1, 23, 59).getTime() });
   const dir = createRunDirectory('gallorin-care-');
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const reopen = () => new GameStore(dir, catalog, defaults).init();
+  const reopen = () => new GameStore(dir, catalog, defaults, { rng: () => 0.5 }).init();
   const store = await reopen();
   const { encounters } = await store.action('visit', { locationId: 'aetherion' });
   const id = encounters.aetherion[0].id;
