@@ -6,7 +6,7 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
-## [1.5.1] - Unreleased
+## [1.5.1] - 2026-12-22
 
 Pick different varieties from the same Garden plant, and find guides in the Garden, on the Quest Board and in your horse’s profile.
 
