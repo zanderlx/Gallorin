@@ -283,7 +283,7 @@ function notifyHarvest(items) {
   showNextHarvest();
 }
 function showNextHarvest() {
-  while (visibleHarvest < 3 && pendingHarvest.length) {
+  while (visibleHarvest < 7 && pendingHarvest.length) {
     const { id, name, count } = pendingHarvest.shift();
     const message = html`<span class="harvest-notice"><span>Added to Inventory: </span>${harvestIcon(id)}<span>${name} ×${number(count)}.</span></span>`;
     visibleHarvest++;
