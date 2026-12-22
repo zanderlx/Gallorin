@@ -28,9 +28,6 @@
   align-items: center;
   gap: var(--action-gap);
 }
-.quest-heading .icon-button {
-  color: var(--gold);
-}
 .quest-guide {
   width: min(460px, calc(100vw - 32px));
   padding: var(--panel-padding);
