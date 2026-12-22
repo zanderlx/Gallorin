@@ -158,7 +158,7 @@ export function bindGarden(root, state, render) {
     dialog.onclick = null;
     show(html`<h2 id="plot-title">Garden guide</h2>
       <p><strong>Plant.</strong> Buy seeds at the General Store and choose an empty plot. Unlock more plots with gold. The permanent apple tree is yours from the start.</p>
-      <p><strong>Harvest.</strong> Plants grow while you’re away and regrow after picking. Each item is drawn from the plant’s crop family. Common varieties drop more often by default.</p>
+      <p><strong>Harvest.</strong> Plants regrow after picking. They keep growing even while the game is closed. Each item is drawn from the plant’s crop family. Common varieties drop more often by default.</p>
       <p><strong>Collect.</strong> Choose a ripe plant or use Harvest All to collect every ready plot across all pages. Produce goes to Inventory.</p>
       <p><strong>Replant.</strong> Replacing or removing a plant collects ripe produce. Unfinished growth is lost, and the plot stays yours.</p>`);
   };

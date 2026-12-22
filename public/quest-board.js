@@ -115,7 +115,7 @@ export function questBoardPage(state) {
       <h2 id="quest-guide-title">Quest Board guide</h2>
       <p>Choose Daily, Weekly or Monthly to see your goals. Use the button in a quest row to visit its activity. The row shows which actions count.</p>
       <p>Completing daily quests advances your weekly goal. Completing weekly quests advances your monthly goal. Progress counts as soon as you finish, even before you claim the gold.</p>
-      <p>Claim each reward before its timer runs out. Daily quests reset at local midnight, weekly quests on Monday and monthly quests on the first of the month.</p>
+      <p>Quest timers keep counting down while the game is closed. Claim each reward before its timer runs out. Daily quests reset at local midnight, weekly quests on Monday and monthly quests on the first of the month.</p>
       <form method="dialog"><button class="button secondary" autofocus>Close</button></form>
     </dialog></section>`);
 }
