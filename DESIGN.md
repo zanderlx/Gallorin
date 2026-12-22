@@ -147,7 +147,7 @@ Use 21px display type for setting names in every category and result list. Keep 
 
 Keep one sidebar entry for the workspace. Register fields in [developer-registry.js](public/developer-registry.js) with a feature, optional tab, label, searchable terms, default and validation constraints. Reuse existing feature definitions for generated lists. Use the category selector at compact widths and keep search and pending Save and Cancel actions outside the scrolling fields.
 
-Search across categories by default. Show the path and current value for each match and focus the field on selection. Modified compares the draft with defaults. Restore individual values in the draft and confirm category or global restores before staging them. Never include player balances or history in a settings reset.
+Search across categories by default. Show the path and current value for each match and focus the field on selection. Modified shows the current draft value first and the default beside it. Label both values and identify unsaved edits on their rows. Restore individual values in the draft and confirm category or global restores before staging them. Never include player balances or history in a settings reset.
 
 Keep each Compendium section’s definitions, browsing options and shared settings on its own page. For example, Palettes owns the default color variation and individual overrides. Never duplicate those controls in Developer Settings.
 

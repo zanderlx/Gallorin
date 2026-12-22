@@ -197,6 +197,38 @@
 .dev-results [data-jump] span:last-child {
   white-space: nowrap;
 }
+.dev-workspace .dev-comparison button[data-jump] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 8rem));
+  gap: 6px 12px;
+  min-width: 0;
+  padding-block: 10px;
+}
+.dev-comparison .dev-value {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dev-comparison [data-jump] .dev-value {
+  white-space: normal;
+}
+.dev-comparison .dev-value small {
+  display: block;
+  color: var(--muted);
+}
+.dev-comparison .dev-default {
+  color: var(--muted);
+}
+@container (max-width:620px) {
+  .dev-workspace .dev-comparison button[data-jump] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dev-comparison .dev-setting-name {
+    grid-column: 1 / -1;
+  }
+  .dev-results > .dev-comparison {
+    flex-wrap: nowrap;
+  }
+}
 .dev-workspace footer {
   border-top: 1px solid var(--border);
   padding: 10px 18px;

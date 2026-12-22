@@ -130,6 +130,18 @@ export function bindDeveloper(root, state, defaults, { route, action, notify, on
     bulk.hidden = !!search.value.trim() || !entries.some(f => different(f) && (global || f.category === category));
     bulk.textContent = global ? 'Restore all defaults' : 'Restore ' + category + ' defaults';
   }
+  function modifiedResult(f) {
+    const value = f.input.validity.valid ? format(current(f)) : 'Invalid';
+    const baseline = f.baseline === '' ? 'Common food price' : format(f.baseline);
+    return html`<div class="dev-comparison">
+      <button type="button" data-jump="${f.id}">
+        <span class="dev-setting-name"><strong>${f.label}</strong><small>${path(f)}</small></span>
+        <span class="dev-value"><small>${changed(f) ? 'Current (unsaved)' : 'Current'}</small>${value}</span>
+        <span class="dev-value dev-default"><small>Default</small>${baseline}</span>
+      </button>
+      <button type="button" class="text-button" data-restore="${f.id}" aria-label="Restore ${f.label} to default">Restore</button>
+    </div>`;
+  }
   function draw() {
     const query = search.value.trim();
     const list = !!query || category === all || category === modified;
@@ -161,7 +173,7 @@ export function bindDeveloper(root, state, defaults, { route, action, notify, on
       get('h2').textContent += ' (' + matches.length + ')';
       setHTML(
         results,
-        html`${matches.length ? matches.map(f => html`<div><button type="button" data-jump="${f.id}"><span><strong>${f.label}</strong><small>${path(f)}</small></span><span>${f.input.validity.valid ? html`${different(f) ? html`<small>${format(f.baseline)} → </small>` : ''}${format(current(f))}` : 'Invalid'}</span></button>${different(f) ? html`<button type="button" class="text-button" data-restore="${f.id}" aria-label="Restore ${f.label} to default">Restore</button>` : ''}</div>`) : html`<p>${query ? 'No matching settings. Try another term.' : 'All settings use their defaults.'}</p>`}`
+        html`${matches.length ? (category === modified && (!query || scope.checked) ? matches.map(modifiedResult) : matches.map(f => html`<div><button type="button" data-jump="${f.id}"><span><strong>${f.label}</strong><small>${path(f)}</small></span><span>${f.input.validity.valid ? html`${different(f) ? html`<small>${format(f.baseline)} → </small>` : ''}${format(current(f))}` : 'Invalid'}</span></button>${different(f) ? html`<button type="button" class="text-button" data-restore="${f.id}" aria-label="Restore ${f.label} to default">Restore</button>` : ''}</div>`)) : html`<p>${query ? 'No matching settings. Try another term.' : 'All settings use their defaults.'}</p>`}`
       );
     }
     scroll.scrollTop = 0;
