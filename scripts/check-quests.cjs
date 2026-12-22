@@ -5,6 +5,12 @@ const { createRunDirectory } = require('./lib/run-directory.cjs');
 const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
+// A terminal can disconnect while this offscreen check is still reporting progress.
+for (const stream of [process.stdout, process.stderr]) {
+  stream.on('error', error => {
+    if (error.code !== 'EPIPE') throw error;
+  });
+}
 app.commandLine.appendSwitch('mute-audio');
 app.disableHardwareAcceleration();
 app.on('window-all-closed', () => {});
