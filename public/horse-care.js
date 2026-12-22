@@ -106,7 +106,7 @@ function showCareGuide(rules) {
       <h3>Grooming</h3>
       <p>Choose Quick Brush to brush the marked spots, or Full Wash to wet, lather, rinse and then brush them. Drag over the marks or focus the horse and press Space once per mark. The General Store sells the supplies listed for each method.</p>
       <h3>Petting</h3>
-      <p>Stroke the portrait with the pointer held down, or focus it and hold Space. Fill the heart with ${rules.petSeconds} ${rules.petSeconds === 1 ? 'second' : 'seconds'} of petting to earn ${rules.petXP} Bond XP. You can still pet for fun between rewards.</p>
+      <p>Stroke the horse with the pointer held down, or focus the horse and hold Space. Fill the heart with ${rules.petSeconds} ${rules.petSeconds === 1 ? 'second' : 'seconds'} of petting to earn ${rules.petXP} Bond XP. You can still pet for fun between rewards.</p>
       <h3>Feeding</h3>
       <p>Gather treats in the Garden or through Wilds Foraging. Drag a treat to the muzzle, or select it and press Space on the horse. Each feeding uses ${rules.feedCost} from the chosen stack and awards the Bond XP shown beside it.</p>
       <p>Each horse has a daily reward limit for each activity. Both grooming methods share one limit.</p>
@@ -150,7 +150,7 @@ export function bindCare(profile, { getState, action, inspect }) {
       id === 'feed'
         ? 'Select a treat and offer it at the muzzle.'
         : id === 'pet'
-          ? 'Drag to pet, or hold Space on the portrait.'
+          ? 'Drag to pet, or focus the horse and hold Space.'
           : 'Drag over the marks or press Space for each one.';
     const summary =
       id === 'feed'
