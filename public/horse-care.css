@@ -355,6 +355,19 @@ dialog .dialog-top .care-guide-button,
   text-align: center;
   color: var(--gold);
 }
+.care-steps {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  color: var(--muted);
+}
+.care-steps [aria-current='step'] {
+  color: var(--gold);
+  font-size: 1.2em;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .care-footer [data-move='-1'] .icon {
   transform: rotate(180deg);
 }

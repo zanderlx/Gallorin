@@ -146,6 +146,10 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   for (const phase of ['Wet', 'Lather', 'Rinse', 'Brush']) {
     for (let i = 0; i < 9; i++) {
       assert.equal(await run(() => document.querySelector('[data-task]').textContent), phase + ' · ' + i + ' / 9');
+      assert.deepEqual(
+        await run(() => [...document.querySelectorAll('.care-footer [aria-current="step"]')].map(el => el.textContent)),
+        [phase]
+      );
       assert.equal(await remaining(), 9 - i);
       assert.ok(
         await run(() => {

@@ -50,6 +50,10 @@ function brush(stage, root, options) {
     const changed = stage.dataset.step !== step.label;
     if (changed) {
       stage.dataset.step = step.label;
+      for (const label of root.querySelectorAll('[data-groom-step]')) {
+        if (label.dataset.groomStep === step.label) label.setAttribute('aria-current', 'step');
+        else label.removeAttribute('aria-current');
+      }
       stage.style.cursor = `url("/assets/harvest/${step.tool}-cursor.png") 16 16, pointer`;
     }
     root.querySelector('[data-task]').textContent = step.label + ' · ' + marks.length + ' / ' + step.required;
@@ -162,7 +166,10 @@ export function bindCare(profile, { getState, action, inspect }) {
           : disabled
             ? 'Supplies needed'
             : wash
-              ? 'Wet → Lather → Rinse → Brush'
+              ? html`<span class="care-steps">${groomStages(wash, rules).map(
+                  ({ label }, i) =>
+                    html`${i ? html`<span aria-hidden="true">→</span>` : ''}<span data-groom-step="${label}">${label}</span>`
+                )}</span>`
               : 'Quick Brush';
     const art = horseArt({ ...horse, id: horse.id + '-care' }, true, stall);
     const switcher = state.horses.length > 1;
