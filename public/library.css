@@ -1262,11 +1262,12 @@ option:not(nav option) {
 }
 .stable-collection .collection-toolbar:has(.horse-folder-toolbar) {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   align-items: end;
 }
 .stable-search:has(.horse-folder-toolbar) {
   flex: 0 1 639px;
+  margin-right: auto;
 }
 .stable-collection .stable-search:has(.horse-folder-toolbar) .search-field {
   max-width: 480px;
@@ -1284,7 +1285,6 @@ option:not(nav option) {
   }
   .stable-search:has(.horse-folder-toolbar) {
     flex-basis: 100%;
-    justify-content: center;
   }
 }
 @container (max-width: 520px) {

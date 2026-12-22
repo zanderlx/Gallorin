@@ -133,7 +133,7 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
         const slider = document.querySelector('.stable-grid-control').getBoundingClientRect();
         const sort = document.querySelector('.stable-sort-controls').getBoundingClientRect();
         const wide = toolbar.width > 900;
-        const rowRight = wide ? sort.right : rect.right;
+        const collection = document.querySelector('#collection-grid').getBoundingClientRect();
         if (
           Math.abs(slider.bottom - sort.bottom) > 2 ||
           slider.right > sort.left ||
@@ -150,15 +150,19 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
         const icons = [...document.querySelectorAll('.horse-folder-toolbar > button:not([hidden])')];
         return {
           width: search.width,
-          offset: (search.left + rowRight - innerWidth) / 2,
-          playerOffset: (search.left + rowRight - player.left - player.right) / 2,
+          leftInset: search.left - collection.left,
+          rightInset: collection.right - sort.right,
+          playerOffset: (toolbar.left + toolbar.right - player.left - player.right) / 2,
           iconWidths: icons.map(icon => icon.getBoundingClientRect().width)
         };
       });
       if ([1920, 1440, 1280, 1024, 901, 800].includes(width)) await capture(theme + '-' + width);
       const context = `${theme} at ${width}px: ${JSON.stringify(metrics)}`;
       assert.ok(metrics.width >= 220 && metrics.width <= 480, context);
-      assert.ok(Math.abs(metrics.offset) < 1 && Math.abs(metrics.playerOffset) < 1, context);
+      assert.ok(
+        Math.abs(metrics.leftInset) < 1 && Math.abs(metrics.rightInset) < 1 && Math.abs(metrics.playerOffset) < 1,
+        context
+      );
       assert.deepEqual(metrics.iconWidths, [44, 44, 44], context);
       if (width === 800) {
         await run(() => document.querySelector('.stable-filter-button').click());
