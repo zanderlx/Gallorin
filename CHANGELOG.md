@@ -6,6 +6,23 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
+## [1.5.2] - Unreleased
+
+Pet your horse where the hand appears and follow the highlighted step through a Full Wash.
+
+### Updated
+
+- **Horse Care**
+  - Hold the left mouse button and stroke the horse to fill the heart. The hand appears over the horse, and strokes across the background no longer count.
+  - Full Wash highlights the current step as you wet, lather, rinse and brush.
+
+### Fixed
+
+- **Quest Board**
+  - The grooming quest shows its brush icon again.
+- **Desktop**
+  - Closing Gallorin stops the music and lets pending saves finish. A final music status check during shutdown no longer triggers an error.
+
 ## [1.5.1] - 2026-12-22
 
 Pick different varieties from the same Garden plant, and find guides in the Garden, on the Quest Board and in your horse’s profile.
