@@ -68,6 +68,66 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await waitFor(() => !!document.querySelector('[data-claim="login"]'));
   assert.equal(await run(() => document.documentElement.dataset.theme), 'default');
   assert.equal(await run(() => document.querySelectorAll('[data-status="locked"]').length), 0);
+  if (process.argv.includes('--emblems-only')) {
+    const { width, height } = require('electron').screen.getPrimaryDisplay().workAreaSize;
+    for (const [w, h] of [
+      [800, 640],
+      [1024, 768],
+      [1280, 800],
+      [1440, 960],
+      [1920, 1080],
+      [width, height]
+    ]) {
+      win.setContentSize(w, h);
+      for (const period of ['daily', 'weekly', 'monthly']) {
+        await click('.quest-tabs [data-period="' + period + '"]');
+        const marks = await run(() =>
+          [...document.querySelectorAll('.quest-notice')].map(row => {
+            const ring = row.querySelector('.quest-emblem');
+            const svg = ring.querySelector('svg');
+            const bounds = svg.getBBox();
+            const center = new DOMPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2).matrixTransform(
+              svg.getScreenCTM()
+            );
+            const box = ring.getBoundingClientRect();
+            return {
+              id: row.dataset.quest || 'empty',
+              ringWidth: box.width,
+              ringHeight: box.height,
+              rowHeight: row.getBoundingClientRect().height,
+              ringX: box.x,
+              ringY: box.y - row.getBoundingClientRect().y,
+              titleX: row.querySelector('h2').getBoundingClientRect().x,
+              iconWidth: svg.getBoundingClientRect().width,
+              width: bounds.width,
+              height: bounds.height,
+              dx: center.x - box.x - box.width / 2,
+              dy: center.y - box.y - box.height / 2
+            };
+          })
+        );
+        const expected = {
+          daily: ['login', 'pet', 'forage', 'groom', 'feed'],
+          weekly: ['dailies', 'breed', 'empty'],
+          monthly: ['weeklies', 'breed', 'empty']
+        };
+        assert.deepEqual(marks.map(mark => mark.id).sort(), expected[period].sort());
+        for (const mark of marks) {
+          const context = w + ' ' + period + ' ' + mark.id;
+          assert.ok(mark.width > 0 && mark.height > 0, context);
+          assert.ok(Math.abs(mark.dx) < 0.1 && Math.abs(mark.dy) < 0.1, context + ' artwork center');
+          for (const key of ['ringWidth', 'ringHeight', 'rowHeight', 'ringX', 'ringY', 'titleX', 'iconWidth']) {
+            assert.ok(Math.abs(mark[key] - marks[0][key]) <= 1, context + ' ' + key);
+          }
+        }
+        console.log(w, h, period, marks.length, 'slots aligned');
+      }
+    }
+    clearTimeout(deadline);
+    app.exit(0);
+    return;
+  }
+
   const town = '[data-group="Town"] summary';
   await click(town);
   assert.ok(await run(() => !!document.querySelector('summary .quest-badge')));

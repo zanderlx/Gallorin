@@ -72,6 +72,7 @@
 }
 .quest-list {
   display: grid;
+  grid-auto-rows: 1fr;
   padding: 0;
   margin: 0;
   gap: var(--action-gap);
@@ -98,16 +99,10 @@
   border: 1px solid var(--gold-soft);
   box-shadow: inset 0 0 0 4px var(--panel-deep);
 }
-.quest-emblem .icon {
-  width: 24px;
-  height: 24px;
-}
-/* Balance the ink inside the ring for glyphs with asymmetric silhouettes. */
-.quest-notice:is([data-quest='login'], [data-quest='groom'], [data-quest='pet']) .quest-emblem .icon {
-  translate: 0 0.5px;
-}
-.quest-notice[data-quest='forage'] .quest-emblem .icon {
-  translate: -0.5px 1px;
+.quest-emblem svg {
+  display: block;
+  width: 26px;
+  height: 26px;
 }
 .quest-task {
   flex: 1;
@@ -175,34 +170,19 @@
 .quest-paid {
   font-weight: 600;
 }
-.quest-notice[data-status='locked'] {
-  padding-block: 11px;
+.quest-notice[data-status='locked'],
+.quest-vacancy {
   background: var(--panel-deep);
   border-color: var(--border);
   color: var(--muted);
 }
-.quest-notice[data-status='locked'] h2 {
-  font-size: 19px;
-}
-.quest-notice[data-status='locked'] .quest-emblem {
-  width: 38px;
-  height: 38px;
-  margin-inline: 6px;
+.quest-notice[data-status='locked'] .quest-emblem,
+.quest-vacancy .quest-emblem {
   color: var(--muted);
-  background: transparent;
   border-color: var(--card-border);
 }
-.quest-notice[data-status='locked'] .icon {
-  width: 20px;
-  height: 20px;
-}
 .quest-vacancy {
-  padding: 16px;
-  color: var(--muted);
-  font-size: var(--label-size);
-  text-align: center;
   border: 1px dashed var(--field-border);
-  border-radius: var(--radius-card);
 }
 @container (max-width:700px) {
   .quest-scene {

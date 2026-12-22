@@ -1,16 +1,23 @@
-import { html, raw, icon, number, setHTML } from './ui.js';
+import { html, raw, icon, icons, number, setHTML } from './ui.js';
 import { careObjectives, questCalendar, questPeriods, questGold, questPreviews, questsDue } from './quest-rules.js';
 
+// Square viewBoxes center the actual strokes and give each drawing comparable padding.
 const emblems = {
-  login: 'home',
-  forage: 'leaf',
-  groom: 'brush',
-  pet: 'heart',
-  feed: 'bag',
-  dailies: 'book',
-  weeklies: 'book',
-  breed: 'stable'
+  login: ['home', '0 -0.5 24 24'],
+  forage: ['leaf', '1.7 0.95 21 21'],
+  groom: ['brush', '1 0.5 22 22'],
+  pet: ['heart', '0.7 0.7 23 23'],
+  feed: ['bag', '0.5 0 23 23'],
+  dailies: ['book', '1 1 22 22'],
+  weeklies: ['book', '1 1 22 22'],
+  breed: ['stable', '1 1 22 22'],
+  empty: ['more', '3 3 18 18']
 };
+
+function emblem(id) {
+  const [name, viewBox] = emblems[id];
+  return html`<span class="quest-emblem"><svg viewBox="${viewBox}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${raw(icons[name])}</svg></span>`;
+}
 const scenes = { daily: 'sunlit-meadow', weekly: 'amber-woodland', monthly: 'moonlit-grove' };
 const previous = { dailies: 'daily', weeklies: 'weekly' };
 let selected = 'daily';
@@ -62,7 +69,7 @@ function notice(item, gold) {
                 : html`<a class="button secondary" href="#activities/foraging">Wilds Foraging ${raw(icon('arrow'))}</a>`
           }`;
   return html`<li class="quest-notice" data-quest="${id}" data-status="${status}">
-    <span class="quest-emblem">${raw(icon(emblems[id]))}</span>
+    ${emblem(id)}
     <div class="quest-task"><h2>${title(item)}</h2>
     ${
       disabled || claimed
@@ -98,7 +105,7 @@ function contents(state) {
   </header>
   <div class="shop-tabs quest-tabs" role="group" aria-label="Quest periods">${tabs}</div>
   <ul class="quest-list">${items.map(item => notice(item, questGold(state, selected)))}
-    ${Array.from({ length: slots - items.length }, () => html`<li class="quest-vacancy">Empty slot</li>`)}</ul>
+    ${Array.from({ length: slots - items.length }, () => html`<li class="quest-notice quest-vacancy">${emblem('empty')}<div class="quest-task"><h2>Empty slot</h2></div></li>`)}</ul>
   <p class="quest-note">Claim gold before reset. Only available quests count toward progress.</p>`;
 }
 
