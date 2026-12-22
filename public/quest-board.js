@@ -92,7 +92,8 @@ function contents(state) {
       ${label} <span>${done.length}/${active.length}</span>${ready ? raw(icon('coin')) : ''}</button>`;
   });
   return html`<header class="quest-scene" style="--landscape:url('/assets/zones/${scenes[selected]}.svg')">
-    <h1>Quest Board</h1>
+    <div class="quest-heading"><h1>Quest Board</h1>
+    <button type="button" class="icon-button" data-quest-guide aria-haspopup="dialog" aria-label="Quest Board guide" title="Quest Board guide">${raw(icon('info'))}</button></div>
     <p>Resets in <strong data-countdown>${countdown(end)}</strong> · ${reset} at midnight</p>
   </header>
   <div class="shop-tabs quest-tabs" role="group" aria-label="Quest periods">${tabs}</div>
@@ -102,7 +103,14 @@ function contents(state) {
 }
 
 export function questBoardPage(state) {
-  return String(html`<section class="quest-board">${contents(state)}</section>`);
+  return String(html`<section class="quest-board"><div class="quest-content">${contents(state)}</div>
+    <dialog class="quest-guide" aria-labelledby="quest-guide-title">
+      <h2 id="quest-guide-title">Quest Board guide</h2>
+      <p>Choose Daily, Weekly or Monthly to see your goals. Use the button in a quest row to visit its activity. The row shows which actions count.</p>
+      <p>Completing daily quests advances your weekly goal. Completing weekly quests advances your monthly goal. Progress counts as soon as you finish, even before you claim the gold.</p>
+      <p>Claim each reward before its timer runs out. Daily quests reset at local midnight, weekly quests on Monday and monthly quests on the first of the month.</p>
+      <form method="dialog"><button class="button secondary" autofocus>Close</button></form>
+    </dialog></section>`);
 }
 
 export function bindQuestBoard(root, state, { action, notify, renderChrome }) {
@@ -110,7 +118,7 @@ export function bindQuestBoard(root, state, { action, notify, renderChrome }) {
   let busy = false;
   let retryAt = 0;
   function paint(focus = false) {
-    setHTML(board, contents(state));
+    setHTML(board.querySelector('.quest-content'), contents(state));
     if (focus) board.querySelector('.quest-tabs [aria-pressed="true"]').focus({ preventScroll: true });
   }
   async function update(type, payload) {
@@ -137,6 +145,10 @@ export function bindQuestBoard(root, state, { action, notify, renderChrome }) {
   }
   board.onclick = event => {
     const button = event.target.closest('button');
+    if (button?.hasAttribute('data-quest-guide')) {
+      board.querySelector('.quest-guide').showModal();
+      return;
+    }
     if (!button || busy) return;
     if (button.dataset.period) {
       selected = button.dataset.period;
@@ -145,6 +157,8 @@ export function bindQuestBoard(root, state, { action, notify, renderChrome }) {
       void update('claim-quest', { period: selected, key: state.quests[selected].key, id: button.dataset.claim });
     }
   };
+  board.querySelector('.quest-guide').onclose = () =>
+    board.querySelector('[data-quest-guide]').focus({ preventScroll: true });
   const timer = setInterval(tick, 1000);
   window.addEventListener('focus', tick);
   return () => {

@@ -23,6 +23,24 @@
   border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
 }
+.quest-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--action-gap);
+}
+.quest-heading .icon-button {
+  color: var(--gold);
+}
+.quest-guide {
+  width: min(460px, calc(100vw - 32px));
+  padding: var(--panel-padding);
+}
+.quest-guide p {
+  margin-block: 1em;
+}
+.quest-guide form {
+  text-align: right;
+}
 .quest-scene p,
 .quest-note {
   font-size: var(--label-size);
