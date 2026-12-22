@@ -6,7 +6,7 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
-## [1.5.2] - Unreleased
+## [1.5.2] - 2026-12-22
 
 Pet your horse where the hand appears and follow the highlighted step through a Full Wash.
 
