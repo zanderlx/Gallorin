@@ -31,7 +31,7 @@ Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Chan
 - Check the Quest Board in Town for daily, weekly, and monthly goals. A gift icon shows when gold is ready to claim. Progress stays on this computer, and unclaimed rewards expire at each local reset.
 - Collect food in timed or untimed Wilds Foraging rounds. Press Escape to pause, then resume or start over when you return.
 - Search Inventory, filter by category, sort by rarity, and choose how many items to sell or delete.
-- Organize My Horses in folders or a single list. Search, filter, and sort within folders, or drag cards in Custom order. Gallorin remembers your grid size and open folders.
+- Organize My Horses in folders or a single list. Search, filter, and sort within folders, or drag cards in Custom order. Gallorin remembers your grid size and open folders. The search field narrows as the window gets smaller, and Grid Size and Sort By stay together when the toolbar wraps.
 - View full-body artwork and portraits, with provided SVG artwork enabled by default and optional trait-based artwork.
 - Search, group and duplicate species, manage zone assignments, and customize categorized traits, palettes, eye colors, personalities, and rarity appearance through the Compendium.
 - Build and duplicate nine-color horse palettes with 447 named Horse Life presets. Search by color, hex code or species, preview changes on a chosen species, and set individual color variation or follow the default in Compendium → Palettes → Palette settings.
