@@ -33,9 +33,12 @@ function title({ id, target, distinct }) {
 }
 
 function countdown(end, now = new Date()) {
-  const minutes = Math.max(0, Math.ceil((end.getTime() - now.getTime()) / 60000));
+  const seconds = Math.max(0, Math.ceil((end.getTime() - now.getTime()) / 1000));
+  const minutes = Math.floor(seconds / 60);
   const days = Math.floor(minutes / 1440);
-  return (days ? days + 'd ' : '') + (Math.floor(minutes / 60) % 24) + 'h ' + (minutes % 60) + 'm';
+  return (
+    (days ? days + 'd ' : '') + (Math.floor(minutes / 60) % 24) + 'h ' + (minutes % 60) + 'm ' + (seconds % 60) + 's'
+  );
 }
 
 function notice(item, gold) {
