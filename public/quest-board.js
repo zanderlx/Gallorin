@@ -11,7 +11,7 @@ const emblems = {
   dailies: ['book', '1 1 22 22'],
   weeklies: ['book', '1 1 22 22'],
   breed: ['stable', '1 1 22 22'],
-  empty: ['more', '3 3 18 18']
+  empty: ['question', '1 1 22 22']
 };
 
 function emblem(id) {
@@ -105,7 +105,7 @@ function contents(state) {
   </header>
   <div class="shop-tabs quest-tabs" role="group" aria-label="Quest periods">${tabs}</div>
   <ul class="quest-list">${items.map(item => notice(item, questGold(state, selected)))}
-    ${Array.from({ length: slots - items.length }, () => html`<li class="quest-notice quest-vacancy">${emblem('empty')}<div class="quest-task"><h2>Empty slot</h2></div></li>`)}</ul>
+    ${Array.from({ length: slots - items.length }, () => html`<li class="quest-notice quest-vacancy">${emblem('empty')}<div class="quest-task"><h2>Coming Soon...</h2></div></li>`)}</ul>
   <p class="quest-note">Claim gold before reset. Only available quests count toward progress.</p>`;
 }
 
