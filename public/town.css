@@ -53,6 +53,11 @@
   align-items: end;
   --tree-width: min(17cqw, clamp(110px, 21vh, 316px));
   --sign-height: 58px;
+  --ground-depth: 31px;
+  --horizon: min(
+    calc(var(--tree-width) * 0.75 + var(--sky) + 6px),
+    calc(var(--tree-width) * 11 / 12 + var(--sky) - var(--ground-depth) - 8px)
+  );
   gap: clamp(12px, 2vh, 30px) 1cqw;
   position: relative;
   isolation: isolate;
@@ -68,13 +73,13 @@
   z-index: -1;
 }
 .orchard-field:before {
-  height: calc(var(--tree-width) * 0.75 + var(--sky) + 6px);
+  height: var(--horizon);
   background:
     linear-gradient(transparent 65%, #628646),
     url('/assets/orchard-meadow.svg') center 43% / cover;
 }
 .orchard-field:after {
-  top: calc(var(--tree-width) * 0.75 + var(--sky) - 46px);
+  top: calc(var(--horizon) - 52px);
   height: 56px;
   background:
     repeating-linear-gradient(90deg, #513825 0 3px, #ad804e 3px 12px, #eac87e 12px 15px, transparent 15px 84px),
@@ -156,13 +161,16 @@
 .orchard-dialog .form-actions {
   flex-wrap: wrap;
 }
+.orchard-bed,
 .orchard-plot:where([data-stage]):before {
-  content: '';
   position: absolute;
   bottom: calc(var(--sign-height) - 2px);
   width: 85%;
-  height: 31px;
+  height: var(--ground-depth);
   border-radius: 50%;
+}
+.orchard-plot:where([data-stage]):before {
+  content: '';
   background: #162d21aa;
   z-index: -1;
 }
@@ -225,12 +233,7 @@
 }
 .orchard-bed {
   background: repeating-linear-gradient(165deg, #895936 0 9px, #693e25 10px 14px);
-  border: 5px solid #af8252;
-  border-radius: 50%;
-  width: 78%;
-  max-width: 215px;
-  height: 49px;
-  margin-bottom: 8px;
+  border: 3px solid #af8252;
   display: grid;
   place-items: center;
 }
@@ -238,9 +241,9 @@
   background: #382618;
   border: 2px solid #f5dc9c;
   border-radius: 50%;
-  width: 34px;
-  height: 34px;
-  padding: 6px;
+  width: 25px;
+  height: 25px;
+  padding: 4px;
 }
 .orchard-bar,
 .seed-option {
@@ -296,15 +299,6 @@
 @container (min-width: 1180px) {
   .orchard-field {
     --sign-height: 68px;
-  }
-  .orchard-bed {
-    height: clamp(62px, 6vh, 90px);
-    max-width: 270px;
-  }
-  .orchard-bed .icon {
-    width: 46px;
-    height: 46px;
-    padding: 9px;
   }
   .plot-sign {
     padding: 8px 12px;
