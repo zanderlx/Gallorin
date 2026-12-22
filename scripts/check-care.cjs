@@ -190,7 +190,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   win.webContents.sendInputEvent({ type: 'mouseDown', ...point, button: 'left', clickCount: 1 });
   const progress = () => run(() => document.querySelector('.care-tools progress').value);
   await pause(400);
-  assert.match(await cursorAtHorse(), /petting-hand-closed\.svg/);
+  assert.match(await cursorAtHorse(), /petting-hand\.svg/);
   assert.equal(await progress(), 0);
   const move = i =>
     win.webContents.sendInputEvent({

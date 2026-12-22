@@ -57,7 +57,7 @@ export function strokeHorse(stage, root, { rules, blocked, finish, puff }) {
   };
   stage.onpointermove = e => {
     if (pointerId !== e.pointerId) return;
-    if (!onHorse(e)) {
+    if (!onHorse(e) || !(e.buttons & 1)) {
       previous = null;
       return;
     }
