@@ -129,11 +129,29 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
         )
           throw Error('Toolbar layout or focus failed at ' + innerWidth);
         const player = document.querySelector('.music-player').getBoundingClientRect();
+        const toolbar = document.querySelector('.collection-toolbar').getBoundingClientRect();
+        const slider = document.querySelector('.stable-grid-control').getBoundingClientRect();
+        const sort = document.querySelector('.stable-sort-controls').getBoundingClientRect();
+        const wide = toolbar.width > 900;
+        const rowRight = wide ? sort.right : rect.right;
+        if (
+          Math.abs(slider.bottom - sort.bottom) > 2 ||
+          slider.right > sort.left ||
+          (wide ? rect.right > slider.left || Math.abs(search.bottom - sort.bottom) > 2 : slider.top < search.bottom)
+        )
+          return {
+            failure: 'Unexpected toolbar rows',
+            viewport: innerWidth,
+            toolbar: toolbar.toJSON(),
+            search: search.toJSON(),
+            slider: slider.toJSON(),
+            sort: sort.toJSON()
+          };
         const icons = [...document.querySelectorAll('.horse-folder-toolbar > button:not([hidden])')];
         return {
           width: search.width,
-          offset: (search.left + search.right - innerWidth) / 2,
-          playerOffset: (search.left + search.right - player.left - player.right) / 2,
+          offset: (search.left + rowRight - innerWidth) / 2,
+          playerOffset: (search.left + rowRight - player.left - player.right) / 2,
           iconWidths: icons.map(icon => icon.getBoundingClientRect().width)
         };
       });
