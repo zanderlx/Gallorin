@@ -593,10 +593,8 @@ details[open] > summary .chevron {
   transform-origin: 50% 80%;
   translate: 0 -2px;
 }
-.garden-badge img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
+.garden-badge {
+  line-height: 1;
 }
 .quest-badge svg {
   display: block;

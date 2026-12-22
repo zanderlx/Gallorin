@@ -288,7 +288,7 @@ function updateGardenBadge() {
   else
     appendHTML(
       label,
-      html`<span class="garden-badge" role="img" title="Garden harvest ready" aria-label="Garden harvest ready"><img src="assets/harvest/apple.webp" alt=""></span>`
+      html`<span class="garden-badge" role="img" title="Garden harvest ready" aria-label="Garden harvest ready">🍎</span>`
     );
 }
 function updateTownBadges() {
