@@ -178,10 +178,17 @@ dialog .dialog-top .care-guide-button,
   outline-offset: -4px;
 }
 .care-stage.pet-stage {
-  cursor: grab;
+  cursor: default;
 }
-.care-stage.pet-stage:active {
-  cursor: grabbing;
+.pet-stage [data-horse-model] {
+  pointer-events: visiblePainted;
+}
+.pet-stage:has([data-horse-model]:hover):not(:active),
+.pet-stage.petting-stroke,
+.pet-stage [data-horse-model] {
+  cursor:
+    url('/assets/petting-hand.svg') 9 7,
+    grab;
 }
 .pet-heart {
   position: relative;
@@ -347,6 +354,19 @@ dialog .dialog-top .care-guide-button,
   flex: 1;
   text-align: center;
   color: var(--gold);
+}
+.care-steps {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  color: var(--muted);
+}
+.care-steps [aria-current='step'] {
+  color: var(--gold);
+  font-size: 1.2em;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .care-footer [data-move='-1'] .icon {
   transform: rotate(180deg);

@@ -1,8 +1,8 @@
 <div align="center">
 
-![Gallorin v1.5.1](docs/assets/gallorin-banner.svg)
+![Gallorin v1.5.2](docs/assets/gallorin-banner.svg)
 
-# Gallorin v1.5.1
+# Gallorin v1.5.2
 
 **Desktop horse collection game · Windows**
 
@@ -26,7 +26,7 @@ Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Chan
 
 - Explore zones and watch for Cosmic horses, including Blood Moon, Aurora, and Prismatic. Tame wild horses with a lasso or three apples by default. Older saves receive five extra lassos once.
 - Rename, favorite, import, or export horses. Sell horses when naming a new catch or later from your stable.
-- Open a horse in Stables → My Horses and choose Care. The Care guide explains each activity. Brush or wash its coat, stroke its portrait or hold Space to pet it, or offer a Garden or Wilds Foraging treat to earn Bond XP and daily quest progress.
+- Open a horse in Stables → My Horses and choose Care. The Care guide explains each activity. Follow the highlighted step during a Full Wash. To pet your horse, hold the left mouse button and stroke its coat where the hand appears. Grooming, petting and feeding treats from the Garden or Wilds Foraging earn Bond XP and count toward daily quests.
 - Grow five crops in the Garden. Each plant can yield several varieties, and each harvest shows what went into Inventory. The Garden guide covers planting, picking and how crops grow while the game is closed.
 - Check the Quest Board in Town for daily, weekly, and monthly goals. Open the board’s guide to learn how goals count. A gift icon marks claimable gold, and the countdown shows how long you have to collect it. Progress stays on this computer, and unclaimed rewards expire at each local reset.
 - Collect food in timed or untimed Wilds Foraging rounds. Press Escape to pause, then resume or start over when you return.

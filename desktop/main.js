@@ -34,6 +34,7 @@ app.setPath('sessionData', join(userDirectory, 'chromium'));
 const data = smoke ? join(process.env.AETHERION_TEST_DATA, 'data') : join(app.getPath('userData'), 'data');
 let main,
   splash,
+  audioWindow,
   backend,
   stopping = false,
   stopped = false;
@@ -50,13 +51,14 @@ const log = message => {
 };
 async function shutdown() {
   if (stopped) return;
+  if (audioWindow && !audioWindow.isDestroyed()) audioWindow.destroy();
   await backend?.closeGameServer();
   stopped = true;
 }
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => {
-    if (main) {
+    if (main && !main.isDestroyed() && !stopping && !stopped) {
       if (main.isMinimized()) main.restore();
       main.show();
       main.focus();
@@ -150,7 +152,11 @@ async function start() {
           .join(' ')
       )
     );
-  main.on('closed', () => app.quit());
+  main.on('close', event => {
+    if (stopped) return;
+    event.preventDefault();
+    app.quit();
+  });
   main.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   main.webContents.on('will-navigate', (event, url) => {
     if (url !== menuURL && new URL(url).origin !== origin) event.preventDefault();
@@ -170,7 +176,7 @@ async function start() {
     const saved = JSON.parse(await readFile(audioFile, 'utf8'));
     audioPreferences = normalizeAudio(saved);
   } catch {}
-  const audioWindow = new BrowserWindow({
+  audioWindow = new BrowserWindow({
     show: false,
     webPreferences: { ...options, autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false }
   });
@@ -183,11 +189,16 @@ async function start() {
     if ('soundEffectsVolume' in changed)
       await audioCommand({ type: 'sfx-volume', value: audioPreferences.soundEffectsVolume / 100 });
   };
-  ipcMain.handle('music-state', event =>
-    event.sender === main.webContents
-      ? audioWindow.webContents.executeJavaScript('window.musicTransport.snapshot()')
-      : null
-  );
+  ipcMain.handle('music-state', async event => {
+    if (stopping || audioWindow.isDestroyed() || main.isDestroyed() || event.sender !== main.webContents) return null;
+    try {
+      return await audioWindow.webContents.executeJavaScript('window.musicTransport.snapshot()');
+    } catch (error) {
+      // The player can close the window while the snapshot is in flight.
+      if (stopping || audioWindow.isDestroyed()) return null;
+      throw error;
+    }
+  });
   ipcMain.handle('music-command', async (event, value) => {
     if (
       event.sender !== main.webContents ||
@@ -386,7 +397,7 @@ async function start() {
   await audioCommand({ type: 'play' });
   if (smoke) {
     const { runSmokeTest } = await import('./smoke-test.js');
-    await runSmokeTest({ app, main, audioWindow, origin, data, root, audioCommand, shutdown });
+    await runSmokeTest({ app, main, audioWindow, origin, data, root, audioCommand });
   } else {
     setTimeout(() => checkUpdates(false), 3000);
   }

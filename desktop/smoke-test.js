@@ -8,7 +8,7 @@ import { smokePlaylistSelection } from './music-playlist-selection-smoke.js';
 import { smokePlayerLayout } from './music-player-layout-smoke.js';
 import { smokeSoundEffects } from './music-effects-smoke.js';
 
-export async function runSmokeTest({ app, main, audioWindow, origin, data, root, audioCommand, shutdown }) {
+export async function runSmokeTest({ app, main, audioWindow, origin, data, root, audioCommand }) {
   await writeFile(
     join(process.env.AETHERION_TEST_DATA, 'menu-smoke.png'),
     (await main.webContents.capturePage()).toPNG()
@@ -396,6 +396,9 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
         ', page ' +
         main.webContents.getURL()
     );
-  await shutdown();
-  app.quit();
+  // A final renderer poll can arrive after shutdown destroys the hidden audio window.
+  audioWindow.destroy();
+  if ((await main.webContents.executeJavaScript('window.gallorinMusic.state()')) !== null)
+    throw Error('A late music-state request should return null');
+  main.close();
 }

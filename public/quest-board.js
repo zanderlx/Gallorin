@@ -5,7 +5,7 @@ import { careObjectives, questCalendar, questPeriods, questGold, questPreviews, 
 const emblems = {
   login: ['home', '0 -0.5 24 24'],
   forage: ['leaf', '1.7 0.95 21 21'],
-  groom: ['brush', '1 0.5 22 22'],
+  groom: ['grooming', '1 0.5 22 22'],
   pet: ['heart', '0.7 0.7 23 23'],
   feed: ['bag', '0.5 0 23 23'],
   dailies: ['book', '1 1 22 22'],
