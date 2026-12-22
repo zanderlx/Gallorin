@@ -21,6 +21,7 @@ import { palettesManagerPage, createPaletteEditor, bindPaletteLibrary } from './
 import { updateZonePalettes, syncZonePaletteChoice } from './zone-palettes.js';
 import { syncZoneSelectionButtons, setZoneSelection, zoneAllSelected } from './zone-selection.js';
 import { developerPage, bindDeveloper } from './developer-settings.js';
+import { harvestIcon } from './harvest-icons.js';
 import { bindInventory } from './inventory.js';
 import { generalStorePage, bindStore } from './general-store.js';
 import { questBoardPage, bindQuestBoard } from './quest-board.js';
@@ -264,7 +265,7 @@ async function actionWithResult(type, payload, signal) {
 function notify(message, error = false, onDismiss) {
   const toast = document.createElement('div');
   toast.className = `notification-toast ${error ? 'error' : ''}`;
-  toast.textContent = message;
+  setHTML(toast, html`${message}`);
   toast.setAttribute('role', error ? 'alert' : 'status');
   $('#toast').append(toast);
   setTimeout(
@@ -283,9 +284,10 @@ function notifyHarvest(items) {
 }
 function showNextHarvest() {
   while (visibleHarvest < 3 && pendingHarvest.length) {
-    const { name, count } = pendingHarvest.shift();
+    const { id, name, count } = pendingHarvest.shift();
+    const message = html`<span class="harvest-notice"><span>Added to Inventory: </span>${harvestIcon(id)}<span>${name} ×${number(count)}.</span></span>`;
     visibleHarvest++;
-    notify(`Added to Inventory: ${name} ×${number(count)}.`, false, () => {
+    notify(message, false, () => {
       visibleHarvest--;
       showNextHarvest();
     });

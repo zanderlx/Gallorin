@@ -1918,6 +1918,17 @@ td {
   overflow-wrap: anywhere;
   animation: notification-in 0.2s ease-out;
 }
+.harvest-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.harvest-notice .harvest-art {
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
+  object-fit: contain;
+}
 #toast .notification-toast.error {
   background: var(--error-surface);
   border-color: var(--error-border);
