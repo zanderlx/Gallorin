@@ -40,24 +40,6 @@ export const html = (strings, ...values) =>
   new SafeHTML(strings.reduce((out, text, i) => out + text + (i < values.length ? htmlPart(values[i]) : ''), ''));
 export const number = value => Number(value).toLocaleString();
 export const icons = {
-  brush: `<g transform="rotate(-20 12 12)" stroke="#503522" stroke-width="1">
-    <path fill="#dbb577" d="M3 13h18l-1 6-2 1-1-3-1 3h-2l-1-3-1 3h-2l-1-3-1 3H5Z"/>
-    <rect x="2" y="9" width="20" height="6" rx="3" fill="#bd7846"/>
-    <path fill="#764637" d="M6 10V8c0-7 12-7 12 0v2h-3V8c0-3-6-3-6 0v2Z"/>
-    <path stroke="#f2c48a" d="M5 12h14"/>
-  </g>`,
-  hose: `<g stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="#29483c" stroke-width="4.4" d="M10 15c3-2 0-6-3-4s-2 7 3 7c7 0 7-12-1-12S0 21 10 21c9 0 10-6 9-11"/>
-    <path stroke="#83b58a" stroke-width="2.6" d="M10 15c3-2 0-6-3-4s-2 7 3 7c7 0 7-12-1-12S0 21 10 21c9 0 10-6 9-11"/>
-    <path fill="#dfb769" stroke="#664b2d" stroke-width="1" d="m17 11-2-5 2-3 5 1-1 3-3-1 2 4Z"/>
-    <path stroke="#a7d9e3" stroke-width="1.3" d="m21 2 1-1m0 6 1 1"/>
-  </g>`,
-  soap: `<g stroke="#865e50" stroke-width="1">
-    <path fill="#cf947e" d="M2 13q0-2 3-3l9-3 8 4v5q0 2-3 3l-8 3q-2 0-4-1l-4-3q-1-1-1-3Z"/>
-    <path fill="#f4d7aa" d="m4 11 9-3q2-1 4 0l4 2q2 2-1 3l-9 4q-2 0-4-1l-4-2q-2-2 1-3Z"/>
-    <path stroke="#c99f77" d="m8 13 6-2"/>
-    <g fill="#d9f0eb" stroke="#80b3b5"><circle cx="7" cy="6" r="2.5"/><circle cx="13" cy="3" r="1.5"/></g>
-  </g>`,
   home: '<path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/>',
   cog: '<path d="M10 2h4l.6 2.6 2 .9 2.4-1.3 2 3.5-2 1.9v4.8l2 1.9-2 3.5-2.4-1.3-2 .9L14 22h-4l-.6-2.6-2-.9L5 19.8l-2-3.5 2-1.9V9.6L3 7.7l2-3.5 2.4 1.3 2-.9Z"/><circle cx="12" cy="12" r="3.5"/>',
   gear: '<path d="M6 4c-2 4-3 7-3 10a9 8 0 0 0 18 0c0-3-1-6-3-10l-4 1c2 4 3 7 3 9a5 4 0 0 1-10 0c0-2 1-5 3-9Z"/><path d="M5 13h.1M19 13h.1M8 18.5h.1M16 18.5h.1"/>',
@@ -104,8 +86,13 @@ export const icons = {
   upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>'
 };
-export const icon = name =>
-  `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.spark}</svg>`;
+const careTools = new Set(['brush', 'hose', 'soap']);
+export const icon = name => {
+  if (careTools.has(name)) {
+    return String(html`<img class="icon" src="/assets/harvest/${name}.webp" alt="" draggable="false">`);
+  }
+  return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.spark}</svg>`;
+};
 export const groups = [
   {
     title: 'Stables',

@@ -50,11 +50,7 @@ function brush(stage, root, options) {
     const changed = stage.dataset.step !== step.label;
     if (changed) {
       stage.dataset.step = step.label;
-      const cursor = html`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" color="#ffebc0">
-        <circle cx="16" cy="16" r="15" fill="#281a15" stroke="currentColor"/>
-        <g transform="translate(5 5)"><svg width="22" height="22">${raw(icon(step.tool))}</svg></g>
-      </svg>`;
-      stage.style.cursor = 'url("data:image/svg+xml,' + encodeURIComponent(String(cursor)) + '") 16 16, pointer';
+      stage.style.cursor = `url("/assets/harvest/${step.tool}-cursor.png") 16 16, pointer`;
     }
     root.querySelector('[data-task]').textContent = step.label + ' · ' + marks.length + ' / ' + step.required;
     root.querySelector('progress').value = (stages.length - 1 + marks.length / step.required) / steps.length;

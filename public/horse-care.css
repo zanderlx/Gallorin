@@ -223,7 +223,7 @@ dialog .dialog-top .care-guide-button,
   place-items: center;
 }
 .care-stage [data-spot] .icon {
-  width: 72%;
+  width: 88%;
   height: auto;
 }
 .care-stage:is([data-step='Wet'], [data-step='Rinse']) [data-spot] {

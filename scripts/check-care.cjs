@@ -147,7 +147,12 @@ const deadline = setTimeout(() => app.exit(1), 120000);
       assert.equal(await run(() => document.querySelector('[data-task]').textContent), phase + ' · ' + i + ' / 9');
       assert.equal(await remaining(), 9 - i);
       assert.ok(
-        await run(() => getComputedStyle(document.querySelector('.care-stage')).cursor.includes('data:image/svg+xml'))
+        await run(() => {
+          const stage = document.querySelector('.care-stage');
+          const image = stage.querySelector('[data-spot]:not([hidden]) img');
+          const cursorPath = image.src.replace('.webp', '-cursor.png');
+          return image.naturalWidth > 0 && getComputedStyle(stage).cursor.includes(cursorPath);
+        })
       );
       await stroke();
     }
