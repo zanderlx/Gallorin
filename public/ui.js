@@ -40,6 +40,9 @@ export const html = (strings, ...values) =>
   new SafeHTML(strings.reduce((out, text, i) => out + text + (i < values.length ? htmlPart(values[i]) : ''), ''));
 export const number = value => Number(value).toLocaleString();
 export const icons = {
+  grooming:
+    '<rect x="3" y="7" width="18" height="8" rx="3"/><path d="M7 7a5 4 0 0 1 10 0M5 15v5m3-5v5m4-5v5m4-5v5m3-5v5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/>',
   home: '<path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/>',
   cog: '<path d="M10 2h4l.6 2.6 2 .9 2.4-1.3 2 3.5-2 1.9v4.8l2 1.9-2 3.5-2.4-1.3-2 .9L14 22h-4l-.6-2.6-2-.9L5 19.8l-2-3.5 2-1.9V9.6L3 7.7l2-3.5 2.4 1.3 2-.9Z"/><circle cx="12" cy="12" r="3.5"/>',
   gear: '<path d="M6 4c-2 4-3 7-3 10a9 8 0 0 0 18 0c0-3-1-6-3-10l-4 1c2 4 3 7 3 9a5 4 0 0 1-10 0c0-2 1-5 3-9Z"/><path d="M5 13h.1M19 13h.1M8 18.5h.1M16 18.5h.1"/>',

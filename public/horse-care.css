@@ -14,14 +14,13 @@
     right: 12px;
   }
   .dialog-top .care-guide-button {
-    display: inline-grid;
+    display: inline-flex;
+    position: absolute;
     left: 12px;
-    right: auto;
-    font-size: 21px;
   }
   [data-care-name] {
     display: block;
-    max-width: calc(100% - 120px);
+    max-width: calc(100% - 240px);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
