@@ -8,12 +8,12 @@ Dates for legacy entries come from their release commits.
 
 ## [1.5.1] - Unreleased
 
-This patch repackages Gallorin v1.5.0 for Windows.
+The My Horses toolbar now adapts to the width of your stable window.
 
 ### Updated
 
-- **Windows installer**
-  - The setup executable is now named `Gallorin-Setup-1.5.1.exe`.
+- **My Horses**
+  - The search field narrows to keep the toolbar on one row when space allows. Grid Size and Sort By stay together when they wrap, and the toolbar lines up with the horse collection.
 
 ## [1.5.0] - The Quest Board - 2026-12-21
 

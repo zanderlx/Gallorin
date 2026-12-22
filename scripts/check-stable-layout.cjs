@@ -116,32 +116,75 @@ module.exports = async function checkLayout({ win, run, wait, directory, origin 
     ]) {
       win.setContentSize(width, height);
       await new Promise(resolve => setTimeout(resolve, 150));
-      const metrics = await run(() => {
-        const button = document.querySelector('.stable-filter-button');
-        button.focus();
-        const search = document.querySelector('#horse-search').getBoundingClientRect();
-        const rect = button.getBoundingClientRect();
-        if (
-          document.documentElement.scrollWidth > innerWidth ||
-          rect.right > innerWidth ||
-          Math.abs(rect.top - search.top) > 4 ||
-          document.activeElement !== button
-        )
-          throw Error('Toolbar layout or focus failed at ' + innerWidth);
-        const player = document.querySelector('.music-player').getBoundingClientRect();
-        const icons = [...document.querySelectorAll('.horse-folder-toolbar > button:not([hidden])')];
-        return {
-          width: search.width,
-          offset: (search.left + search.right - innerWidth) / 2,
-          playerOffset: (search.left + search.right - player.left - player.right) / 2,
-          iconWidths: icons.map(icon => icon.getBoundingClientRect().width)
-        };
-      });
-      if ([1920, 1440, 1280, 1024, 901, 800].includes(width)) await capture(theme + '-' + width);
-      const context = `${theme} at ${width}px: ${JSON.stringify(metrics)}`;
-      assert.ok(metrics.width >= 220 && metrics.width <= 480, context);
-      assert.ok(Math.abs(metrics.offset) < 1 && Math.abs(metrics.playerOffset) < 1, context);
-      assert.deepEqual(metrics.iconWidths, [44, 44, 44], context);
+      for (let mode = 0; mode < 2; mode++) {
+        const metrics = await run(() => {
+          const sortField = document.querySelector('#horse-sort');
+          sortField.value = sortField.value === 'custom' ? 'name' : 'custom';
+          sortField.dispatchEvent(new Event('change', { bubbles: true }));
+          const button = document.querySelector('.stable-filter-button');
+          button.focus();
+          const search = document.querySelector('#horse-search').getBoundingClientRect();
+          const rect = button.getBoundingClientRect();
+          if (
+            document.documentElement.scrollWidth > innerWidth ||
+            rect.right > innerWidth ||
+            Math.abs(rect.top - search.top) > 4 ||
+            document.activeElement !== button
+          )
+            throw Error('Toolbar layout or focus failed at ' + innerWidth);
+          const player = document.querySelector('.music-player').getBoundingClientRect();
+          const toolbar = document.querySelector('.collection-toolbar').getBoundingClientRect();
+          const slider = document.querySelector('.stable-grid-control').getBoundingClientRect();
+          const sort = document.querySelector('.stable-sort-controls').getBoundingClientRect();
+          const gap = parseFloat(getComputedStyle(document.querySelector('.collection-toolbar')).columnGap);
+          const toolsWidth = document.querySelector('.stable-view-controls').getBoundingClientRect().width;
+          const wide = 200 + rect.right - search.right + gap + toolsWidth <= toolbar.width + 0.5;
+          const collection = document.querySelector('#collection-grid').getBoundingClientRect();
+          if (
+            Math.abs(slider.bottom - sort.bottom) > 2 ||
+            slider.right > sort.left ||
+            (wide ? rect.right > slider.left || Math.abs(search.bottom - sort.bottom) > 2 : slider.top < search.bottom)
+          )
+            return {
+              failure: 'Unexpected toolbar rows',
+              viewport: innerWidth,
+              toolbar: toolbar.toJSON(),
+              search: search.toJSON(),
+              slider: slider.toJSON(),
+              sort: sort.toJSON()
+            };
+          const icons = [...document.querySelectorAll('.horse-folder-toolbar > button:not([hidden])')];
+          return {
+            singleRow: wide,
+            custom: sortField.value === 'custom',
+            width: search.width,
+            leftInset: search.left - collection.left,
+            rightInset: collection.right - sort.right,
+            playerOffset: (toolbar.left + toolbar.right - player.left - player.right) / 2,
+            iconWidths: icons.map(icon => icon.getBoundingClientRect().width)
+          };
+        });
+        if (metrics.custom && [1920, 1440, 1280, 1024, 901, 800].includes(width)) {
+          await wait(() => {
+            const cards = [...document.querySelectorAll('[data-music-group][open] .horse-card')];
+            return (
+              cards.length === 3 &&
+              cards.every(
+                card => card.checkVisibility({ opacityProperty: true }) && card.getBoundingClientRect().height > 0
+              )
+            );
+          });
+          await capture(theme + '-' + width);
+        }
+        const context = `${theme} at ${width}px: ${JSON.stringify(metrics)}`;
+        assert.ok(metrics.width >= 200 && metrics.width <= 480, context);
+        assert.ok(
+          Math.abs(metrics.leftInset) < 1 && Math.abs(metrics.rightInset) < 1 && Math.abs(metrics.playerOffset) < 1,
+          context
+        );
+        if (width === 800 && metrics.custom) assert.ok(metrics.singleRow, context);
+        assert.deepEqual(metrics.iconWidths, [44, 44, 44], context);
+      }
       if (width === 800) {
         await run(() => document.querySelector('.stable-filter-button').click());
         await capture(theme + '-filters');
