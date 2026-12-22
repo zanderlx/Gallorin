@@ -13,9 +13,14 @@
     position: absolute;
     right: 12px;
   }
+  .dialog-top .care-guide-button {
+    display: inline-flex;
+    position: absolute;
+    left: 12px;
+  }
   [data-care-name] {
     display: block;
-    max-width: 80%;
+    max-width: calc(100% - 240px);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -24,8 +29,27 @@
     font: 26px/43px var(--font-main);
   }
 }
+dialog .dialog-top .care-guide-button,
 [data-care-name] {
   display: none;
+}
+.care-guide {
+  width: min(520px, calc(100vw - 32px));
+  padding: var(--panel-padding);
+}
+.care-guide h2,
+.care-guide h3 {
+  margin: 0;
+}
+.care-guide h3 {
+  margin-top: 16px;
+}
+.care-guide p {
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+.care-guide .button {
+  margin-top: 18px;
 }
 .horse-profile-shell .care-panel[hidden] {
   display: none !important;
@@ -74,7 +98,10 @@
   display: flex;
   flex-direction: column;
   overflow: auto;
-  max-height: min(300px, 34dvh);
+  /* Let the stall set the row height even when every treat is available. */
+  contain: size;
+  flex: 1;
+  min-height: 0;
   gap: 6px;
   padding: 4px;
 }
@@ -195,7 +222,7 @@
   place-items: center;
 }
 .care-stage [data-spot] .icon {
-  width: 72%;
+  width: 88%;
   height: auto;
 }
 .care-stage:is([data-step='Wet'], [data-step='Rinse']) [data-spot] {

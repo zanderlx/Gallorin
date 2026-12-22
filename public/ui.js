@@ -41,11 +41,9 @@ export const html = (strings, ...values) =>
 export const number = value => Number(value).toLocaleString();
 export const icons = {
   question: '<path d="M7 8a5 5 0 0 1 10 0c0 4-5 4-5 8"/><circle cx="12" cy="20" r="1"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.5"/>',
-  brush:
+  grooming:
     '<rect x="3" y="7" width="18" height="8" rx="3"/><path d="M7 7a5 4 0 0 1 10 0M5 15v5m3-5v5m4-5v5m4-5v5m3-5v5"/>',
-  hose: '<circle cx="10" cy="13" r="8"/><circle cx="10" cy="13" r="4"/><path d="M10 21h7q5 0 5-5V9h-3v4M19 9l-1-4h5l-1 4M20 2h1"/>',
-  soap: '<rect x="2" y="10" width="20" height="11" rx="5"/><path d="M7 14h6"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="4" r="3"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/>',
   home: '<path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/>',
   cog: '<path d="M10 2h4l.6 2.6 2 .9 2.4-1.3 2 3.5-2 1.9v4.8l2 1.9-2 3.5-2.4-1.3-2 .9L14 22h-4l-.6-2.6-2-.9L5 19.8l-2-3.5 2-1.9V9.6L3 7.7l2-3.5 2.4 1.3 2-.9Z"/><circle cx="12" cy="12" r="3.5"/>',
   gear: '<path d="M6 4c-2 4-3 7-3 10a9 8 0 0 0 18 0c0-3-1-6-3-10l-4 1c2 4 3 7 3 9a5 4 0 0 1-10 0c0-2 1-5 3-9Z"/><path d="M5 13h.1M19 13h.1M8 18.5h.1M16 18.5h.1"/>',
@@ -92,8 +90,13 @@ export const icons = {
   upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>'
 };
-export const icon = name =>
-  `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.spark}</svg>`;
+const careTools = new Set(['brush', 'hose', 'soap']);
+export const icon = name => {
+  if (careTools.has(name)) {
+    return String(html`<img class="icon" src="/assets/harvest/${name}.webp" alt="" draggable="false">`);
+  }
+  return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.spark}</svg>`;
+};
 export const groups = [
   {
     title: 'Stables',
