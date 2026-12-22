@@ -42,7 +42,7 @@ On first launch, choose **Start New** or **Copy Existing Data**. For migration, 
 
 The repository is public, so players need no GitHub account or token.
 
-Follow the [deployment guide](../docs/deployment.md) for the versioned development branch, pull request, and protected release process. Review the version, README, banner, and changelog with the owner before validation or pushing. A branch push does not publish an app update.
+Follow the [deployment guide](../docs/deployment.md) for the versioned development branch, pull request, and protected release process. Follow the [release skill](../.agents/skills/gallorin-release/SKILL.md) for local preparation and owner review. A branch push does not publish an app update.
 
 A release requires separate authorization and a version tag on a commit merged into main. The owner reviews the validated Windows installer before approving publication. Installed copies check GitHub for published releases.
 
@@ -68,6 +68,6 @@ After replacing the master, run npx electron scripts/build-desktop-icon.cjs. Thi
 
 CHANGELOG.md is the single source for the offline main-menu Changelog popup and GitHub release notes. Legacy milestones are displayed as 0.1.0–0.7.0, with their original Aetherion versions retained as context. Gallorin release history is recorded in CHANGELOG.md.
 
-Before every push, add meaningful changes to the current entry and run npm run release:check. Keep package.json, its lockfile, README, banner, and changelog consistent. Runtime version labels read the package automatically.
+Both the main menu and sidebar open the canonical changelog. Runtime version labels read the package automatically.
 
 For review, npm run release:draft writes dist/release-notes-draft.md for only the current release. When a release is authorized, run node scripts/release-notes.js --finalize YYYY-MM-DD with the local release date before committing. The tag workflow requires a dated current entry and generates release-specific notes from the changelog. It never publishes the full historical changelog as one release's notes.

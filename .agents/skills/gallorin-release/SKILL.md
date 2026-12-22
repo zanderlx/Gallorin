@@ -1,6 +1,6 @@
 ---
 name: gallorin-release
-description: Apply Gallorin release documentation rules and the mandatory personal review for pushes, pull requests, merges, tags and publication, including infrastructure-only pushes.
+description: Prepare a local Gallorin candidate on ready-for-release requests and enforce owner review before pushes, PRs, installer builds and publication, including review of maintenance pushes.
 ---
 
 # Gallorin release
@@ -13,15 +13,13 @@ description: Apply Gallorin release documentation rules and the mandatory person
 
 ## Mandatory personal review and deployment
 
-For **every requested push**, including infrastructure-only pushes, follow this sequence.
+On **“ready for release”**, prepare the candidate locally. Apply the same personal review to every requested push, including maintenance pushes.
 
-1. Review pending commits, excluded local data and the final proposed diff against current `origin/main`. Verify the base is current or disclose any limitation. Exclude unrelated work, reversions that cancel earlier changes and superseded behavior from release summaries.
-2. Determine whether the app changes warrant a semantic version update. Check that no prior release has been skipped or folded into the new entry.
-3. For app changes, prepare the version in `package.json` and `package-lock.json`, README features and banner, and current CHANGELOG.md entry. Verify full versions agree with runtime labels. The sidebar reads `package.json` automatically. Present the proposed version, included changes, exclusions and documentation for personal review. For infrastructure-only changes, present the proposed scope and exclusions.
-
-   **Stop here.** Wait for explicit user approval before step 4 or any push. A push request or PR template never waives this checkpoint. Repeat review if the version or scope changes materially. Local preparation commits and their mandatory routine checks are allowed before review. Reserve push-specific release validation and tests for step 4.
-4. After approval, run required validation and tests. Before publishing an app release, finalize the current Unreleased date using the user's local date with `node scripts/release-notes.js --finalize YYYY-MM-DD`, then run `npm run release:check`. Verify the main-menu footer and in-game sidebar header beside Home both show `Gallorin v<current package version> | Changelog` and open the same versioned history. Desktop smoke tests check the labels.
-5. Commit any final preparation changes after the usual checks. Recheck the scope and push only the authorized branch.
+1. Verify the latest published release and current `origin/main`. Inventory worktrees, commits and local edits. Select or create `dev/gallorin-<version>` in its release worktree and integrate the intended scope. Preserve unrelated work and private files. Compare both baselines and account for source-only milestones, reversions and superseded changes.
+2. Choose the semantic version. Update the package and lockfile, README features and banner, and the current CHANGELOG entry. Check the desktop guide and expected installer name. Read the player-facing wording against the actual feature diff. Group the entry by feature, preserve prior releases and keep the candidate Unreleased for review. Maintenance-only work preserves the published version and player docs.
+3. Before each local commit run `npm run check` and related tests. Validate the final candidate with `npm run release:check`, `npm run test:quiet` and applicable isolated, muted desktop and layout checks. Open Changelog from the main-menu footer and the sidebar beside Home. Verify both version labels and the same current entry. Use the existing Electron runtime for local review. An installer build requires explicit authorization.
+4. When checks pass and docs match the candidate, say **“Gallorin vX.Y.Z is ready for your final review.”** Present the review folder, branch and exact commit, published baseline, scope and exclusions, check results, banner wording and expected installer name. Show the updated README feature wording and the exact changelog entry players will see. Report failures or stale documentation before declaring readiness. For maintenance pushes, present scope, exclusions and checks.
+5. Stop for owner review before pushing or opening a PR. Push, PR, merge, tag, installer build and publication each require explicit authorization. One instruction may authorize several named actions. Repeat review if the scope, version or player-facing wording changes. When authorized to finalize the date, run `node scripts/release-notes.js --finalize YYYY-MM-DD` with the owner's local date, rerun affected checks and identify the final commit. Generate release-specific notes from that entry.
 
 For authorized PRs and releases, follow [docs/deployment.md](../../../docs/deployment.md) and verify the workflows in effect for the target commit. Pending local workflow edits do not change live CI.
 
