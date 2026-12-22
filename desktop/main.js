@@ -189,11 +189,16 @@ async function start() {
     if ('soundEffectsVolume' in changed)
       await audioCommand({ type: 'sfx-volume', value: audioPreferences.soundEffectsVolume / 100 });
   };
-  ipcMain.handle('music-state', event =>
-    event.sender === main.webContents
-      ? audioWindow.webContents.executeJavaScript('window.musicTransport.snapshot()')
-      : null
-  );
+  ipcMain.handle('music-state', async event => {
+    if (stopping || audioWindow.isDestroyed() || main.isDestroyed() || event.sender !== main.webContents) return null;
+    try {
+      return await audioWindow.webContents.executeJavaScript('window.musicTransport.snapshot()');
+    } catch (error) {
+      // The player can close the window while the snapshot is in flight.
+      if (stopping || audioWindow.isDestroyed()) return null;
+      throw error;
+    }
+  });
   ipcMain.handle('music-command', async (event, value) => {
     if (
       event.sender !== main.webContents ||
