@@ -583,7 +583,8 @@ details[open] > summary .chevron {
   transform: rotate(180deg);
 }
 :is(.quest-badge, .garden-badge) {
-  display: inline-block;
+  display: inline-grid;
+  place-items: center;
   width: 20px;
   height: 20px;
   vertical-align: middle;
@@ -591,6 +592,11 @@ details[open] > summary .chevron {
   color: var(--gold);
   transform-origin: 50% 80%;
   translate: 0 -2px;
+}
+.garden-badge img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
 }
 .quest-badge svg {
   display: block;
