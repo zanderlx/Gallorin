@@ -261,7 +261,14 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-care="feed"]');
   await shot('empty');
   await click('.care-tools a[href="#town/garden"]');
-  await click('[data-action="harvest-all"]');
+  // The feeding checks below use a stack of three common apples from the local test server.
+  const random = Math.random;
+  try {
+    Math.random = () => 0;
+    await click('[data-action="harvest-all"]');
+  } finally {
+    Math.random = random;
+  }
   await go('inventory/food');
   await shot('harvest');
   await go('stable/all');
