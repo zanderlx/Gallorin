@@ -1,8 +1,8 @@
 <div align="center">
 
-![Gallorin v1.5.0](docs/assets/gallorin-banner.svg)
+![Gallorin v1.5.1](docs/assets/gallorin-banner.svg)
 
-# Gallorin v1.5.0: The Quest Board
+# Gallorin v1.5.1
 
 **Desktop horse collection game · Windows**
 
@@ -26,12 +26,12 @@ Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Chan
 
 - Explore zones and watch for Cosmic horses, including Blood Moon, Aurora, and Prismatic. Tame wild horses with a lasso or three apples by default. Older saves receive five extra lassos once.
 - Rename, favorite, import, or export horses. Sell horses when naming a new catch or later from your stable.
-- Open a horse in Stables → My Horses and choose Care. Brush or wash its coat, stroke its portrait or hold Space to pet it, or offer a Garden or Wilds Foraging treat to earn Bond XP and daily quest progress.
-- Visit Town to buy supplies at the General Store, grow five crops in the Garden, and sell your harvest. Your plants keep growing while the game is closed.
-- Check the Quest Board in Town for daily, weekly, and monthly goals. A gift icon shows when gold is ready to claim. Progress stays on this computer, and unclaimed rewards expire at each local reset.
+- Open a horse in Stables → My Horses and choose Care. The Care guide explains each activity. Brush or wash its coat, stroke its portrait or hold Space to pet it, or offer a Garden or Wilds Foraging treat to earn Bond XP and daily quest progress.
+- Grow five crops in the Garden. Each plant can yield several varieties, and each harvest shows what went into Inventory. The Garden guide covers planting, picking and how crops grow while the game is closed.
+- Check the Quest Board in Town for daily, weekly, and monthly goals. Open the board’s guide to learn how goals count. A gift icon marks claimable gold, and the countdown shows how long you have to collect it. Progress stays on this computer, and unclaimed rewards expire at each local reset.
 - Collect food in timed or untimed Wilds Foraging rounds. Press Escape to pause, then resume or start over when you return.
 - Search Inventory, filter by category, sort by rarity, and choose how many items to sell or delete.
-- Organize My Horses in folders or a single list. Search, filter, and sort within folders, or drag cards in Custom order. Gallorin remembers your grid size and open folders.
+- Organize My Horses in folders or a single list. Search, filter, and sort within folders, or drag cards in Custom order. Gallorin remembers your grid size and open folders. The search field narrows as the window gets smaller, and Grid Size and Sort By stay together when the toolbar wraps.
 - View full-body artwork and portraits, with provided SVG artwork enabled by default and optional trait-based artwork.
 - Search, group and duplicate species, manage zone assignments, and customize categorized traits, palettes, eye colors, personalities, and rarity appearance through the Compendium.
 - Build and duplicate nine-color horse palettes with 447 named Horse Life presets. Search by color, hex code or species, preview changes on a chosen species, and set individual color variation or follow the default in Compendium → Palettes → Palette settings.
@@ -40,7 +40,7 @@ Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Chan
 - Inspect horse traits, mutations, notes, and skill XP. Enable Override Horse Data for section-based editing, rerolls, and restoration of recorded original values.
 - Track original horse owners across trades and profile-name changes, with optional Owner overrides. Mane and tail colors can be overridden separately; hair-color mutations take precedence.
 - Search your music library, import MP3s, and add multiple songs to playlists. Adjust crossfades, music and effect volumes, and individual sound events.
-- Enable optional admin tools in your profile, then search Developer Settings to adjust horse care requirements, Bond XP, daily limits, quest goals and rewards, taming costs, Garden growth and yields, store prices, and more. Review modified values and restore defaults individually or by category.
+- Enable optional admin tools in your profile, then search Developer Settings to adjust horse care requirements, Bond XP, daily limits, quest goals and rewards, taming costs, Garden growth, yields and variety chances, store prices, and more. Compare modified values with their defaults, identify unsaved edits, and restore defaults individually or by category.
 - Customize spawning, profiles, and page text. Choose or customize a dark palette in Preferences. Bundled FreeRealms and Friz Quadrata fonts work offline.
 - Keep saves local with exports, automatic backups, and hourly snapshots. Saved preferences override bundled defaults.
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, mkdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm, readFile, mkdir, writeFile } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { MusicLibrary } from '../src/music-library.js';
 import {
@@ -14,7 +14,7 @@ import {
 import { createMusicEngine } from '../public/music-engine.js';
 const mp3 = Buffer.from('ID3test audio');
 test('music imports persist, validate, assign independently, and delete without leaving assignments', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-music-'));
+  const directory = createRunDirectory('gallorin-music-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   const store = new MusicLibrary(directory);
   await assert.rejects(store.import('bad.mp3', Buffer.from('invalid')), /valid MP3/);
@@ -120,7 +120,7 @@ test('audio crossfades smoothly, preserves pause intent, seeks and stops', async
 });
 
 test('bundled songs seed once and deleted songs stay deleted after restarting', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-music-seed-'));
+  const directory = createRunDirectory('gallorin-music-seed-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   const source = join(directory, 'source.mp3');
   await import('node:fs/promises').then(fs => fs.writeFile(source, mp3));
@@ -152,7 +152,7 @@ test('section-wide songs apply alongside direct assignments with Default as fall
   assert.equal(formatMusicName('main-menu.mp3'), 'Main Menu');
 });
 test('ordered playlists persist and deleting a song preserves the rest of each list', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-playlists-'));
+  const directory = createRunDirectory('gallorin-playlists-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   const store = new MusicLibrary(directory),
     one = await store.import('one.mp3', mp3),
@@ -233,7 +233,7 @@ test('default fallback stays separate from displayed assignments', () => {
 });
 
 test('explicit default-song playlist assignments persist', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-default-cleanup-'));
+  const dir = createRunDirectory('gallorin-default-cleanup-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   await mkdir(join(dir, 'music'), { recursive: true });
   await writeFile(
@@ -253,7 +253,7 @@ test('explicit default-song playlist assignments persist', async t => {
 });
 
 test('song metadata and batch memberships persist without altering audio or duration', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-song-edit-'));
+  const directory = createRunDirectory('gallorin-song-edit-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   const store = new MusicLibrary(directory),
     first = await store.import('one.mp3', mp3),
@@ -311,7 +311,7 @@ test('live metadata updates preserve playback progress', async () => {
 test('All assignments are deduplicated and apply to every child playlist', async t => {
   const { normalizePlaylistSelections, playlistSource } = await import('../public/music-context.js');
   assert.deepEqual(normalizePlaylistSelections(['wilds', 'wilds/aetherion', 'stable/all']), ['wilds', 'stable/all']);
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-all-playlists-'));
+  const directory = createRunDirectory('gallorin-all-playlists-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   const store = new MusicLibrary(directory),
     library = await store.import('all.mp3', mp3),
@@ -351,7 +351,7 @@ test('saving every child selection consolidates into All without affecting parti
     'effect/cosmic-spawn'
   ]);
   assert.deepEqual(normalizePlaylistSelections([], ['wilds']), []);
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-auto-all-'));
+  const directory = createRunDirectory('gallorin-auto-all-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   const store = new MusicLibrary(directory),
     first = await store.import('complete.mp3', mp3),
@@ -403,7 +403,7 @@ test('settings pages retain playback even with legacy page or section assignment
 });
 
 test('adding songs merges ordered batches atomically without affecting other assignments', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-add-songs-'));
+  const dir = createRunDirectory('gallorin-add-songs-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const store = new MusicLibrary(dir);
   const tracks = Array.from({ length: 501 }, (_, i) => ({ id: 'song-' + i, name: 'Song ' + i, kind: 'music' }));

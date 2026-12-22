@@ -1,8 +1,8 @@
 const { visualThemes } = require('./visual-themes.cjs');
 // Focused inventory UI checks; saves and screenshots stay in an isolated temporary directory.
 const { app, BrowserWindow } = require('electron');
-const { mkdtemp, readFile, writeFile } = require('node:fs/promises');
-const { tmpdir } = require('node:os');
+const { readFile, writeFile } = require('node:fs/promises');
+const { createRunDirectory } = require('./lib/run-directory.cjs');
 const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
@@ -11,7 +11,7 @@ app.commandLine.appendSwitch('mute-audio');
 app.disableHardwareAcceleration();
 const deadline = setTimeout(() => app.exit(1), 45000);
 (async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-inventory-ui-'));
+  const directory = createRunDirectory('gallorin-inventory-ui-');
   app.setPath('userData', join(directory, 'browser'));
   process.env.HORSE_DATA_DIR = join(directory, 'data');
   process.env.PORT = '0';

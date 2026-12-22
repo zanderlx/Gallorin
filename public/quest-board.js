@@ -1,16 +1,23 @@
-import { html, raw, icon, number, setHTML } from './ui.js';
+import { html, raw, icon, icons, number, setHTML } from './ui.js';
 import { careObjectives, questCalendar, questPeriods, questGold, questPreviews, questsDue } from './quest-rules.js';
 
+// Square viewBoxes center the actual strokes and give each drawing comparable padding.
 const emblems = {
-  login: 'home',
-  forage: 'leaf',
-  groom: 'brush',
-  pet: 'heart',
-  feed: 'bag',
-  dailies: 'book',
-  weeklies: 'book',
-  breed: 'stable'
+  login: ['home', '0 -0.5 24 24'],
+  forage: ['leaf', '1.7 0.95 21 21'],
+  groom: ['brush', '1 0.5 22 22'],
+  pet: ['heart', '0.7 0.7 23 23'],
+  feed: ['bag', '0.5 0 23 23'],
+  dailies: ['book', '1 1 22 22'],
+  weeklies: ['book', '1 1 22 22'],
+  breed: ['stable', '1 1 22 22'],
+  empty: ['question', '1 1 22 22']
 };
+
+function emblem(id) {
+  const [name, viewBox] = emblems[id];
+  return html`<span class="quest-emblem"><svg viewBox="${viewBox}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${raw(icons[name])}</svg></span>`;
+}
 const scenes = { daily: 'sunlit-meadow', weekly: 'amber-woodland', monthly: 'moonlit-grove' };
 const previous = { dailies: 'daily', weeklies: 'weekly' };
 let selected = 'daily';
@@ -33,9 +40,12 @@ function title({ id, target, distinct }) {
 }
 
 function countdown(end, now = new Date()) {
-  const minutes = Math.max(0, Math.ceil((end.getTime() - now.getTime()) / 60000));
+  const seconds = Math.max(0, Math.ceil((end.getTime() - now.getTime()) / 1000));
+  const minutes = Math.floor(seconds / 60);
   const days = Math.floor(minutes / 1440);
-  return (days ? days + 'd ' : '') + (Math.floor(minutes / 60) % 24) + 'h ' + (minutes % 60) + 'm';
+  return (
+    (days ? days + 'd ' : '') + (Math.floor(minutes / 60) % 24) + 'h ' + (minutes % 60) + 'm ' + (seconds % 60) + 's'
+  );
 }
 
 function notice(item, gold) {
@@ -59,7 +69,7 @@ function notice(item, gold) {
                 : html`<a class="button secondary" href="#activities/foraging">Wilds Foraging ${raw(icon('arrow'))}</a>`
           }`;
   return html`<li class="quest-notice" data-quest="${id}" data-status="${status}">
-    <span class="quest-emblem">${raw(icon(emblems[id]))}</span>
+    ${emblem(id)}
     <div class="quest-task"><h2>${title(item)}</h2>
     ${
       disabled || claimed
@@ -89,17 +99,25 @@ function contents(state) {
       ${label} <span>${done.length}/${active.length}</span>${ready ? raw(icon('coin')) : ''}</button>`;
   });
   return html`<header class="quest-scene" style="--landscape:url('/assets/zones/${scenes[selected]}.svg')">
-    <h1>Quest Board</h1>
+    <div class="quest-heading"><h1>Quest Board</h1>
+    <button type="button" class="icon-button" data-quest-guide aria-haspopup="dialog" aria-label="Quest Board guide" title="Quest Board guide">${raw(icon('info'))}</button></div>
     <p>Resets in <strong data-countdown>${countdown(end)}</strong> · ${reset} at midnight</p>
   </header>
   <div class="shop-tabs quest-tabs" role="group" aria-label="Quest periods">${tabs}</div>
   <ul class="quest-list">${items.map(item => notice(item, questGold(state, selected)))}
-    ${Array.from({ length: slots - items.length }, () => html`<li class="quest-vacancy">Empty slot</li>`)}</ul>
+    ${Array.from({ length: slots - items.length }, () => html`<li class="quest-notice quest-vacancy">${emblem('empty')}<div class="quest-task"><h2>Coming Soon...</h2></div></li>`)}</ul>
   <p class="quest-note">Claim gold before reset. Only available quests count toward progress.</p>`;
 }
 
 export function questBoardPage(state) {
-  return String(html`<section class="quest-board">${contents(state)}</section>`);
+  return String(html`<section class="quest-board"><div class="quest-content">${contents(state)}</div>
+    <dialog class="quest-guide" aria-labelledby="quest-guide-title">
+      <h2 id="quest-guide-title">Quest Board guide</h2>
+      <p>Choose Daily, Weekly or Monthly to see your goals. Use the button in a quest row to visit its activity. The row shows which actions count.</p>
+      <p>Completing daily quests advances your weekly goal. Completing weekly quests advances your monthly goal. Progress counts as soon as you finish, even before you claim the gold.</p>
+      <p>Quest timers keep counting down while the game is closed. Claim each reward before its timer runs out. Daily quests reset at local midnight, weekly quests on Monday and monthly quests on the first of the month.</p>
+      <form method="dialog"><button class="button secondary" autofocus>Close</button></form>
+    </dialog></section>`);
 }
 
 export function bindQuestBoard(root, state, { action, notify, renderChrome }) {
@@ -107,7 +125,7 @@ export function bindQuestBoard(root, state, { action, notify, renderChrome }) {
   let busy = false;
   let retryAt = 0;
   function paint(focus = false) {
-    setHTML(board, contents(state));
+    setHTML(board.querySelector('.quest-content'), contents(state));
     if (focus) board.querySelector('.quest-tabs [aria-pressed="true"]').focus({ preventScroll: true });
   }
   async function update(type, payload) {
@@ -134,6 +152,10 @@ export function bindQuestBoard(root, state, { action, notify, renderChrome }) {
   }
   board.onclick = event => {
     const button = event.target.closest('button');
+    if (button?.hasAttribute('data-quest-guide')) {
+      board.querySelector('.quest-guide').showModal();
+      return;
+    }
     if (!button || busy) return;
     if (button.dataset.period) {
       selected = button.dataset.period;
@@ -142,6 +164,8 @@ export function bindQuestBoard(root, state, { action, notify, renderChrome }) {
       void update('claim-quest', { period: selected, key: state.quests[selected].key, id: button.dataset.claim });
     }
   };
+  board.querySelector('.quest-guide').onclose = () =>
+    board.querySelector('[data-quest-guide]').focus({ preventScroll: true });
   const timer = setInterval(tick, 1000);
   window.addEventListener('focus', tick);
   return () => {

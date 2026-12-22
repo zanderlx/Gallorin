@@ -2,7 +2,7 @@
 
 ## Routine changes
 
-Keep each change small. Run lint, formatting, type checks, unit tests and release consistency checks before committing. Review the diff and obtain owner approval before pushing. Maintenance changes keep the published app version and release history intact.
+Keep each change small. Run the project pre-commit checks and related tests. Review the diff and obtain owner approval before pushing. Maintenance changes keep the published app version and release history intact.
 
 While main requires a PR, use a branch and wait for Required validation before merging. Direct pushes are optional only where branch protection permits them. Keep force pushes and branch deletion blocked. When switching worktrees, back up local notes before integrating a commit that stops tracking those paths.
 
@@ -12,7 +12,7 @@ Keep GitHub Dependabot alerts and security updates enabled. Routine npm and Acti
 
 ## Shipping an update
 
-1. Prepare the version, lockfile, README, banner and changelog together. Review the release scope and excluded changes with the owner. Finalize the release date and run the release checks after approval.
+1. Follow the [Gallorin release skill](../.agents/skills/gallorin-release/SKILL.md) for local preparation, validation, owner review and date finalization.
 2. Wait for validation on the exact main commit. With separate release authorization, tag that commit as `gallorin-v<major.minor.patch>`. Keep release tags protected.
 3. The release workflow runs the same validation on the tag, verifies the version and ancestry, then builds the Windows installer once. It checks the installer, blockmap and update manifest and runs packaged tests with temporary saves in both motion modes.
 4. Download the Gallorin-Windows artifact and check saves, imports, playback and updating. Only the owner approves the tag-only release environment. Publication rechecks the approved files and uploads them to GitHub Releases for the desktop updater.

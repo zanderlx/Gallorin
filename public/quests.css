@@ -23,6 +23,21 @@
   border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
 }
+.quest-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--action-gap);
+}
+.quest-guide {
+  width: min(460px, calc(100vw - 32px));
+  padding: var(--panel-padding);
+}
+.quest-guide p {
+  margin-block: 1em;
+}
+.quest-guide form {
+  text-align: right;
+}
 .quest-scene p,
 .quest-note {
   font-size: var(--label-size);
@@ -54,6 +69,7 @@
 }
 .quest-list {
   display: grid;
+  grid-auto-rows: 1fr;
   padding: 0;
   margin: 0;
   gap: var(--action-gap);
@@ -80,9 +96,10 @@
   border: 1px solid var(--gold-soft);
   box-shadow: inset 0 0 0 4px var(--panel-deep);
 }
-.quest-emblem .icon {
-  width: 25px;
-  height: 25px;
+.quest-emblem svg {
+  display: block;
+  width: 26px;
+  height: 26px;
 }
 .quest-task {
   flex: 1;
@@ -150,34 +167,19 @@
 .quest-paid {
   font-weight: 600;
 }
-.quest-notice[data-status='locked'] {
-  padding-block: 11px;
+.quest-notice[data-status='locked'],
+.quest-vacancy {
   background: var(--panel-deep);
   border-color: var(--border);
   color: var(--muted);
 }
-.quest-notice[data-status='locked'] h2 {
-  font-size: 19px;
-}
-.quest-notice[data-status='locked'] .quest-emblem {
-  width: 38px;
-  height: 38px;
-  margin-inline: 6px;
+.quest-notice[data-status='locked'] .quest-emblem,
+.quest-vacancy .quest-emblem {
   color: var(--muted);
-  background: transparent;
   border-color: var(--card-border);
 }
-.quest-notice[data-status='locked'] .icon {
-  width: 19px;
-  height: 19px;
-}
 .quest-vacancy {
-  padding: 16px;
-  color: var(--muted);
-  font-size: var(--label-size);
-  text-align: center;
   border: 1px dashed var(--field-border);
-  border-radius: var(--radius-card);
 }
 @container (max-width:700px) {
   .quest-scene {

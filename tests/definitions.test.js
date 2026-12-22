@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, dirname, resolve, basename } from 'node:path';
+import { readFile, rm } from 'node:fs/promises';
+import { createRunDirectory, runRoot } from '../scripts/lib/run-directory.cjs';
+import { dirname, resolve, basename } from 'node:path';
 import { GameStore } from '../src/store.js';
 import { draftDefinition, defaultThemes, validateDefinition } from '../public/definitions.js';
 import { locationsFor, newZoneDraft } from '../public/zones.js';
@@ -67,9 +67,9 @@ test('all bundled themes use dark surfaces and one palette', () => {
   }
 });
 async function fixture(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'aetherion-definitions-'));
+  const directory = createRunDirectory('aetherion-definitions-');
   t.after(async () => {
-    assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
+    assert.equal(dirname(resolve(directory)), runRoot);
     assert.ok(basename(directory).startsWith('aetherion-definitions-'));
     await rm(directory, { recursive: true, force: true });
   });

@@ -20,6 +20,10 @@ data/music/
 /docs/RESUME-WORK.md
 /docs/pending-release.md
 /docs/release-review.md
+/docs/archive/OPEN-QUESTIONS.md
+/docs/archive/PROGRESS.md
+/docs/archive/pending-release.md
+/docs/archive/release-review.md
 /scripts/local-*
 .claude/
 .codex/

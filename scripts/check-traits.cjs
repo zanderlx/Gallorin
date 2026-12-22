@@ -3,8 +3,8 @@
 // For control alignment only, append --layout-only.
 // All saves and Chromium storage live in a fresh temporary directory.
 const { app, BrowserWindow } = require('electron');
-const { mkdtemp, mkdir, writeFile } = require('node:fs/promises');
-const { tmpdir } = require('node:os');
+const { mkdir, writeFile } = require('node:fs/promises');
+const { createRunDirectory } = require('./lib/run-directory.cjs');
 const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const scrollOnly = process.argv.includes('--scroll-only');
@@ -18,7 +18,7 @@ const deadline = setTimeout(() => {
   app.exit(1);
 }, 60000);
 (async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-traits-smoke-'));
+  const directory = createRunDirectory('gallorin-traits-smoke-');
   app.setPath('userData', directory);
   process.env.HORSE_DATA_DIR = join(directory, 'data');
   process.env.PORT = '0';

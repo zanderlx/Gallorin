@@ -1,22 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, writeFile, readdir, cp } from 'node:fs/promises';
+import { rm, readFile, writeFile, readdir, cp } from 'node:fs/promises';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { horseSalePrice } from '../public/sale-pricing.js';
 import { GameStore } from '../src/store.js';
 import { generalStorePage } from '../public/general-store.js';
 import { gardenPage } from '../public/garden.js';
-import { gardenPlants, ownedPlots, nextPlot, seeds, cropReward } from '../public/orchard.js';
+import { gardenPlants, ownedPlots, nextPlot, seeds } from '../public/orchard.js';
 import { storeItems } from '../public/store-items.js';
 import { developerPage } from '../public/developer-settings.js';
 
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url)));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url)));
-async function fixture(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-town-'));
+async function fixture(t, rng = () => 0.5) {
+  const directory = createRunDirectory('gallorin-town-');
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const reopen = () => new GameStore(directory, catalog, defaults).init();
+  const reopen = () => new GameStore(directory, catalog, defaults, { rng }).init();
   return { store: await reopen(), reopen, directory };
 }
 
@@ -28,7 +28,7 @@ test('Town pricing, harvest overrides and running timers survive reload and rese
   for (const [index, { crop }] of seeds.entries()) {
     settings['minutes-' + crop] = (index + 1) / 10;
     settings['yield-' + crop] = index + 4;
-    settings['sale-' + cropReward(crop).id] = index + 12;
+    settings['sale-' + ({ flower: 'daylily', berry: 'strawberry' }[crop] ?? crop)] = index + 12;
   }
   await store.action('town-settings', settings);
   await store.action('current-gold', { gold: 36 });
@@ -45,7 +45,7 @@ test('Town pricing, harvest overrides and running timers survive reload and rese
   assert.match(developerPage(loaded.state), /name="yield-carrot"[^>]*value="5"/);
   for (const [index, { crop }] of seeds.entries()) {
     t.mock.timers.tick(5999);
-    const id = cropReward(crop).id;
+    const id = { flower: 'daylily', berry: 'strawberry' }[crop] ?? crop;
     const plant = loaded.state.garden.trees[index];
     await assert.rejects(loaded.action('harvest-plot', { id: plant.id }), /not ready/);
     t.mock.timers.tick(1);
@@ -371,7 +371,9 @@ test('Garden rows persist and reset without moving existing plants', async t => 
   await store.action('plant-apple-tree', { plot: 11 });
   const loaded = await reopen();
   assert.equal(gardenPage(loaded.state).match(/data-plot=/g).length, 15);
-  assert.match(gardenPage(loaded.state), /Apple Tree · 12/);
+  const page = gardenPage(loaded.state);
+  assert.match(page, /data-slot="11"[^>]*data-plot="[^"]+"[^>]*>[\s\S]*?<span class="plot-sign">Apple Tree<small/);
+  assert.doesNotMatch(page, /Apple Tree · 12/);
   await loaded.action('developer-settings', { [key]: 2 });
   const reset = (await reopen()).state;
   assert.equal(gardenPage(reset).match(/data-plot=/g).length, 10);
@@ -533,4 +535,39 @@ test('General Store sells one item at its listed price and persists purchases', 
   await assert.rejects(store.action('buy-item', { id: 'soap' }), /enough gold/);
   assert.deepEqual((await reopen()).state.inventory, saved.inventory);
   assert.deepEqual(store.snapshot(), saved);
+});
+test('Berry art stays the same while each item rolls within the berry family', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  let roll = () => 0.5;
+  const { store, reopen } = await fixture(t, () => roll());
+  await store.action('current-gold', { gold: 50 });
+  await store.action('buy-item', { id: 'berry-bush-seed' });
+  await store.action('plant-seed', { id: 'berry-bush-seed', plot: 1 });
+  const { id } = store.state.garden.trees[0];
+  const receipt = {};
+  const pick = s => s.action('harvest-plot', { id }, receipt);
+  t.mock.timers.tick(900000);
+  assert.match(gardenPage(store.state), /data-crop="berry"[^>]*>\s*<img[^>]+\/strawberry\.webp/);
+  const rolls = [0.79, 0.81, 0.98];
+  roll = () => rolls.shift() ?? 0.5;
+  await pick(store);
+  assert.deepEqual(receipt.harvest, [
+    { id: 'strawberry', name: 'Strawberries', count: 1 },
+    { id: 'mint', name: 'Mint', count: 1 },
+    { id: 'pineberry', name: 'Pineberries', count: 1 }
+  ]);
+  const loaded = await reopen();
+  for (const variant of ['strawberry', 'mint', 'pineberry']) {
+    assert.equal(loaded.state.inventory.find(item => item.id === variant).count, 1);
+  }
+  await loaded.action('town-settings', { 'weight-pineberry': 1000 });
+  const tuned = await reopen();
+  t.mock.timers.tick(900000);
+  await pick(tuned);
+  assert.equal(tuned.state.inventory.find(item => item.id === 'pineberry').count, 4);
+  await tuned.action('town-settings', {});
+  const reset = await reopen();
+  t.mock.timers.tick(900000);
+  await pick(reset);
+  assert.equal(reset.state.inventory.find(item => item.id === 'strawberry').count, 4);
 });

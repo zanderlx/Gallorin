@@ -2,8 +2,8 @@ import { cosmicEyeSection, eyesManagerPage } from '../public/eyes-manager.js';
 import { cosmicEyeColors } from '../public/cosmic-types.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm, readFile } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { MusicLibrary } from '../src/music-library.js';
 import { createMusicEngine } from '../public/music-engine.js';
@@ -13,7 +13,7 @@ import { spawnHorse } from '../src/spawning.js';
 import { musicManagerPage } from '../public/music-manager.js';
 
 test('effect volumes persist independently and reject invalid values without writes', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-effect-volume-'));
+  const dir = createRunDirectory('gallorin-effect-volume-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const store = new MusicLibrary(dir);
   const imported = await store.import('effect.mp3', Buffer.from('ID3test effect'), 'effect');

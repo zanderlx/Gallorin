@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile, rm } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { GameStore } from '../src/store.js';
 
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url), 'utf8'));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url), 'utf8'));
 async function open(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-performance-'));
+  const directory = createRunDirectory('gallorin-performance-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   return { directory, store: await new GameStore(directory, catalog, defaults, { rng: () => 0.5 }).init() };
 }
@@ -52,7 +52,7 @@ test('music uploads stream to disk, reject oversized or invalid files, and leave
   const { MusicLibrary } = await import('../src/music-library.js');
   const { Readable } = await import('node:stream');
   const { readdir } = await import('node:fs/promises');
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-upload-'));
+  const directory = createRunDirectory('gallorin-upload-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   const music = new MusicLibrary(directory);
   const mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(2048)]);

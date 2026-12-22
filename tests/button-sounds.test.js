@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rm, readFile } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { soundEffectGroups, effectForEvent } from '../public/music-effects.js';
 import { MusicLibrary } from '../src/music-library.js';
 import { musicManagerPage } from '../public/music-manager.js';
@@ -20,7 +19,7 @@ test('Button Click event is configurable and defaults to the supplied click soun
       .some(event => event.id === 'effect/button-click' && event.name === 'Button Click')
   );
   assert.match(musicManagerPage({ tracks: [], assignments: {} }, []), /Button Click/);
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-button-sound-'));
+  const dir = createRunDirectory('gallorin-button-sound-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const library = new MusicLibrary(dir);
   const imported = await library.import('click.mp3', Buffer.from('ID3test click'), 'effect');
@@ -37,7 +36,7 @@ test('new click default is seeded once and an explicitly cleared click event sta
   const { fileURLToPath } = await import('node:url');
   const seeds = [{ ...seed, source: fileURLToPath(new URL('../desktop/assets/music/' + seed.file, import.meta.url)) }];
   const eventDefaults = { assignments: { 'effect/button-click': [seed.id] } };
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-click-default-'));
+  const dir = createRunDirectory('gallorin-click-default-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const store = new MusicLibrary(dir, undefined, seeds, eventDefaults);
   assert.equal(effectForEvent(await store.read(), 'effect/button-click').id, seed.id);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm, readFile, writeFile } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { GameStore } from '../src/store.js';
 import { spawnHorse } from '../src/spawning.js';
@@ -13,7 +13,7 @@ import { createDefinitionDocument, readDefinitionDocument } from '../public/defi
 const base = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url), 'utf8'));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url), 'utf8'));
 async function fixture(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-cosmic-eyes-'));
+  const dir = createRunDirectory('gallorin-cosmic-eyes-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   return { dir, store: await new GameStore(dir, base, defaults).init() };
 }

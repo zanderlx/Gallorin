@@ -3,14 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm, readFile } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { createServer } from 'node:net';
 const execute = promisify(execFile);
 const script = new URL('../scripts/desktop-launcher.js', import.meta.url);
 test('desktop launcher starts hidden-compatible server, reuses it, and stops only that project', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'aetherion-launcher-test-'));
+  const directory = createRunDirectory('aetherion-launcher-test-');
   const socket = createServer();
   await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
   const port = socket.address().port;

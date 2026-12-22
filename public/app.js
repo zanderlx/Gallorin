@@ -21,11 +21,13 @@ import { palettesManagerPage, createPaletteEditor, bindPaletteLibrary } from './
 import { updateZonePalettes, syncZonePaletteChoice } from './zone-palettes.js';
 import { syncZoneSelectionButtons, setZoneSelection, zoneAllSelected } from './zone-selection.js';
 import { developerPage, bindDeveloper } from './developer-settings.js';
+import { harvestIcon } from './harvest-icons.js';
 import { bindInventory } from './inventory.js';
 import { generalStorePage, bindStore } from './general-store.js';
 import { questBoardPage, bindQuestBoard } from './quest-board.js';
 import { careStatus, careRules } from './care-rules.js';
 import { careObjectives, questPeriods, questPreviews, questsDue } from './quest-rules.js';
+import { gardenPlants, secondsToHarvest } from './orchard.js';
 import { gardenPage, bindGarden } from './garden.js';
 import { foragingPage, bindForaging } from './foraging.js';
 import { handleInvalidHex, validHex, hexInputValue, protectHexSelection } from './hex-inputs.js';
@@ -242,11 +244,14 @@ const updateEncounterCooldown = bindEncounterCooldown(
   }
 );
 async function action(type, payload, signal) {
+  return (await actionWithResult(type, payload, signal)).state;
+}
+async function actionWithResult(type, payload, signal) {
   const result = await request('/api/action', { type, payload }, signal);
   const goldChange = result.state.gold - state.gold;
   const previousState = state;
   state = result.state;
-  updateQuestBadge();
+  updateTownBadges();
   updateEncounterCooldown();
   if (route.startsWith('wilds/'))
     void musicPlayer
@@ -255,17 +260,66 @@ async function action(type, payload, signal) {
   if (type === 'sell') void musicPlayer.playEvent('effect/horse-sold').catch(error => notify(error.message, true));
   showGoldChange(goldChange);
   if (result.catalog) catalog = result.catalog;
-  return state;
+  return result;
 }
-function notify(message, error = false) {
+function notify(message, error = false, onDismiss) {
   const toast = document.createElement('div');
   toast.className = `notification-toast ${error ? 'error' : ''}`;
-  toast.textContent = message;
+  setHTML(toast, html`${message}`);
   toast.setAttribute('role', error ? 'alert' : 'status');
   $('#toast').append(toast);
-  setTimeout(() => toast.remove(), error ? 8000 : 4500);
+  setTimeout(
+    () => {
+      toast.remove();
+      onDismiss?.();
+    },
+    error ? 8000 : 4500
+  );
 }
-function updateQuestBadge() {
+const pendingHarvest = [];
+let visibleHarvest = 0;
+function notifyHarvest(items) {
+  pendingHarvest.push(...items);
+  showNextHarvest();
+}
+function showNextHarvest() {
+  while (visibleHarvest < 7 && pendingHarvest.length) {
+    const { id, name, count } = pendingHarvest.shift();
+    const message = html`<span class="harvest-notice"><span>Added to Inventory: </span>${harvestIcon(id)}<span>${name} ×${number(count)}.</span></span>`;
+    visibleHarvest++;
+    notify(message, false, () => {
+      visibleHarvest--;
+      showNextHarvest();
+    });
+  }
+}
+let gardenBadgeTimer;
+function updateGardenBadge() {
+  clearTimeout(gardenBadgeTimer);
+  const now = Date.now();
+  const remaining = gardenPlants(state).reduce(
+    (soonest, tree) => Math.min(soonest, secondsToHarvest(tree, state, now)),
+    Infinity
+  );
+  const badge = $('#sidebar .garden-badge');
+  if (remaining > 0) {
+    badge?.remove();
+    gardenBadgeTimer = setTimeout(updateGardenBadge, Math.min(remaining * 1000, 2147483647));
+    return;
+  }
+  const label = openGroups.has('Town')
+    ? $('#sidebar a[href="#town/garden"] > span')
+    : $('#sidebar [data-group="Town"] summary > span');
+  if (!label || label.contains(badge)) return;
+  if (badge) label.append(badge);
+  else
+    appendHTML(
+      label,
+      html`<span class="garden-badge" role="img" title="Garden harvest ready" aria-label="Garden harvest ready">🍎</span>`
+    );
+}
+function updateTownBadges() {
+  updateGardenBadge();
   const ready = Object.keys(questPeriods).some(period =>
     state.quests[period].items.some(q => !questPreviews[q.id] && !q.claimed && q.progress === q.target)
   );
@@ -298,12 +352,12 @@ function renderChrome() {
   applyWebsiteTheme(catalog, state);
   // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
   $('#sidebar').innerHTML = sidebar(route, state, openGroups, catalog, appVersion);
-  updateQuestBadge();
+  updateTownBadges();
   bindNavigationDisclosures($('#sidebar'), {
     onChange: (group, open) => {
       if (open) openGroups.add(group);
       else openGroups.delete(group);
-      if (group === 'Town') updateQuestBadge();
+      if (group === 'Town') updateTownBadges();
     },
     onWildsOpen: () => {
       location.hash = 'wilds/aetherion';
@@ -1132,7 +1186,10 @@ document.addEventListener('click', async event => {
       ['plant-seed', 'buy-plot', 'replace-plant', 'clear-plot', 'harvest-plot', 'harvest-all'].includes(intent)
     ) {
       const { slot, plant } = button.dataset;
-      await action(intent, slot === undefined ? { id } : { id, plot: Number(slot), plantId: plant });
+      const { harvest } = await actionWithResult(
+        intent,
+        slot === undefined ? { id } : { id, plot: Number(slot), plantId: plant }
+      );
       render();
       const target =
         slot !== undefined
@@ -1145,7 +1202,8 @@ document.addEventListener('click', async event => {
         'replace-plant': 'New seed planted.',
         'plant-seed': 'Seed planted.'
       };
-      notify(messages[intent] || 'Harvest added to Inventory.');
+      if (messages[intent]) notify(messages[intent]);
+      if (harvest?.length) notifyHarvest(harvest);
     } else if (intent === 'apply-theme') {
       await action('website-theme', { id });
       render();

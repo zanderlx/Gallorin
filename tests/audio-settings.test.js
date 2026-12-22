@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, rm, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { audioPreferences } from '../public/audio-preferences.js';
 import { createMusicEngine } from '../public/music-engine.js';
 import { MusicLibrary } from '../src/music-library.js';
@@ -63,7 +63,7 @@ test('empty transport queues preserve playback intent while empty locations use 
   assert.equal(engine.snapshot().playing, true);
 });
 test('MP3 duration metadata is parsed and stored during import', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-duration-'));
+  const dir = createRunDirectory('gallorin-duration-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const bytes = await readFile(
     new URL('../desktop/assets/music/universfield-magic-twinkle-244951.mp3', import.meta.url)
@@ -76,7 +76,7 @@ test('MP3 duration metadata is parsed and stored during import', async t => {
 });
 
 test('existing absent and null durations are repaired from MP3 metadata', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gallorin-duration-repair-'));
+  const dir = createRunDirectory('gallorin-duration-repair-');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const bytes = await readFile(
     new URL('../desktop/assets/music/universfield-magic-twinkle-244951.mp3', import.meta.url)

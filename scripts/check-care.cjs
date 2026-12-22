@@ -1,7 +1,7 @@
 // Focused layout inspection with muted audio and isolated saves.
 const { app, BrowserWindow } = require('electron');
-const { mkdtemp, writeFile } = require('node:fs/promises');
-const { tmpdir } = require('node:os');
+const { writeFile } = require('node:fs/promises');
+const { createRunDirectory } = require('./lib/run-directory.cjs');
 const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
@@ -10,7 +10,7 @@ app.disableHardwareAcceleration();
 app.on('window-all-closed', () => {});
 const deadline = setTimeout(() => app.exit(1), 120000);
 (async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-care-'));
+  const directory = createRunDirectory('gallorin-care-');
   console.log('Diagnostics: ' + directory);
   app.setPath('userData', join(directory, 'browser'));
   process.env.HORSE_DATA_DIR = join(directory, 'data');
@@ -147,7 +147,12 @@ const deadline = setTimeout(() => app.exit(1), 120000);
       assert.equal(await run(() => document.querySelector('[data-task]').textContent), phase + ' · ' + i + ' / 9');
       assert.equal(await remaining(), 9 - i);
       assert.ok(
-        await run(() => getComputedStyle(document.querySelector('.care-stage')).cursor.includes('data:image/svg+xml'))
+        await run(() => {
+          const stage = document.querySelector('.care-stage');
+          const image = stage.querySelector('[data-spot]:not([hidden]) img');
+          const cursorPath = image.src.replace('.webp', '-cursor.png');
+          return image.naturalWidth > 0 && getComputedStyle(stage).cursor.includes(cursorPath);
+        })
       );
       await stroke();
     }

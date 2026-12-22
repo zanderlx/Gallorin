@@ -1,8 +1,8 @@
-import { HARVESTS } from './harvest-rewards.js';
+import { FOODS } from './foraging-engine.js';
 import { storeItems } from './store-items.js';
 export const seeds = storeItems.filter(item => item.crop);
-export function cropReward(crop = 'apple') {
-  return crop === 'flower' ? HARVESTS.flower.find(item => item.id === 'daylily') : HARVESTS[crop][0];
+export function cropFamily(crop = 'apple') {
+  return FOODS.find(food => food.id === crop);
 }
 
 export const defaultGardenRows = 2;
@@ -37,7 +37,7 @@ export function cropDescription(state, crop) {
   return (
     itemsPerHarvest(state, crop) +
     ' ' +
-    cropReward(crop).name.toLowerCase() +
+    cropFamily(crop).name.toLowerCase() +
     ' every ' +
     minutes +
     (minutes === 1 ? ' minute' : ' minutes')

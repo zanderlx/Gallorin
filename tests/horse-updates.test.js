@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, readdir, rm } from 'node:fs/promises';
+import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { join } from 'node:path';
 import { GameStore } from '../src/store.js';
 import { regenerateHorse, lockedCosmicMutations } from '../src/horse-regeneration.js';
@@ -14,7 +14,7 @@ import { profileContent } from '../public/profile.js';
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url), 'utf8'));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url), 'utf8'));
 async function fixture(t, rng = () => 0.5) {
-  const directory = await mkdtemp(join(tmpdir(), 'aetherion-horse-updates-'));
+  const directory = createRunDirectory('aetherion-horse-updates-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   const store = await new GameStore(directory, catalog, defaults, { rng }).init();
   await store.action('visit', { locationId: 'aetherion' });

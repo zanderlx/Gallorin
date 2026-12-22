@@ -6,6 +6,27 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
+## [1.5.1] - 2026-12-22
+
+Pick different varieties from the same Garden plant, and find guides in the Garden, on the Quest Board and in your horse’s profile.
+
+### Added
+
+- **Garden**
+  - Each item you pick can be a different variety from the plant’s crop family. Common varieties appear more often by default. Select a plant to see its sale price range, or open the Garden guide for planting, offline growth and harvesting.
+  - After a harvest, a notification for each variety shows its icon and the quantity added to Inventory. Up to seven notifications appear at once.
+- **Horse Care**
+  - Open Care guide in an owned horse’s profile for grooming, petting and feeding instructions. The brush, hose and soap use the same artwork in Care and Inventory.
+- **Quest Board**
+  - Open the guide beside the board title to see which goals advance the next period and when to claim your gold. Reset timers now show seconds and keep counting down while the game is closed.
+
+### Updated
+
+- **Developer Settings**
+  - Adjust the relative chance of each Garden variety under Harvest Weights. In Modified, compare the current value with its default and see which edits are still unsaved.
+- **My Horses**
+  - The search field narrows to keep the toolbar on one row when space allows. Grid Size and Sort By stay together when they wrap, and the toolbar lines up with the horse collection.
+
 ## [1.5.0] - The Quest Board - 2026-12-21
 
 Care for your horses in Stables and visit the Quest Board in Town to claim gold before each reset.

@@ -1,14 +1,14 @@
 const { app, BrowserWindow } = require('electron');
-const { mkdtemp, readFile, writeFile } = require('node:fs/promises');
+const { readFile, writeFile } = require('node:fs/promises');
 const { join, resolve } = require('node:path');
-const { tmpdir } = require('node:os');
+const { createRunDirectory } = require('./lib/run-directory.cjs');
 const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 app.commandLine.appendSwitch('mute-audio');
 app.disableHardwareAcceleration();
 const deadline = setTimeout(() => app.exit(1), 60000);
 (async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-economy-ui-'));
+  const directory = createRunDirectory('gallorin-economy-ui-');
   app.setPath('userData', join(directory, 'browser'));
   process.env.HORSE_DATA_DIR = join(directory, 'data');
   process.env.PORT = '0';

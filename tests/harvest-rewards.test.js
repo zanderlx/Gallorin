@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HARVESTS, harvestItems, splitHarvest } from '../public/harvest-rewards.js';
 import { harvestIcon } from '../public/harvest-icons.js';
-import { seeds, cropReward } from '../public/orchard.js';
+import { seeds, cropFamily } from '../public/orchard.js';
 
 test('Seed packets have unique stamps and never reuse the produce image', () => {
   const packets = seeds.map(seed => String(harvestIcon(seed.id)));
@@ -10,7 +10,7 @@ test('Seed packets have unique stamps and never reuse the produce image', () => 
   for (const seed of seeds) {
     assert.match(String(harvestIcon(seed.id)), /seed-packet/);
     assert.doesNotMatch(String(harvestIcon(seed.id)), /<img/);
-    assert.match(String(harvestIcon(cropReward(seed.crop).id)), /<img/);
+    assert.match(String(harvestIcon(cropFamily(seed.crop).id)), /<img/);
   }
 });
 

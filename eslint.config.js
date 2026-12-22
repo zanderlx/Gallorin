@@ -12,7 +12,7 @@ const htmlSinks = [
 ];
 
 export default [
-  { ignores: ['node_modules/', 'dist/', 'data/'] },
+  { ignores: ['node_modules/', 'dist/', 'data/', 'test-results/runs/'] },
   js.configs.recommended,
   {
     files: ['**/*.js'],

@@ -31,7 +31,7 @@ export function profileLayout(
   { canCare, header, info, notes, colors, traits, mutations, actions, importPreview, overrideContent }
 ) {
   const careTab = canCare
-    ? html`<button type="button" role="tab" id="horse-care-tab" aria-controls="horse-care" aria-selected="false" tabindex="-1" data-profile-tab="care">${raw(icon('brush'))}<span>Care</span></button>`
+    ? html`<button type="button" role="tab" id="horse-care-tab" aria-controls="horse-care" aria-selected="false" tabindex="-1" data-profile-tab="care">${raw(icon('grooming'))}<span>Care</span></button>`
     : '';
   const carePanel = canCare
     ? html`<section class="profile-tab-panel care-panel" id="horse-care" role="tabpanel" aria-labelledby="horse-care-tab" data-profile-panel="care" hidden inert></section>`

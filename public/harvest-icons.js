@@ -1,8 +1,12 @@
-import { html, icon, raw } from './ui.js';
+import { html } from './ui.js';
 import { storeItems } from './store-items.js';
 import { harvestItems } from './harvest-rewards.js';
 
-const artworkIds = new Set([...harvestItems.map(item => item.id), 'berry', 'lasso']);
+const artworkIds = new Set([
+  ...harvestItems.map(item => item.id),
+  'berry',
+  ...storeItems.filter(item => !item.crop).map(item => item.id)
+]);
 // A folded paper packet with a crop stamp and loose seeds, even at inventory size.
 const stamps = {
   apple: html`<path fill="#b93732" d="M40 36C18 24 24 62 40 56C56 62 62 24 40 36Z"/><path fill="#48632c" d="M40 35Q39 25 52 26Q49 34 40 35"/>`,
@@ -34,7 +38,6 @@ function seedPacket(crop) {
 export function harvestIcon(id) {
   const product = storeItems.find(item => item.id === id);
   if (product?.crop) return seedPacket(product.crop);
-  else if (product && id !== 'lasso') return raw(icon(id));
   if (id === 'flower') id = 'daylily';
   if (!artworkIds.has(id)) return null;
   return html`<img class="harvest-art" src="/assets/harvest/${id}.webp" alt="" draggable="false">`;

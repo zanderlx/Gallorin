@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile, rm, readdir, access } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile, rm, readdir, access } from 'node:fs/promises';
+import { createRunDirectory, runRoot } from '../scripts/lib/run-directory.cjs';
 import { join, resolve, dirname, basename } from 'node:path';
 import { GameStore } from '../src/store.js';
 import { normalizeCatalog } from '../public/definitions.js';
@@ -17,9 +17,9 @@ const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.js
 const bundled = normalizeCatalog(catalog).palettes;
 const additions = new Set(bundledPaletteAdditionIds);
 async function fixture(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-palette-test-'));
+  const directory = createRunDirectory('gallorin-palette-test-');
   t.after(async () => {
-    assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
+    assert.equal(dirname(resolve(directory)), runRoot);
     assert.ok(basename(directory).startsWith('gallorin-palette-test-'));
     await rm(directory, { recursive: true, force: true });
   });

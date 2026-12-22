@@ -1,9 +1,9 @@
 const { app, BrowserWindow } = require('electron');
-const { mkdtempSync, mkdirSync, writeFileSync } = require('node:fs');
-const { tmpdir } = require('node:os');
+const { mkdirSync, writeFileSync } = require('node:fs');
+const { createRunDirectory } = require('./lib/run-directory.cjs');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
-const directory = mkdtempSync(join(tmpdir(), 'gallorin-rarity-controls-'));
+const directory = createRunDirectory('gallorin-rarity-controls-');
 mkdirSync(join(directory, 'browser'));
 app.setPath('userData', join(directory, 'browser'));
 app.commandLine.appendSwitch('mute-audio');

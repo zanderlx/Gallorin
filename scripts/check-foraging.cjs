@@ -1,8 +1,8 @@
 const { visualThemes } = require('./visual-themes.cjs');
 // Muted Electron integration checks. All saves, browser storage and diagnostics are isolated.
 const { app, BrowserWindow } = require('electron');
-const { mkdtemp, writeFile } = require('node:fs/promises');
-const { tmpdir } = require('node:os');
+const { writeFile } = require('node:fs/promises');
+const { createRunDirectory } = require('./lib/run-directory.cjs');
 const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
@@ -12,7 +12,7 @@ app.disableHardwareAcceleration();
 app.on('window-all-closed', () => {});
 const deadline = setTimeout(() => app.exit(1), 60000);
 (async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'gallorin-foraging-ui-'));
+  const directory = createRunDirectory('gallorin-foraging-ui-');
   console.log('Diagnostics: ' + directory);
   app.setPath('userData', join(directory, 'browser'));
   process.env.HORSE_DATA_DIR = join(directory, 'data');
