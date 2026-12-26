@@ -18,7 +18,7 @@ function categoryIcon(type) {
   return raw(icon(type === 'food' ? 'leaf' : !known || type === 'all' ? 'bag' : type));
 }
 function portrait(item) {
-  return html`<div class="inventory-item-icon" aria-hidden="true">${harvestIcon(item.id) || categoryIcon(item.type)}</div>`;
+  return html`<div class="inventory-item-icon" aria-hidden="true">${harvestIcon(item.art ?? item.id) || categoryIcon(item.type)}</div>`;
 }
 
 export function inventoryOperationForm(item, selling) {

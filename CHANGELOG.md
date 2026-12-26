@@ -6,6 +6,28 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
+## [1.5.3] - Unreleased
+
+Fulfill requests from My Horses and learn what each horse likes as your Bond grows.
+
+### Added
+
+- **Bond Requests**
+  - Select a bubble on a horse card to offer a treat or grooming supply. Use the Has Bond request filter to find horses across folders.
+  - Choose a supply and see the cost and Bond XP before confirming. Requests give extra XP independently of daily Care and quests. Letting one expire costs nothing.
+  - Open the Bond bar in Care to discover a favorite treat at level 2 and more preferences at level 4. Horses can bring gifts from level 5 and rare treats from level 9.
+- **Care Items**
+  - Buy upgraded brushes, Scented Shampoo, Mane Conditioner and Luxury Grooming Kits at the General Store.
+  - Create treats and grooming supplies in the Compendium. Set request rewards, choose artwork and add treats to existing Garden crops, Foraging or the General Store.
+- **Developer Settings**
+  - Adjust request frequency, limits, gift chances, preference bonuses and Bond level requirements under Bond.
+
+### Updated
+
+- **My Horses**
+  - The Favorite heart now sits in the upper-left corner of each preview. Folders show pending request counts.
+  - Bond has its own progression through level 10. Existing levels are retained and excess XP carries forward.
+
 ## [1.5.2] - 2026-12-22
 
 Pet your horse where the hand appears and follow the highlighted step through a Full Wash.

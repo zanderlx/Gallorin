@@ -1,7 +1,8 @@
 import { html, raw, icon, setHTML } from './ui.js';
 import { horseArt } from './art.js';
 import { stall } from './care-stall.js';
-import { skillProgress } from './skill-progress.js';
+import { bondProgress } from './bond-rules.js';
+import { relationshipDialog } from './bond-dialog.js';
 import { itemCount } from './store-items.js';
 import { careRules, careStatus, coatSpots, groomStages, supplies } from './care-rules.js';
 
@@ -10,7 +11,7 @@ import { feeding, offerTreat } from './care-feed.js';
 import { harvestIcon } from './harvest-icons.js';
 const activities = { groom: 'Groom', pet: 'Pet', feed: 'Feed' };
 function grooming(state, rules, wash, blocked) {
-  const items = supplies(wash, rules);
+  const items = supplies(wash, rules, state);
   const missing = items.some(item => itemCount(state, item.id, 'gear') < Math.max(1, item.cost));
   const choices = [false, true].map(
     full => html`<button class="care-method" data-wash="${Number(full)}" aria-pressed="${full === wash}">
@@ -21,7 +22,7 @@ function grooming(state, rules, wash, blocked) {
     tools: html`${choices}
  <div class="care-supplies">${items.map(({ id, name, cost }) => {
    const count = itemCount(state, id, 'gear');
-   return html`<span class="${count < Math.max(cost, 1) ? 'care-missing' : ''}">${raw(icon(id))}${name} <b>${cost ? 'Uses ' + cost + ' · ' + count + ' owned' : count ? 'Reusable' : 'Required'}</b></span>`;
+   return html`<span class="${count < Math.max(cost, 1) ? 'care-missing' : ''}">${raw(icon(id.endsWith('-brush') ? 'brush' : id))}${name} <b>${cost ? 'Uses ' + cost + ' · ' + count + ' owned' : count ? 'Reusable' : 'Required'}</b></span>`;
  })}</div>
  ${missing && !blocked ? html`<a href="#town/store">Get supplies at the General Store →</a>` : ''}
  <small>${rules.groomLimit === 1 ? 'One groom per horse each day.' : 'Both methods share the daily limit.'}</small>`
@@ -107,6 +108,8 @@ function showCareGuide(rules) {
   setHTML(
     dialog,
     html`<h2 id="care-guide-title">Horse Care guide</h2>
+      <h3>Bond requests</h3>
+      <p>Choose a bubble on a card in My Horses to offer a treat or grooming supply. Requests give extra Bond XP without using daily Care rewards or advancing quests. Select the Bond bar in Care to see preferences.</p>
       <h3>Grooming</h3>
       <p>Choose Quick Brush to brush the marked spots, or Full Wash to wet, lather, rinse and then brush them. Drag over the marks or focus the horse and press Space once per mark. The General Store sells the supplies listed for each method.</p>
       <h3>Petting</h3>
@@ -143,10 +146,10 @@ export function bindCare(profile, { getState, action, inspect }) {
     const { id = 'groom', wash = false, message = '', focus } = options;
     const status = careStatus(horse, id, rules);
     const { key, blocked } = status;
-    const skill = skillProgress(horse.skills.bond);
+    const skill = bondProgress(horse.skills.bond, state);
     const { tools, disabled } =
       id === 'feed'
-        ? feeding(state, rules, blocked)
+        ? feeding(state, rules, blocked, horse)
         : id === 'pet'
           ? petting(rules, blocked)
           : grooming(state, rules, wash, blocked);
@@ -184,11 +187,11 @@ export function bindCare(profile, { getState, action, inspect }) {
    <div class="care-scene">
      <button class="care-stage" type="button" aria-label="${activities[id]} ${label}. ${instruction}" ${disabled ? raw('disabled') : ''}>
        ${raw(art)}
-       ${id === 'feed' ? html`<span class="muzzle">${options.food && !matchMedia('(prefers-reduced-motion: reduce)').matches ? harvestIcon(options.food) : ''}</span>` : ''}
+       ${id === 'feed' ? html`<span class="muzzle">${options.food && !matchMedia('(prefers-reduced-motion: reduce)').matches ? harvestIcon(state.bondItems?.find(i => i.id === options.food)?.art ?? options.food) : ''}</span>` : ''}
        ${!disabled && id === 'groom' ? coatSpots.map(([x, y], i) => html`<span data-spot="${i}" style="left:${x / 4.6}%;top:${y / 3.1}%"></span>`) : ''}
        ${message ? html`<span class="care-heart">${raw(icon('heart'))}</span>` : ''}
      </button>
-     <div class="care-bond">${raw(icon('heart'))} Bond · Lv. ${skill.level}<span class="care-meter"><i style="width:${skill.percent}%"></i></span>${skill.maxed ? 'MAX' : skill.xp + ' / ' + skill.xpNeeded + ' XP'}</div>
+     <button type="button" class="care-bond" data-relationship aria-haspopup="dialog" title="View relationship and preferences" aria-label="View ${label}’s Bond and preferences">${raw(icon('heart'))} Bond · Lv. ${skill.level}<span class="care-meter"><i style="width:${skill.percent}%"></i></span>${skill.maxed ? 'MAX' : skill.xp + ' / ' + skill.xpNeeded + ' XP'} <span aria-hidden="true">›</span></button>
    </div>
    <div class="care-tools">
      <div class="care-tabs" role="group" aria-label="Care activity">${tabs}</div>
@@ -218,6 +221,7 @@ export function bindCare(profile, { getState, action, inspect }) {
       const button = e.target.closest('button');
       if (!button) return;
       const { care, wash: method, move } = button.dataset;
+      if (button.hasAttribute('data-relationship')) return relationshipDialog(horse, state);
       if (move) {
         const list = state.horses;
         const next = list[(list.indexOf(horse) + Number(move) + list.length) % list.length];

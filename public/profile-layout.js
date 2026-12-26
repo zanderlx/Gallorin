@@ -1,5 +1,6 @@
 import { horseHeadArt } from './art.js';
 import { icon, html, raw } from './ui.js';
+import { bondProgress } from './bond-rules.js';
 import { readHorseSkills, skillProgress, skillXPRequirements } from './skill-progress.js';
 
 const equipmentSlots = ['Hat', 'Mouth', 'Bridle', 'Saddle', 'Sock', 'Side', 'Tail', 'Flair'];
@@ -17,18 +18,18 @@ function portrait(horse, suffix) {
 function equipment() {
   return `<section class="profile-equipment"><h3>Equipment</h3><dl>${equipmentSlots.map(slot => `<div><span class="equipment-slot" aria-hidden="true">${icon('bag')}</span><div><dt>${slot}</dt><dd>Not equipped</dd></div></div>`).join('')}</dl></section>`;
 }
-function skills(horse) {
+function skills(horse, state) {
   const values = readHorseSkills(horse.skills);
   return `<section class="profile-skills"><h3>Skills</h3><dl>${skillDefinitions
     .map(([name, symbol, color]) => {
-      const progress = skillProgress(values[name.toLowerCase()]);
+      const progress = name === 'Bond' ? bondProgress(values.bond, state) : skillProgress(values[name.toLowerCase()]);
       return `<div style="--skill-color:${color}"><dt>${icon(symbol)}<span>${name}</span></dt><dd class="skill-level-bar" style="--skill-progress:${progress.percent}%" aria-label="${name} ${progress.maxed ? 'maximum level' : `level ${progress.level}`}"><span>${progress.maxed ? 'MAX' : `Lv. ${progress.level}`}</span></dd><dd class="skill-xp">${progress.xp}/${progress.maxed ? skillXPRequirements[10] : progress.xpNeeded} XP</dd></div>`;
     })
     .join('')}</dl></section>`;
 }
 export function profileLayout(
   horse,
-  { canCare, header, info, notes, colors, traits, mutations, actions, importPreview, overrideContent }
+  { state, canCare, header, info, notes, colors, traits, mutations, actions, importPreview, overrideContent }
 ) {
   const careTab = canCare
     ? html`<button type="button" role="tab" id="horse-care-tab" aria-controls="horse-care" aria-selected="false" tabindex="-1" data-profile-tab="care">${raw(icon('grooming'))}<span>Care</span></button>`
@@ -46,7 +47,7 @@ export function profileLayout(
     </div>
     <div class="profile-scroll-frame">${header}<div class="horse-profile-shell"><section class="profile-tab-panel" id="${prefix}-overview" role="tabpanel" aria-labelledby="${prefix}-overview-tab" data-profile-panel="overview">
       <div class="profile-grid profile-overview-top">${portrait(horse, 'overview')}<div class="profile-info">${info}</div></div>
-      <div class="profile-overview-bottom">${equipment()}<div class="profile-notes-skills">${notes}${skills(horse)}</div></div>
+      <div class="profile-overview-bottom">${equipment()}<div class="profile-notes-skills">${notes}${skills(horse, state)}</div></div>
     </section>
     <section class="profile-tab-panel" id="${prefix}-appearance" role="tabpanel" aria-labelledby="${prefix}-appearance-tab" data-profile-panel="appearance" hidden inert>
       <div class="profile-grid profile-appearance-top">${portrait(horse, 'appearance')}<div class="profile-palette">${colors}</div></div>

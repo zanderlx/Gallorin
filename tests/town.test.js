@@ -31,12 +31,12 @@ test('Town pricing, harvest overrides and running timers survive reload and rese
     settings['sale-' + ({ flower: 'daylily', berry: 'strawberry' }[crop] ?? crop)] = index + 12;
   }
   await store.action('town-settings', settings);
-  await store.action('current-gold', { gold: 36 });
+  await store.action('current-gold', { gold: 91 });
   await store.action('checkout', { items: storeItems.map(({ id }) => ({ id, count: 1 })) });
   assert.equal(store.state.gold, 0);
   assert.deepEqual(
-    store.state.transactions.slice(-9).map(row => row.unitPrice),
-    [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    store.state.transactions.slice(-14).map(row => row.unitPrice),
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
   );
   for (const [i, seed] of seeds.entries()) await store.action('plant-seed', { id: seed.id, plot: i + 1 });
   await store.action('harvest-all');
@@ -507,10 +507,15 @@ test('General Store sells one item at its listed price and persists purchases', 
     'berry-bush-seed': 50,
     brush: 20,
     hose: 30,
-    soap: 5
+    soap: 5,
+    'good-brush': 125,
+    'luxury-brush': 500,
+    shampoo: 25,
+    conditioner: 40,
+    'grooming-kit': 100
   };
-  assert.equal((generalStorePage(store.state).match(/data-product=/g) || []).length, 9);
-  await store.action('current-gold', { gold: 485 });
+  assert.equal((generalStorePage(store.state).match(/data-product=/g) || []).length, 14);
+  await store.action('current-gold', { gold: 1275 });
   for (const [id, price] of Object.entries(prices)) {
     const before = store.state.gold;
     await store.action('buy-item', { id, price: 0, count: 50 });
@@ -527,7 +532,7 @@ test('General Store sells one item at its listed price and persists purchases', 
     ['fulfilled', 'rejected']
   );
   assert.equal(store.state.gold, 0);
-  assert.equal(store.state.inventory.length, 9);
+  assert.equal(store.state.inventory.length, 14);
   assert.equal(store.state.inventory[0].count, 2);
   assert.match(generalStorePage(store.state), /2 owned/);
   const saved = store.snapshot();

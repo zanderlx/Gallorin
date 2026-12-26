@@ -31,6 +31,7 @@ export function bindHorsePointerDragging(root, signal) {
     event => {
       if (event.button !== 0 || root.hasAttribute('aria-busy')) return;
       suppressClick = false;
+      if (event.target.closest('[data-bond-request]')) return;
       const source = event.target.closest('[data-folder-horse]');
       if (source)
         pointer = { source, x: event.clientX, y: event.clientY, id: event.pointerId, active: false, data: null };

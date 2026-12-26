@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { storeItems, purchasePrice, freeItemLimit } from '../public/store-items.js';
+import { shopItems, purchasePrice, freeItemLimit } from '../public/store-items.js';
 import { tamingOptions } from '../public/taming.js';
 
-export function addItem(state, { id, name, type, count, rarity }) {
+export function addItem(state, { id, name, type, count, rarity, art }) {
   state.inventory ??= [];
   const stack = state.inventory.find(item => item.id === id && item.type === type);
   const total = (stack?.count ?? 0) + count;
   if (!Number.isSafeInteger(total)) throw new Error('Inventory is full.');
-  const item = { id, name, type, count: total, ...(rarity && { rarity }) };
+  const item = { id, name, type, count: total, ...(art && { art }), ...(rarity && { rarity }) };
   if (stack) Object.assign(stack, item);
   else state.inventory.push(item);
 }
@@ -32,7 +32,7 @@ export function payForTaming(state, method) {
 }
 
 export function checkout(state, items) {
-  if (!Array.isArray(items) || !items.length || items.length > storeItems.length)
+  if (!Array.isArray(items) || !items.length || items.length > shopItems(state).length)
     throw new Error('Choose items for your basket.');
   const seen = new Set();
   for (const entry of items) {
@@ -44,7 +44,7 @@ export function checkout(state, items) {
 }
 
 export function buyItem(state, id, count = 1) {
-  const item = storeItems.find(entry => entry.id === id);
+  const item = shopItems(state).find(entry => entry.id === id);
   if (!item) throw new Error('Choose an item from the General Store.');
   const unitPrice = purchasePrice(state, item);
   if (!unitPrice && count > freeItemLimit) throw new Error('Choose a smaller quantity.');

@@ -1,5 +1,6 @@
 import { localCalendarDate } from './dates.js';
 
+import { baseItems } from './bond-items.js';
 import { HARVESTS } from './harvest-rewards.js';
 export const careFoods = [...HARVESTS.apple, ...HARVESTS.carrot, ...HARVESTS.berry, ...HARVESTS.peach];
 export const careSections = {
@@ -97,9 +98,15 @@ export function groomStages(wash, rules) {
     required: label === 'Brush' ? rules.brushSpots : rules.washSpots
   }));
 }
-export function supplies(wash, rules) {
+export function supplies(wash, rules, state) {
   const items = [];
-  if (rules.brushRequired) items.push({ id: 'brush', name: 'Brush', cost: Number(rules.consumeBrush) });
+  if (rules.brushRequired) {
+    const brushes = baseItems.filter(i => i.art === 'brush');
+    const { id, name } =
+      brushes.find(brush => state?.inventory?.some(i => i.type === 'gear' && i.id === brush.id && i.count > 0)) ??
+      brushes[0];
+    items.push({ id, name, cost: Number(rules.consumeBrush) });
+  }
   if (wash && rules.hoseRequired) items.push({ id: 'hose', name: 'Hose', cost: Number(rules.consumeHose) });
   if (wash && rules.soapCost) items.push({ id: 'soap', name: 'Soap', cost: rules.soapCost });
   return items;

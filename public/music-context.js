@@ -55,6 +55,7 @@ const sectionDefinitions = [
       ['dev/locations', 'Zones'],
       ['dev/atmospheres', 'Zone Atmospheres'],
       ['dev/items', 'Items & Potions'],
+      ['dev/care-items', 'Care Items'],
       ['dev/themes', 'Item Themes']
     ]
   ],

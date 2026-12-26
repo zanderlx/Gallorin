@@ -1,3 +1,4 @@
+import { currentOffer, relationships } from './bond-rules.js';
 import { horseGenderIcon } from './gender-icon.js';
 import { horseArt, horseHeadArt } from './art.js';
 import { horseCardRank } from './horse-rank.js';
@@ -175,6 +176,7 @@ groups.push(
       ['dev/rarities', 'Rarities'],
       ['dev/locations', 'Zones'],
       ['dev/items', 'Items & Potions'],
+      ['dev/care-items', 'Care Items'],
       ['dev/themes', 'Item Themes']
     ]
   },
@@ -258,6 +260,16 @@ export function card(horse, state, mode = 'wild', catalog) {
   const characters = Array.from(title);
   const cardTitle = characters.length > 13 ? `${characters.slice(0, 13).join('')}…` : title;
   const collected = mode === 'stable';
+  const offer = collected && currentOffer(state, horse.id);
+  const art = offer && (state.bondItems?.find(i => i.id === offer.item)?.art ?? offer.item);
+  const level = horse.skills?.bond?.level ?? 0;
+  const greeting =
+    collected && level
+      ? html`<span class="bond-greeting" data-level="${level}" aria-hidden="true">${level === 10 ? '✦ ' : ''}${relationships[level]}</span>`
+      : '';
+  const bubble = offer
+    ? html`<button class="bond-bubble" type="button" data-bond-request data-id="${horse.id}" aria-haspopup="dialog" aria-label="${offer.gift ? 'Gift from' : 'Bond request from'} ${title}">${offer.gift ? raw(icon('bag')) : html`<img src="/assets/harvest/${art}.webp" alt="" draggable="false">`}</button>`
+    : '';
   const rank = horseCardRank(horse, catalog);
   const appearance = raritySettings(catalog),
     rankColor = appearance.colors[rank.key];
@@ -265,7 +277,7 @@ export function card(horse, state, mode = 'wild', catalog) {
 
   return String(html`<article class="horse-card" data-card-rank="${rankColor ? rank.key : 'none'}" ${rankColor && appearance.glow[rank.key] ? raw('data-rarity-glow') : ''} ${rankColor ? html`style="--horse-rank-color:${rankColor}"` : ''} aria-label="${title} · ${rank.label}">
     <div class="card-picture">${raw(mode === 'wild' ? horseArt(horse) : horseHeadArt(horse))}
-    ${collected ? html`<button class="favorite ${horse.favorite ? 'is-favorite' : ''}" data-action="favorite" data-id="${horse.id}" aria-label="${horse.favorite ? 'Unfavorite' : 'Favorite'} ${title}" aria-pressed="${horse.favorite}">${raw(icon('heart'))}</button>` : ''}</div>
+    ${greeting}${bubble}${collected ? html`<button class="favorite ${horse.favorite ? 'is-favorite' : ''}" data-action="favorite" data-id="${horse.id}" aria-label="${horse.favorite ? 'Unfavorite' : 'Favorite'} ${title}" aria-pressed="${horse.favorite}">${raw(icon('heart'))}</button>` : ''}</div>
     <div class="card-body"><div class="card-title"><span class="gender ${female ? 'gender-female' : 'gender-male'}" role="img" aria-label="${female ? 'Female' : 'Male'}">${raw(horseGenderIcon(horse.gender))}</span><h3><button class="horse-card-open" data-action="inspect" data-id="${horse.id}" title="${title}" aria-label="View ${title}">${cardTitle}</button></h3></div></div></article>`);
 }
 export function emptyState(title, description, link, linkLabel, symbol = 'stable') {

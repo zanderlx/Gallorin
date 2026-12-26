@@ -1,4 +1,7 @@
 import { questDefaults } from '../public/quest-rules.js';
+import { refreshBonds, fulfillBond } from './bonds.js';
+import { saveBondItem, extraHarvest } from '../public/bond-items.js';
+import { progressAfter } from '../public/bond-rules.js';
 import { completeCare, groom, pet, feed } from './care.js';
 import { refreshQuests, recordForaging, recordCare, claimQuest, resetQuestProgress } from './quests.js';
 import { validateTownSettings } from '../public/town-settings.js';
@@ -66,7 +69,7 @@ const upgradeBackupPrefixes = [
 ];
 
 /** Applies save-format upgrades to one horse in place and reports which kinds changed. */
-function upgradeHorse(horse) {
+function upgradeHorse(horse, state) {
   const unusedTraits = removeUnusedTraits(horse);
   const version = migrateHorseVersion(horse);
   let details = false;
@@ -75,6 +78,7 @@ function upgradeHorse(horse) {
     details = true;
   }
   const skills = readHorseSkills(horse.skills);
+  skills.bond = progressAfter(skills.bond, state, 0).value;
   if (JSON.stringify(skills) !== JSON.stringify(horse.skills)) {
     horse.skills = skills;
     details = true;
@@ -353,7 +357,7 @@ export class GameStore {
   // Save-only upgrades run once at startup; imported horses get the same upgrade on import.
   async upgradeHorses() {
     const next = this.snapshot();
-    const results = horseRecords(next).map(upgradeHorse);
+    const results = horseRecords(next).map(horse => upgradeHorse(horse, next));
     const colorsChanged = results.some(result => result.colors);
     if (colorsChanged) next.horseColorNoticePending = true;
     const prefixes = [
@@ -545,6 +549,14 @@ export class GameStore {
         return next;
       }
       const refreshed = refreshQuests(next);
+      if (type === 'refresh-bonds') {
+        const prior = JSON.stringify(next.bonds);
+        refreshBonds(next, Date.now(), this.rng);
+        if (!refreshed && prior === JSON.stringify(next.bonds)) return this.state;
+        await this.persist(next, false);
+        this.state = next;
+        return next;
+      }
       if (type === 'refresh-quests') {
         if (!refreshed) return this.state;
         // Calendar housekeeping must not replace the player's one-step undo.
@@ -552,7 +564,15 @@ export class GameStore {
         this.state = next;
         return next;
       }
-      if (['care-groom', 'care-feed', 'care-pet'].includes(type)) {
+      if (type === 'generate-bonds') {
+        if (next.settings.developerSettingsVisible !== true)
+          throw Error('Enable Developer Settings to generate requests.');
+        refreshBonds(next, Date.now(), this.rng, true);
+      } else if (type === 'fulfill-bond') {
+        receipt.bond = fulfillBond(next, payload);
+      } else if (type === 'save-bond-item') {
+        saveBondItem(next, payload, 'care-' + randomUUID());
+      } else if (['care-groom', 'care-feed', 'care-pet'].includes(type)) {
         const id = type.slice(5);
         completeCare(next, payload, id, { feed, pet, groom }[id]);
         recordCare(next, id, payload.id);
@@ -583,7 +603,9 @@ export class GameStore {
           throw new Error('Choose valid forage totals.');
         if (next.foragingReceipts?.some(receipt => receipt.id === payload.roundId)) return this.state;
         recordForaging(next, payload.counts);
-        const rewards = Object.entries(payload.counts).flatMap(([food, count]) => forageRewards(food, count));
+        const rewards = Object.entries(payload.counts).flatMap(([food, count]) =>
+          forageRewards(food, count, extraHarvest(next, food, 'foraging'))
+        );
         for (const reward of rewards) addItem(next, reward);
         next.foragingReceipts = [...(next.foragingReceipts || []).slice(-63), { id: payload.roundId, rewards }];
       } else if (type === 'developer-settings') {
@@ -794,7 +816,7 @@ export class GameStore {
           caughtAt,
           originalOwner: horse.originalOwner || { id: randomUUID(), name: 'Unknown' }
         };
-        upgradeHorse(imported);
+        upgradeHorse(imported, next);
         next.horses.push(imported);
       } else if (type === 'move-horse-folder') {
         moveHorseInFolders(next, payload);
@@ -1167,6 +1189,11 @@ export class GameStore {
           { exclusive: true }
         );
       } else throw new Error('Unknown action.');
+      if (type === 'developer-settings' || type === 'save-bond-item' || type === 'sell' || type.startsWith('care-')) {
+        if (type === 'developer-settings' && Object.keys(payload).some(key => key.startsWith('bond.level')))
+          for (const horse of next.horses) horse.skills.bond = progressAfter(horse.skills.bond, next, 0).value;
+        if (next.bonds) refreshBonds(next, Date.now(), this.rng);
+      }
       synchronizeCosmicPalettes(horseRecords(next), catalog);
       const previousHorses = new Map(horseRecords(this.state).map(horse => [horse.id, horse]));
       for (const horse of horseRecords(next)) {

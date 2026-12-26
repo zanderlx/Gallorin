@@ -3,6 +3,8 @@ import { bindSpeciesBrowser, filterSpecies, rememberSpeciesScroll, initSpeciesKe
 import { speciesPaletteNames } from './species-palette-rules.js';
 import { traitGalleryPage, bindTraitGallery, openTraitGallery } from './trait-gallery.js';
 import { setProvidedHorseArtwork } from './art.js';
+import { watchRequests } from './bond-dialog.js';
+import { careItemsPage, bindCareItems } from './care-items.js';
 import { bindHorseFilters, readHorseFilters } from './horse-filters.js';
 import { bindHorseFolders } from './horse-folders.js';
 import { bindTextButtonSounds } from './button-sounds.js';
@@ -251,6 +253,15 @@ async function actionWithResult(type, payload, signal) {
   const goldChange = result.state.gold - state.gold;
   const previousState = state;
   state = result.state;
+  if (
+    type.startsWith('care-') &&
+    route === 'stable/all' &&
+    $('#collection-grid') &&
+    (JSON.stringify(previousState.bonds?.offers) !== JSON.stringify(state.bonds?.offers) ||
+      previousState.horses.find(h => h.id === payload.id)?.skills.bond.level !==
+        state.horses.find(h => h.id === payload.id)?.skills.bond.level)
+  )
+    updateStableSort(undefined, { animate: false });
   updateTownBadges();
   updateEncounterCooldown();
   if (route.startsWith('wilds/'))
@@ -284,8 +295,8 @@ function notifyHarvest(items) {
 }
 function showNextHarvest() {
   while (visibleHarvest < 7 && pendingHarvest.length) {
-    const { id, name, count } = pendingHarvest.shift();
-    const message = html`<span class="harvest-notice"><span>Added to Inventory: </span>${harvestIcon(id)}<span>${name} ×${number(count)}.</span></span>`;
+    const { id, name, count, art } = pendingHarvest.shift();
+    const message = html`<span class="harvest-notice"><span>Added to Inventory: </span>${harvestIcon(art ?? id)}<span>${name} ×${number(count)}.</span></span>`;
     visibleHarvest++;
     notify(message, false, () => {
       visibleHarvest--;
@@ -404,6 +415,7 @@ function pageContent(pageRoute, pageState = state) {
   else if (route === 'stable/breeding') return plannedPage(route, state);
   else if (section === 'stable') return stablePage(page, state, catalog, stableLayout.open);
   else if (navigationSection(route).title === 'Developer Settings') return developerPage(state, defaults);
+  else if (route === 'dev/care-items') return careItemsPage(state);
   else if (route === 'dev/saves') return savesPage(state);
   else if (route === 'dev/trait-gallery') return traitGalleryPage();
   else if (route === 'dev/music') return musicPlayer.page();
@@ -446,6 +458,7 @@ function render() {
     main.innerHTML = pageContent(route);
   }
   if (route.startsWith('inventory/')) pageCleanup = bindInventory(main, route, state, { action, render, notify });
+  if (route === 'dev/care-items') bindCareItems(main, state, { action, render, notify });
   if (route === 'town/store') bindStore(main, state, { action, render, notify });
   if (route === 'town/quests') pageCleanup = bindQuestBoard(main, state, { action, notify, renderChrome });
   if (route === 'town/garden') pageCleanup = bindGarden(main, state, render);
@@ -498,6 +511,13 @@ function render() {
   });
   if ($('#horse-grid-size')) {
     const stableGridColumns = stableLayout.columns;
+    if (route === 'stable/all')
+      pageCleanup = watchRequests(main, {
+        getState: () => state,
+        actionWithResult,
+        notify,
+        redraw: () => updateStableSort(undefined, { animate: false })
+      });
     const grid = $('#collection-grid');
     const collection = grid.closest('.stable-collection');
     bindHorseFilters(collection, () => updateStableSort(undefined, { animate: false }));
@@ -592,13 +612,15 @@ async function navigate({ initializeNavigation = false, discard = false } = {}) 
   if (confirmation.open) confirmation.close();
   horseDialogs.close();
   horseArtViewer.close();
+  document.querySelector('.bond-dialog')?.close();
   document.querySelector('.trait-gallery-dialog')?.close();
   eyeEditor.dialog.close();
   mutationEditor.dialog.close();
   paletteEditor.dialog.close();
   zoneEditor.close();
   try {
-    if (questsDue(state)) await action('refresh-quests');
+    if (route === 'stable/all' && state.horses.length) await action('refresh-bonds');
+    else if (questsDue(state)) await action('refresh-quests');
     if (
       route.startsWith('wilds/') &&
       !state.encounters[route.split('/')[1]] &&

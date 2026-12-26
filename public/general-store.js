@@ -2,13 +2,14 @@ import { careRules } from './care-rules.js';
 import { tamingOptions } from './taming.js';
 import { cropDescription } from './orchard.js';
 import { html, raw, number, icon, setHTML } from './ui.js';
-import { storeItems, itemCount, purchasePrice, freeItemLimit } from './store-items.js';
+import { bondItems } from './bond-items.js';
+import { shopItems, itemCount, purchasePrice, freeItemLimit } from './store-items.js';
 import { harvestIcon } from './harvest-icons.js';
 import { inventorySalePrice } from './item-sales.js';
 
 const basket = new Map();
 function basketTotal(state) {
-  return storeItems.reduce((sum, item) => sum + purchasePrice(state, item) * (basket.get(item.id) || 0), 0);
+  return shopItems(state).reduce((sum, item) => sum + purchasePrice(state, item) * (basket.get(item.id) || 0), 0);
 }
 
 function product(item, state, selling = false) {
@@ -16,7 +17,7 @@ function product(item, state, selling = false) {
   const price = selling ? inventorySalePrice(item, state.settings) : purchasePrice(state, item);
   const reserved = !selling && basket.get(item.id);
   return html`<button class="shop-product" data-product="${item.id}" aria-haspopup="dialog">
-    <span class="shop-art">${harvestIcon(item.id) || raw(icon('leaf'))}</span>
+    <span class="shop-art">${harvestIcon(item.art ?? item.id) || raw(icon('leaf'))}</span>
     <strong>${item.name}</strong>
     <span class="shop-price">${raw(icon('coin'))}${number(price)}g</span>
     <small>${number(count)} owned${reserved ? ' · ' + number(reserved) + ' in basket' : ''}</small>
@@ -32,17 +33,17 @@ function shelves(state) {
   return html`<div class="shop-display">
     ${shelf(
       'Taming',
-      storeItems.filter(i => i.id === 'lasso'),
+      shopItems(state).filter(i => i.id === 'lasso'),
       state
     )}
     ${shelf(
       'Horse Care',
-      storeItems.filter(i => !i.crop && i.id !== 'lasso'),
+      shopItems(state).filter(i => (i.custom || !i.crop) && i.id !== 'lasso'),
       state
     )}
     ${shelf(
       'Gardening',
-      storeItems.filter(i => i.crop),
+      shopItems(state).filter(i => !i.custom && i.crop),
       state
     )}
   </div>`;
@@ -61,6 +62,7 @@ function basketLabel(state) {
 }
 
 export function generalStorePage(state) {
+  for (const id of basket.keys()) if (!shopItems(state).some(i => i.id === id)) basket.delete(id);
   return String(html`<div class="page-heading"><h1>General Store</h1>
     <button class="button secondary" data-basket aria-haspopup="dialog">${basketLabel(state)}</button></div>
     <div class="storefront">
@@ -81,6 +83,13 @@ function description(item, state) {
       ? 'Use ' + option.label + ' to tame any wild horse.'
       : 'Lasso taming is disabled in Developer Settings.';
   }
+  if (item.custom || item.art) {
+    const definition = bondItems(state).find(i => i.id === item.id);
+    return (
+      (definition.enabled ? 'Bond requests · +' + definition.xp + ' base XP. ' : '') +
+      (definition.consumed ? 'Uses one per request.' : 'Reusable.')
+    );
+  }
   if (item.crop) return `Grow ${cropDescription(state, item.crop)} in the Garden.`;
   const rules = careRules(state);
   if (item.id === 'soap')
@@ -96,7 +105,7 @@ function description(item, state) {
 function purchaseForm(state, item, owned, price, selling) {
   const quantity = selling ? 1 : basket.get(item.id) || 1;
   return html`<form>
-    <div class="inventory-operation-heading"><div class="inventory-item-icon">${harvestIcon(item.id) || raw(icon('leaf'))}</div>
+    <div class="inventory-operation-heading"><div class="inventory-item-icon">${harvestIcon(item.art ?? item.id) || raw(icon('leaf'))}</div>
       <div><h2 id="shop-title">${item.name}</h2><span class="inventory-price">${number(price)}g each · ${number(owned)} owned</span></div></div>
     ${selling ? '' : html`<p>${description(item, state)}</p>`}
     <div class="inventory-quantity"><label class="zone-field">Quantity<input type="number" name="quantity" min="1" step="1" value="${quantity}" required autofocus></label>
@@ -108,7 +117,7 @@ function purchaseForm(state, item, owned, price, selling) {
 
 function receipt(state) {
   const total = basketTotal(state);
-  const lines = storeItems.filter(item => basket.has(item.id));
+  const lines = shopItems(state).filter(item => basket.has(item.id));
   return html`<form><h2 id="shop-title">Shopping basket</h2>
     ${
       lines.length
@@ -183,7 +192,7 @@ export function bindStore(root, state, { action, render, notify }) {
     for (const button of form.querySelectorAll('[data-edit]'))
       button.onclick = () =>
         choose(
-          storeItems.find(item => item.id === button.dataset.edit),
+          shopItems(state).find(item => item.id === button.dataset.edit),
           false,
           true
         );
@@ -243,7 +252,7 @@ export function bindStore(root, state, { action, render, notify }) {
   counter.onclick = event => {
     const button = event.target.closest('[data-product]');
     if (!button) return;
-    const items = selling ? state.inventory.filter(item => item.type === 'food') : storeItems;
+    const items = selling ? state.inventory.filter(item => item.type === 'food') : shopItems(state);
     choose(
       items.find(item => item.id === button.dataset.product),
       selling

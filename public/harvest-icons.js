@@ -37,6 +37,7 @@ function seedPacket(crop) {
 
 export function harvestIcon(id) {
   const product = storeItems.find(item => item.id === id);
+  if (product?.art) id = product.art;
   if (product?.crop) return seedPacket(product.crop);
   if (id === 'flower') id = 'daylily';
   if (!artworkIds.has(id)) return null;
