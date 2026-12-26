@@ -60,7 +60,7 @@ export function bondProgress(value, state) {
   return { level, xp, maxed: false, xpNeeded, percent: Math.min(100, Math.floor((100 * xp) / xpNeeded)) };
 }
 // Deterministic assignment gives existing horses preferences without rewriting their saves.
-export function preferences(horse) {
+export function preferences(horse, legacy = false) {
   let seed = 2166136261;
   for (const ch of horse.id) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
   function take(list) {
@@ -73,7 +73,11 @@ export function preferences(horse) {
     liked: take(foods),
     disliked: take(foods),
     activity: take(['brush', 'hose', 'soap']),
-    tool: take(baseItems.filter(i => i.type === 'gear').map(i => i.id))
+    tool:
+      horse.preferredSupply ??
+      (legacy
+        ? take(['brush', 'hose', 'soap', 'good-brush', 'luxury-brush', 'shampoo', 'conditioner', 'conditioner'])
+        : take(baseItems.filter(i => i.type === 'gear').map(i => i.id)))
   };
 }
 export function preferenceXP(horse, item, state, base = item.xp) {
@@ -85,7 +89,7 @@ export function preferenceXP(horse, item, state, base = item.xp) {
   if (level >= 4) {
     if (p.liked === item.id) bonus = r.liked;
     if (p.disliked === item.id) bonus = -r.disliked;
-    if (item.type === 'gear' && p.activity === item.art) bonus += r.activity;
+    if (item.type === 'gear' && p.activity === item.family) bonus += r.activity;
     if (item.id === p.tool) bonus += r.tool;
   }
   return Math.round((base * (100 + bonus)) / 100);
@@ -96,15 +100,12 @@ export function requestItems(state, offer) {
       i.enabled &&
       (i.type === 'food'
         ? i.id === offer.item && state.settings.care?.['allow-' + i.id] !== false
-        : i.art === offer.item)
+        : i.family === offer.item)
   );
 }
 export function currentOffer(state, id, now = Date.now()) {
   const offer = state.bonds?.offers?.[id];
   return offer?.expires > now ? offer : null;
-}
-export function bondCost(item) {
-  return Number(item.type === 'food' || item.consumed);
 }
 export function progressAfter(value, state, amount) {
   const rules = bondRules(state);

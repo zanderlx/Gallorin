@@ -222,10 +222,8 @@ test('Wash and quick brush share a limit. Only completed stages can use soap and
   assert.deepEqual(store.state, before);
   await store.action('care-groom', payload);
   const loaded = await reopen();
-  assert.equal(
-    loaded.state.inventory.some(i => i.id === 'soap'),
-    false
-  );
+  assert.equal(loaded.state.inventory.find(i => i.id === 'soap').wear, 1);
+  assert.equal(loaded.state.inventory.find(i => i.id === 'soap').count, 1);
   assert.equal(loaded.state.horses[0].skills.bond.xp, 20);
   await assert.rejects(loaded.action('care-groom', payload), /changed/);
   await assert.rejects(loaded.action('care-groom', grooming(loaded, false)), /today/);

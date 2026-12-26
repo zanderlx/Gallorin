@@ -208,3 +208,59 @@ button.care-bond:hover {
 .care-item-editor [role='alert'] {
   color: var(--status-error);
 }
+
+.gear-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+}
+.gear-row select {
+  font: 14px var(--font-ui);
+  width: 100%;
+  min-width: 0;
+  padding: 4px 2px;
+  min-height: 30px;
+  height: 32px;
+}
+.gear-row img {
+  width: 28px;
+  height: 28px;
+}
+.gear-row small {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gear-condition progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  accent-color: var(--status-positive);
+}
+.gear-condition[data-low='true'] progress {
+  accent-color: var(--status-warning);
+}
+.gear-condition {
+  font-size: var(--caption-size);
+  color: var(--muted);
+}
+.gear-row[data-low='true'] small,
+.gear-condition[data-low='true'],
+.bond-offer [data-low='true'] {
+  color: var(--status-warning);
+  font-weight: 700;
+}
+@media (max-width: 960px), (max-height: 760px) {
+  .gear-row select,
+  .gear-row small {
+    font-size: 13px;
+  }
+  .gear-row {
+    grid-template-columns: 23px minmax(0, 1fr) auto;
+  }
+  .gear-row img {
+    width: 23px;
+    height: 23px;
+  }
+}

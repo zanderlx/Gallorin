@@ -2,12 +2,20 @@ import { randomUUID } from 'node:crypto';
 import { shopItems, purchasePrice, freeItemLimit } from '../public/store-items.js';
 import { tamingOptions } from '../public/taming.js';
 
-export function addItem(state, { id, name, type, count, rarity, art }) {
+export function addItem(state, { id, name, type, count, rarity, art, durability, family, price }) {
   state.inventory ??= [];
   const stack = state.inventory.find(item => item.id === id && item.type === type);
   const total = (stack?.count ?? 0) + count;
   if (!Number.isSafeInteger(total)) throw new Error('Inventory is full.');
-  const item = { id, name, type, count: total, ...(art && { art }), ...(rarity && { rarity }) };
+  const item = {
+    id,
+    name,
+    type,
+    count: total,
+    ...(durability && { durability, family, price }),
+    ...(art && { art }),
+    ...(rarity && { rarity })
+  };
   if (stack) Object.assign(stack, item);
   else state.inventory.push(item);
 }
@@ -18,6 +26,7 @@ export function takeItem(state, id, type, count) {
   if (!stack || !Number.isSafeInteger(stack.count) || stack.count < count)
     throw new Error('Not enough items in your inventory.');
   stack.count -= count;
+  if (stack.durability) delete stack.wear;
   if (!stack.count) state.inventory.splice(index, 1);
 }
 

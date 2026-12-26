@@ -1,6 +1,7 @@
 import { html, raw, icon, setHTML } from './ui.js';
 import { harvestIcon } from './harvest-icons.js';
-import { baseItems } from './bond-items.js';
+import { supplyStatus } from './care-rules.js';
+import { baseItems, bondItems } from './bond-items.js';
 import { itemCount } from './store-items.js';
 import {
   bondRules,
@@ -9,7 +10,6 @@ import {
   currentOffer,
   preferences,
   preferenceXP,
-  bondCost,
   requestItems,
   progressAfter
 } from './bond-rules.js';
@@ -24,7 +24,7 @@ function show(title, body) {
   dialog.showModal();
   return dialog;
 }
-const nameOf = id => baseItems.find(i => i.id === id)?.name;
+const nameOf = (id, state) => bondItems(state).find(i => i.id === id)?.name;
 export function relationshipDialog(horse, state) {
   const p = preferences(horse);
   const { level, maxed } = bondProgress(horse.skills.bond, state);
@@ -40,7 +40,7 @@ export function relationshipDialog(horse, state) {
     name + ' · ' + relationships[level],
     html`
  <p>Bond level ${level}${maxed ? ' · Maximum' : ''}</p>
- <dl>${facts.map(([label, id, required]) => html`<div><dt>${label}</dt><dd>${level >= required ? (label === 'Favorite activity' ? activityNames[id] : nameOf(id)) : 'Unlocks at Lv. ' + required}</dd></div>`)}</dl>
+ <dl>${facts.map(([label, id, required]) => html`<div><dt>${label}</dt><dd>${level >= required ? (label === 'Favorite activity' ? activityNames[id] : nameOf(id, state)) : 'Unlocks at Lv. ' + required}</dd></div>`)}</dl>
  <p>Look for bubbles in My Horses. Requests are optional and separate from daily Care. Bond never decreases.</p>
  <p>Gifts begin at level 5. Rare gifts become possible at level 9.</p>
  <form method="dialog"><button class="button secondary">Close</button></form>`
@@ -52,7 +52,7 @@ function sources(item) {
   const garden = item.custom ? item.garden : item.type === 'food';
   const forage = item.custom ? item.foraging : item.type === 'food';
   const shop = item.custom ? item.shop : item.type === 'gear';
-  return html`<div class="bond-sources">${garden ? html`<a href="#town/garden">Garden</a>` : ''}${forage ? html`<a href="#activities/foraging">Foraging</a>` : ''}${shop ? html`<a href="#town/store">General Store</a>` : ''}</div>`;
+  return html`<div class="bond-sources">${garden ? html`<a href="#town/garden">Garden</a>` : ''}${forage ? html`<a href="#activities/foraging">Foraging</a>` : ''}${shop ? html`<a href="#town/store" ${item.type === 'gear' ? raw('data-care-shop') : ''}>General Store</a>` : ''}</div>`;
 }
 export function openRequest(button, state, { actionWithResult, notify, redraw }) {
   const id = button.dataset.id;
@@ -80,21 +80,36 @@ export function openRequest(button, state, { actionWithResult, notify, redraw })
   );
   const select = dialog.querySelector('select'),
     give = dialog.querySelector('[data-give]');
-  if (select) select.value = (choices.find(owned) ?? choices[0]).id;
+  if (select)
+    select.value = (
+      choices.find(i => i.id === state.careEquipment?.[offer.item] && owned(i)) ??
+      choices.find(i => supplyStatus(state, i, true).available) ??
+      choices[0]
+    ).id;
   const chosen = () => choices.find(i => i.id === select?.value) ?? choices[0];
   function update() {
     const item = chosen();
     const { xp } = progressAfter(horse.skills.bond, state, preferenceXP(horse, item, state));
-    const cost = bondCost(item);
+    const gear = item.type === 'gear' ? supplyStatus(state, item, true) : null;
+    const available = gear ? gear.available : !!owned(item);
+    const detail = gear
+      ? gear.count
+        ? (gear.low ? 'Low · ' : '') +
+          gear.text +
+          ' durability' +
+          (gear.cost ? ' · Uses ' + gear.cost : '') +
+          (!gear.available ? ' · Not enough uses' : '')
+        : 'None owned'
+      : 'Uses 1 · ' + owned(item) + ' owned';
     setHTML(
       dialog.querySelector('[data-offer]'),
       html`<div class="bond-offer">${harvestIcon(item.art)}
- <div>${select ? '' : html`<strong>${item.name}</strong>`}<p>${offer.gift ? 'Receive 1' : (cost ? 'Uses 1' : 'Reusable') + (select ? '' : ' · ' + owned(item) + ' owned')}</p>
+ <div>${select ? '' : html`<strong>${item.name}</strong>`}<p data-low="${!!gear?.low}">${offer.gift ? 'Receive 1' : detail}</p>
  ${offer.gift ? '' : html`<b>+${xp} Bond XP</b>`}</div></div>
- ${!offer.gift && !owned(item) ? sources(item) : ''}`
+ ${!offer.gift && !available ? sources(item) : ''}`
     );
     give.textContent = offer.gift ? 'Accept gift' : item.type === 'food' ? 'Give treat' : 'Fulfill request';
-    give.disabled = !offer.gift && !owned(item);
+    give.disabled = !offer.gift && !available;
   }
   update();
   if (select) select.onchange = update;

@@ -1,5 +1,6 @@
 import { harvestIcon } from './harvest-icons.js';
-import { inventorySalePrice } from './item-sales.js';
+import { condition, careRules } from './care-rules.js';
+import { inventorySalePrice, inventorySaleTotal } from './item-sales.js';
 import { HARVESTS } from './harvest-rewards.js';
 import { html, raw, icon, number, setHTML, collectionInvitation } from './ui.js';
 import { inventorySections } from './inventory-sections.js';
@@ -93,6 +94,7 @@ function card(item, category, settings) {
     // Leave the rest of the inventory usable if this item has no valid price.
     price = null;
   }
+  const status = item.durability ? condition(item, careRules({ settings })) : null;
   const identity = html`data-item-id="${item.id}" data-item-type="${item.type}"`;
   return html`<article class="inventory-card panel">
     ${portrait(item)}
@@ -102,7 +104,8 @@ function card(item, category, settings) {
         <span class="inventory-item-count" aria-label="Count: ${item.count}">×${number(item.count)}</span>
       </div>
       ${category === 'all' || item.rarity ? html`<span class="inventory-item-meta">${category === 'all' ? html`<span class="inventory-item-type">${inventorySections.find(([path]) => path === 'inventory/' + item.type)?.[1] || item.type}</span>` : ''}${category === 'all' && item.rarity ? ' · ' : ''}${item.rarity ? html`<span class="inventory-item-rarity">${title(item.rarity)}</span>` : ''}</span>` : ''}
-      <span class="inventory-price">${price === null ? 'Sale unavailable' : number(price) + ' gold each'}</span>
+      ${status ? html`<span class="gear-condition" data-low="${status.low}">${status.low ? 'Low · ' : ''}Durability ${status.text}${settings.care?.infiniteDurability ? '' : html`<progress max="${item.durability}" value="${status.left}" aria-label="Durability of ${item.name}"></progress>`}</span>` : ''}
+      <span class="inventory-price">${price === null ? 'Sale unavailable' : number(price) + (item.wear ? ' gold for first' : ' gold each')}</span>
     </div>
     <div class="inventory-item-actions">
       <button type="button" class="button secondary compact-action" data-inventory-operation="sell" ${identity} aria-label="Sell ${item.name}" ${price === null ? raw('disabled') : ''}><span aria-hidden="true">$</span>Sell</button>
@@ -226,7 +229,9 @@ export function bindInventory(root, route, state, { action, render, notify }) {
           return;
         }
         total.textContent = selling
-          ? number(quantity.valueAsNumber * unitPrice) + ' gold total · ' + number(unitPrice) + ' each'
+          ? number(inventorySaleTotal(item, state.settings, quantity.valueAsNumber)) +
+            ' gold total' +
+            (item.wear ? ' · Worn copy first' : ' · ' + number(unitPrice) + ' each')
           : 'Deleted items cannot be recovered.';
       };
       quantity.addEventListener('input', updateTotal);
@@ -245,14 +250,20 @@ export function bindInventory(root, route, state, { action, render, notify }) {
           control.disabled = true;
         });
         try {
-          await action(selling ? 'sell-item' : 'delete-item', { id: item.id, itemType: item.type, count, unitPrice });
+          await action(selling ? 'sell-item' : 'delete-item', {
+            id: item.id,
+            itemType: item.type,
+            count,
+            unitPrice,
+            total: selling ? inventorySaleTotal(item, state.settings, count) : undefined
+          });
           if (dialog.isConnected) {
             dialog.close();
             render();
           }
           notify(
             selling
-              ? 'Sold for ' + number(count * unitPrice) + ' gold.'
+              ? 'Sold for ' + number(inventorySaleTotal(item, state.settings, count)) + ' gold.'
               : 'Deleted ' + number(count) + ' × ' + item.name + '.'
           );
         } catch (error) {

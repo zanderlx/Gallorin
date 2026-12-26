@@ -5,7 +5,7 @@ import { harvestItems } from './harvest-rewards.js';
 const artworkIds = new Set([
   ...harvestItems.map(item => item.id),
   'berry',
-  ...storeItems.filter(item => !item.crop).map(item => item.id)
+  ...storeItems.filter(item => !item.crop).map(item => item.art ?? item.id)
 ]);
 // A folded paper packet with a crop stamp and loose seeds, even at inventory size.
 const stamps = {

@@ -14,7 +14,7 @@ export function careItemsPage(state) {
      i => html`
  <button type="button" class="panel" data-item-edit="${i.id}" aria-haspopup="dialog">
  ${harvestIcon(i.art)}
- <span>${i.name}<small>${i.enabled ? '+' + i.xp + ' Bond XP' : 'Requests off'} · ${i.consumed ? 'Single use' : 'Reusable'}</small></span>${raw(icon('edit'))}</button>`
+ <span>${i.name}<small>${i.enabled ? '+' + i.xp + ' Bond XP' : 'Requests off'} · ${i.type === 'gear' ? i.rarity + ' · ' + i.durability + ' uses' : 'Single use'}</small></span>${raw(icon('edit'))}</button>`
    )}</div></section>`
  )}</div>
  <dialog class="care-guide bond-dialog" aria-labelledby="bond-heading"></dialog>`);
@@ -30,14 +30,14 @@ function list(label, key, values, value) {
 }
 function editor(i) {
   const food = i.type === 'food';
-  const art = baseItems.filter(b => b.id === b.art && b.type === i.type).map(b => [b.id, b.name]);
+  const art = baseItems.filter(b => b.type === i.type).map(b => [b.art, b.name]);
   const heading = i.id ? i.name : food ? 'New treat' : 'New supply';
   return html`<form class="care-item-editor">
  <h2 id="bond-heading">${heading}</h2>
  ${
-   i.custom
+   i.custom || !food
      ? html`<label class="zone-field">Name<input name="name" maxlength="40" required value="${i.name}"></label>
- <div class="care-item-fields">${list(food ? 'Artwork' : 'Activity and artwork', 'art', art, i.art)}
+ <div class="care-item-fields">${list('Artwork', 'art', art, i.art)}
  ${list(
    'Rarity',
    'rarity',
@@ -59,12 +59,26 @@ function editor(i) {
  <div class="care-item-fields">${toggle('Garden harvest', 'garden', i.garden)}${toggle('Foraging', 'foraging', i.foraging)}</div>`
      : ''
  }
- <div class="care-item-fields">${food ? toggle('General Store', 'shop', i.shop) : 'General Store'}${field('Price in gold', 'price', i.price, 1000000)}</div>`
+ ${i.custom ? html`<div class="care-item-fields">${food ? toggle('General Store', 'shop', i.shop) : 'General Store'}${field('Price in gold', 'price', i.price, 1000000)}</div>` : ''}`
      : ''
  }
  <div class="care-item-fields">${field('Request XP', 'xp', i.xp, 100000)}${field('Weight', 'weight', i.weight, 1000)}</div>
  <small>Higher weights make this item more likely in requests${i.custom && food ? ' and harvests' : ''}.</small>
- <div class="care-item-fields">${toggle('Allow requests', 'enabled', i.enabled)}${food ? '' : toggle('Use up on request', 'consumed', i.consumed)}</div>
+ <div class="care-item-fields">${toggle('Allow requests', 'enabled', i.enabled)}${food ? '' : field('Maximum durability', 'durability', i.durability, 100000)}</div>
+ ${
+   !food && i.custom
+     ? list(
+         'Activity',
+         'family',
+         [
+           ['brush', 'Brushing'],
+           ['soap', 'Lathering'],
+           ['hose', 'Rinsing']
+         ],
+         i.family
+       )
+     : ''
+ }
  <p role="alert" hidden></p>
  <div class="form-actions">${i.custom ? '' : html`<button class="text-button" type="button" data-default>Restore defaults</button>`}
  <button class="button secondary" type="button" data-cancel>Cancel</button><button class="button primary">Save</button></div>
@@ -81,7 +95,9 @@ export function bindCareItems(main, state, { action, render, notify }) {
             custom: true,
             type,
             name: '',
-            art: food ? 'apple' : 'brush',
+            art: food ? 'apple' : 'stable-brush',
+            family: 'brush',
+            durability: 10,
             rarity: 'common',
             price: 25,
             shop: !food,
@@ -101,7 +117,7 @@ export function bindCareItems(main, state, { action, render, notify }) {
       if (reset) reset.onclick = () => void save({ id: i.id, reset: true });
       form.onsubmit = e => {
         e.preventDefault();
-        const payload = { id: i.id, type: i.type, shop: !food, consumed: food };
+        const payload = { id: i.id, type: i.type, shop: i.type === 'gear' };
         for (const input of form.elements)
           if (input.name)
             payload[input.name] =

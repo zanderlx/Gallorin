@@ -1,4 +1,5 @@
 import { questDefaults } from '../public/quest-rules.js';
+import { equip, syncEquipment, migrateEquipment } from './equipment.js';
 import { refreshBonds, fulfillBond } from './bonds.js';
 import { saveBondItem, extraHarvest } from '../public/bond-items.js';
 import { progressAfter } from '../public/bond-rules.js';
@@ -47,7 +48,7 @@ import { locationsFor, validateZone } from '../public/zones.js';
 import { catalogFor, validateDefinition, definitionKinds, normalizeSiteTheme } from '../public/definitions.js';
 import { validateKeeper } from '../public/keeper.js';
 import { moveHorseInFolders } from './horse-folders.js';
-import { inventorySalePrice, itemSalePrices } from '../public/item-sales.js';
+import { inventorySalePrice, inventorySaleTotal, itemSalePrices } from '../public/item-sales.js';
 
 const snapshotIntervalMs = 60 * 60 * 1000;
 const backupsPerKind = 20;
@@ -152,6 +153,7 @@ export class GameStore {
         horses: [],
         sold: [],
         starterLassosGranted: true,
+        equipmentVersion: 1,
         inventory: startingLassos ? [{ id: 'lasso', name: 'Lassos', type: 'gear', count: startingLassos }] : [],
         transactions: [],
         encounters: {},
@@ -197,6 +199,16 @@ export class GameStore {
     await this.addDefaultTraits();
     await this.removeUnusedSpeciesTraits();
     await this.upgradeHorses();
+    if (this.state.equipmentVersion !== 1) {
+      const next = this.snapshot();
+      migrateEquipment(next);
+      await copyFile(
+        this.file,
+        join(this.directory, 'backups', 'pre-equipment-' + Date.now() + '-' + randomUUID() + '.json')
+      );
+      await this.persist(next, false);
+      this.state = next;
+    }
     await this.initializeOwnerIdentity();
     await this.readConfiguration();
     if (!this.state.starterLassosGranted) await this.grantLegacyLassos();
@@ -570,8 +582,11 @@ export class GameStore {
         refreshBonds(next, Date.now(), this.rng, true);
       } else if (type === 'fulfill-bond') {
         receipt.bond = fulfillBond(next, payload);
+      } else if (type === 'equip-care') {
+        equip(next, payload);
       } else if (type === 'save-bond-item') {
         saveBondItem(next, payload, 'care-' + randomUUID());
+        syncEquipment(next);
       } else if (['care-groom', 'care-feed', 'care-pet'].includes(type)) {
         const id = type.slice(5);
         completeCare(next, payload, id, { feed, pet, groom }[id]);
@@ -700,10 +715,13 @@ export class GameStore {
         const unitPrice = selling ? inventorySalePrice(item, next.settings) : 0;
         if (selling && payload.unitPrice !== undefined && payload.unitPrice !== unitPrice)
           throw new Error('The sale price changed. Reopen the sale to see the current price.');
-        const amount = unitPrice * payload.count;
+        const amount = selling ? inventorySaleTotal(item, next.settings, payload.count) : 0;
+        if (selling && payload.total !== undefined && payload.total !== amount)
+          throw Error('The sale price changed. Reopen the sale to see the current price.');
         if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(next.gold + amount))
           throw new Error('This sale would exceed the supported gold balance.');
         item.count -= payload.count;
+        if (item.durability) delete item.wear;
         if (!item.count) next.inventory.splice(index, 1);
         if (selling) {
           next.gold += amount;

@@ -7,10 +7,10 @@ import {
   requestItems,
   preferences,
   preferenceXP,
-  bondCost,
   progressAfter
 } from '../public/bond-rules.js';
 import { bondItems, baseItems } from '../public/bond-items.js';
+import { useSupply } from './equipment.js';
 import { itemCount } from '../public/store-items.js';
 import { addItem, takeItem } from './inventory.js';
 import { pickWeighted } from './spawning.js';
@@ -36,7 +36,7 @@ function makeOffer(horse, state, rules, pool, rng) {
   const choices = rng() * 100 < chance ? food : gear;
   if (!choices.length) return;
   const item = pickWeighted(choices, i => i.weight, rng);
-  return { item: item.type === 'food' ? item.id : item.art };
+  return { item: item.type === 'food' ? item.id : item.family };
 }
 
 // Only simulate opportunities whose offers could still be live. One pending offer per horse.
@@ -105,8 +105,8 @@ export function fulfillBond(state, { id, token, item }, now = Date.now()) {
     const choice = requestItems(state, offer).find(i => i.id === item);
     if (!choice || !itemCount(state, item, choice.type) || bondProgress(horse.skills.bond, state).maxed)
       throw Error('Choose an available item.');
-    const cost = bondCost(choice);
-    if (cost) takeItem(state, item, choice.type, cost);
+    if (choice.type === 'food') takeItem(state, item, 'food', 1);
+    else useSupply(state, choice, true);
     const { value, xp } = progressAfter(horse.skills.bond, state, preferenceXP(horse, choice, state));
     horse.skills.bond = value;
     receipt = { xp, level: value.level };

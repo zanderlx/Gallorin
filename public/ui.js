@@ -1,3 +1,4 @@
+import { equipment } from './bond-items.js';
 import { currentOffer, relationships } from './bond-rules.js';
 import { horseGenderIcon } from './gender-icon.js';
 import { horseArt, horseHeadArt } from './art.js';
@@ -261,7 +262,11 @@ export function card(horse, state, mode = 'wild', catalog) {
   const cardTitle = characters.length > 13 ? `${characters.slice(0, 13).join('')}…` : title;
   const collected = mode === 'stable';
   const offer = collected && currentOffer(state, horse.id);
-  const art = offer && (state.bondItems?.find(i => i.id === offer.item)?.art ?? offer.item);
+  const art =
+    offer &&
+    (state.bondItems?.find(i => i.id === offer.item)?.art ??
+      equipment.find(i => i.id === offer.item)?.art ??
+      offer.item);
   const level = horse.skills?.bond?.level ?? 0;
   const greeting =
     collected && level

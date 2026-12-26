@@ -85,7 +85,7 @@ test('Clock respects expiry, daily cap, midnight, offline periods and selling', 
   const sold = await loaded.action('sell', { id });
   assert.deepEqual(sold.bonds.offers, {});
 });
-test('Brush upgrades serve requests and normal Care. Consumables charge exactly once', async t => {
+test('Brush upgrades serve requests and normal Care. Soap loses one use per request', async t => {
   const { store, id, reopen } = await fixture(t);
   await store.action('current-gold', { gold: 150 });
   await store.action('checkout', {
@@ -114,14 +114,16 @@ test('Brush upgrades serve requests and normal Care. Consumables charge exactly 
     stages,
     wash: false
   });
-  assert.equal(store.state.horses[0].skills.bond.xp, 60);
+  assert.equal(store.state.horses[0].skills.bond.xp, 65);
   const loaded = await reopen();
   t.mock.timers.tick(30 * 60000);
-  loaded.rng = () => 0.99;
+  loaded.rng = () => 0.5;
   const next = (await loaded.action('refresh-bonds')).bonds.offers[id];
   await loaded.action('fulfill-bond', { id, token: next.token, item: 'shampoo' });
-  assert.equal(itemCount(loaded.state, 'shampoo', 'gear'), 0);
-  assert.deepEqual(loaded.state.horses[0].skills.bond, { level: 1, xp: 10 });
+  assert.equal(itemCount(loaded.state, 'shampoo', 'gear'), 1);
+  assert.equal(loaded.state.inventory.find(i => i.id === 'shampoo').wear, 1);
+  assert.equal(loaded.state.inventory.find(i => i.id === 'good-brush').wear, 2);
+  assert.deepEqual(loaded.state.horses[0].skills.bond, { level: 0, xp: 115 });
 });
 test('Older progress, preference unlocks, developer changes, reset and final cap', async t => {
   const { store, reopen } = await fixture(t);

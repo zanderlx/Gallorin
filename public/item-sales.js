@@ -26,7 +26,17 @@ const rarityMultipliers = { common: 1, uncommon: 2, rare: 5, epic: 15, legendary
 export function inventorySalePrice(item, settings = {}) {
   const rarity = item.rarity || 'common';
   if (item.type === 'food' && Object.hasOwn(defaultItemSalePrices, rarity)) return foodSalePrice(item, settings);
+  if (item.type === 'gear' && item.durability) {
+    const price = settings.town?.['price-' + item.id] ?? item.price;
+    const full = Math.floor((price * (settings.care?.equipmentResale ?? 50)) / 100);
+    return Math.floor((full * (item.durability - (item.wear ?? 0))) / item.durability);
+  }
   const base = item.type === 'food' ? 1 : categoryBasePrices[item.type];
   if (!Number.isSafeInteger(base)) throw new Error('This inventory category has no sale price.');
   return base * (Object.hasOwn(rarityMultipliers, rarity) ? rarityMultipliers[rarity] : 1);
+}
+
+export function inventorySaleTotal(item, settings, count) {
+  const first = inventorySalePrice(item, settings);
+  return first + (count - 1) * (item.wear ? inventorySalePrice({ ...item, wear: 0 }, settings) : first);
 }

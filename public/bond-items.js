@@ -1,13 +1,29 @@
 import { HARVESTS } from './harvest-rewards.js';
 
 export const careCrops = ['apple', 'carrot', 'berry', 'peach'];
-export const upgrades = [
-  ['good-brush', 'Good Brush', 50, 125, 'brush'],
-  ['luxury-brush', 'Luxury Brush', 100, 500, 'brush'],
-  ['shampoo', 'Scented Shampoo', 75, 25, 'soap'],
-  ['conditioner', 'Mane Conditioner', 100, 40, 'soap'],
-  ['grooming-kit', 'Luxury Grooming Kit', 200, 100, 'soap']
-].map(([id, name, xp, price, art]) => ({ id, name, xp, price, art, type: 'gear' }));
+// Keep stable item IDs for existing purchases, prices, preferences and saves.
+export const equipment = [
+  ['brush', 'Stable Brush', 'brush', 'common', 20, 10, 25],
+  ['good-brush', 'Rosewood Brush', 'brush', 'rare', 75, 30, 50],
+  ['luxury-brush', 'Royal Brush', 'brush', 'epic', 180, 60, 100],
+  ['soap', 'Oatmeal Soap', 'soap', 'common', 5, 3, 25],
+  ['shampoo', 'Honey Soap', 'soap', 'rare', 25, 10, 50],
+  ['conditioner', 'Moonflower Soap', 'soap', 'epic', 60, 20, 100],
+  ['hose', 'Garden Hose', 'hose', 'common', 30, 20, 25],
+  ['reinforced-hose', 'Reinforced Hose', 'hose', 'rare', 90, 50, 50],
+  ['enchanted-hose', 'Enchanted Hose', 'hose', 'epic', 200, 100, 100]
+].map(([id, name, family, rarity, price, durability, xp]) => ({
+  id,
+  name,
+  family,
+  rarity,
+  price,
+  durability,
+  xp,
+  type: 'gear',
+  art: name.toLowerCase().replace(' ', '-')
+}));
+export const families = ['brush', 'soap', 'hose'];
 
 export const baseItems = [
   ...careCrops.flatMap(crop =>
@@ -21,18 +37,11 @@ export const baseItems = [
       xp: id === 'strawberry' ? 30 : { common: 25, rare: 50, epic: 100 }[rarity]
     }))
   ),
-  ...['brush', 'hose', 'soap'].map(id => ({
-    id,
-    name: id[0].toUpperCase() + id.slice(1),
-    art: id,
-    type: 'gear',
-    xp: id === 'soap' ? 40 : 25
-  })),
-  ...upgrades
+  ...equipment
 ].map(i => ({
   ...i,
   enabled: true,
-  consumed: i.type === 'food' || i.art === 'soap',
+  consumed: i.type === 'food',
   weight: { rare: 3, epic: 1 }[i.rarity] ?? 10
 }));
 
@@ -54,15 +63,10 @@ export function saveBondItem(state, payload, newId) {
     state.bondItems = others;
     return;
   }
-  const { xp, weight, enabled, consumed } = payload;
+  const { xp, weight, enabled } = payload;
   const number = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
-  if (
-    !number(xp, 1, 100000) ||
-    !number(weight, 1, 1000) ||
-    typeof enabled !== 'boolean' ||
-    typeof consumed !== 'boolean'
-  )
-    throw Error('Check the Bond XP, weight and item options.');
+  if (!number(xp, 1, 100000) || !number(weight, 1, 1000) || typeof enabled !== 'boolean')
+    throw Error('Check the Bond XP, weight and request options.');
   let item = base;
   if (!base) {
     const { name, art, rarity, price, crop, garden, foraging, shop } = payload;
@@ -96,8 +100,25 @@ export function saveBondItem(state, payload, newId) {
       rarity,
       ...(food ? { crop, garden, foraging } : {})
     };
-    for (const stack of state.inventory ?? [])
-      if (stack.id === id) Object.assign(stack, { name: item.name, rarity, art });
   }
-  state.bondItems = [...others, { ...item, xp, weight, enabled, consumed: item.type === 'food' || consumed }];
+  if (item.type === 'gear') {
+    const { name = item.name, art = item.art, rarity = item.rarity, durability = item.durability ?? 10 } = payload;
+    const family = base?.family ?? payload.family ?? old?.family ?? equipment.find(i => i.art === art)?.family;
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      name.length > 40 ||
+      bondItems(state).some(i => i.id !== id && i.name.toLowerCase() === name.trim().toLowerCase())
+    )
+      throw Error('Choose a unique name up to 40 characters.');
+    if (
+      !families.includes(family) ||
+      !equipment.some(i => i.art === art) ||
+      !['common', 'rare', 'epic'].includes(rarity) ||
+      !number(durability, 1, 100000)
+    )
+      throw Error('Check the equipment artwork, tier and durability.');
+    item = { ...item, name: name.trim(), family, art, rarity, durability };
+  }
+  state.bondItems = [...others, { ...item, xp, weight, enabled, consumed: item.type === 'food' }];
 }
