@@ -27,6 +27,10 @@ Fulfill requests from My Horses and learn what each horse likes as your Bond gro
 
 ### Updated
 
+- **Gold and progression**
+  - Horse sales now start at 20 gold. A lasso costs 60 gold, so check the sale quote before spending one. The permanent apple tree still provides a free way to tame horses.
+  - Produce sells for 2, 6 or 12 gold by rarity. Seeds, extra plots and higher-tier grooming supplies cost more. The Stable Brush still costs 20 gold.
+  - Earn 8 gold per daily quest, 100 for finishing 15 daily quests in a week and 400 for completing three weekly goals in a month. Existing targets stay in place until their next reset.
 - **General Store**
   - Filter by category or search by name, type or rarity. Browse brushes, soaps and hoses on separate shelves.
   - Switch between buying and selling produce without losing your basket or search.

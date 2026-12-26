@@ -119,6 +119,7 @@ test('Without opening the board, care advances distinct daily and higher goals w
     'care.brushRequired': false
   });
   await store.action('complete-forage', { roundId: 'supply', counts: { apple: 70 } });
+  const priorWeekly = store.state.quests.weekly.items.find(i => i.id === 'dailies').progress;
   t.mock.timers.tick(60000);
   const offer = index =>
     store.action('care-feed', {
@@ -146,9 +147,9 @@ test('Without opening the board, care advances distinct daily and higher goals w
     await loaded.action('claim-quest', payload);
     await assert.rejects(loaded.action('claim-quest', payload), /no reward/);
   }
-  assert.equal(loaded.state.gold, 30);
-  assert.equal(loaded.state.quests.weekly.items.find(i => i.id === 'dailies').progress, 3);
-  assert.equal(loaded.state.quests.monthly.items.find(i => i.id === 'weeklies').progress, 1);
+  assert.equal(loaded.state.gold, 24);
+  assert.equal(loaded.state.quests.weekly.items.find(i => i.id === 'dailies').progress, priorWeekly + 4);
+  assert.equal(loaded.state.quests.monthly.items.find(i => i.id === 'weeklies').progress, 0);
   await loaded.action('developer-settings', {
     'quests.distinctHorses': false,
     'quests.petGoal': 2,
@@ -175,7 +176,7 @@ test('Older same-day notices unlock once. Preserve claims and do not redraw on o
   await loaded.action('refresh-quests');
   assert.equal(daily(loaded, 'feed').target, 1);
   assert.equal(daily(loaded, 'login').claimed, true);
-  assert.equal(loaded.state.gold, 10);
+  assert.equal(loaded.state.gold, 8);
   assert.deepEqual(loaded.state.quests.weekly, old.quests.weekly);
   await loaded.action('catch', { id: loaded.state.encounters.aetherion[0].id });
   assert.equal(daily(loaded, 'feed').target, 1);
@@ -215,7 +216,7 @@ test('Wash and quick brush share a limit. Only completed stages can use soap and
   const { store, reopen } = await fixture(t);
   const payload = grooming(store, true);
   await assert.rejects(store.action('care-groom', payload), /supplies/);
-  await store.action('current-gold', { gold: 60 });
+  await store.action('current-gold', { gold: 70 });
   for (const id of ['brush', 'hose', 'soap']) await store.action('buy-item', { id });
   const before = store.snapshot();
   await assert.rejects(store.action('care-groom', { ...payload, stages: [[1, 1], [], [], []] }), /stage/);

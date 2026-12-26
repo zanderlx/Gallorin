@@ -87,7 +87,7 @@ test('Clock respects expiry, daily cap, midnight, offline periods and selling', 
 });
 test('Brush upgrades serve requests and normal Care. Soap loses one use per request', async t => {
   const { store, id, reopen } = await fixture(t);
-  await store.action('current-gold', { gold: 150 });
+  await store.action('current-gold', { gold: 320 });
   await store.action('checkout', {
     items: [
       { id: 'good-brush', count: 1 },

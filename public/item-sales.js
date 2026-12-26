@@ -1,4 +1,4 @@
-export const defaultItemSalePrices = { common: 5, rare: 15, epic: 25 };
+export const defaultItemSalePrices = { common: 2, rare: 6, epic: 12 };
 export function itemSalePrices(settings = {}) {
   if (
     settings.itemSalePrices != null &&

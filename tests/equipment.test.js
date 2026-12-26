@@ -19,7 +19,7 @@ async function fixture(t) {
   const store = await reopen();
   const state = await store.action('visit', { locationId: 'aetherion' });
   await store.action('catch', { id: state.encounters.aetherion[0].id });
-  await store.action('current-gold', { gold: 3000 });
+  await store.action('current-gold', { gold: 4000 });
   return { store, dir, reopen };
 }
 function groom(store, wash) {
@@ -71,7 +71,7 @@ test('All tiers use the same rules in requests and grooming, retain one partial 
 test('Equipped tier, mixed wash, daily limit, stale tool rejection and saved wear', async t => {
   const { store, reopen } = await fixture(t);
   await store.action('checkout', { items: equipment.map(i => ({ id: i.id, count: 1 })) });
-  assert.equal(store.state.gold, 2315);
+  assert.equal(store.state.gold, 290);
   const stale = groom(store, true);
   await assert.rejects(store.action('equip-care', { family: 'brush', id: 'hose' }));
   for (const [family, id] of [

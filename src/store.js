@@ -1,3 +1,4 @@
+import { updateEconomyDefaults } from './economy.js';
 import { questDefaults } from '../public/quest-rules.js';
 import { equip, syncEquipment, migrateEquipment } from './equipment.js';
 import { refreshBonds, fulfillBond } from './bonds.js';
@@ -154,6 +155,7 @@ export class GameStore {
         sold: [],
         starterLassosGranted: true,
         equipmentVersion: 1,
+        economyVersion: 1,
         inventory: startingLassos ? [{ id: 'lasso', name: 'Lassos', type: 'gear', count: startingLassos }] : [],
         transactions: [],
         encounters: {},
@@ -163,17 +165,7 @@ export class GameStore {
       };
       await this.persist(this.state, false);
     }
-    // Older saves copied the bundled prices even when the player never edited them.
-    const prices = this.state.settings.itemSalePrices;
-    if (
-      existingSave &&
-      !this.state.settings.customItemSalePrices &&
-      prices?.common === 1 &&
-      prices.rare === 5 &&
-      prices.epic === 15 &&
-      Object.keys(prices).length === 3
-    )
-      delete this.state.settings.itemSalePrices;
+    if (existingSave) updateEconomyDefaults(this.state);
     this.state.settings = withLocalDefaults(this.defaults, this.state.settings);
     delete this.state.settings.websiteThemeMode;
     if (this.state.library?.siteThemes)

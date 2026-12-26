@@ -1,11 +1,11 @@
 import { equipment, bondItems } from './bond-items.js';
 export const storeItems = [
-  { id: 'lasso', name: 'Lasso', type: 'gear', price: 90 },
-  { id: 'apple-tree-seed', name: 'Apple Tree Seed', type: 'materials', price: 50, crop: 'apple' },
-  { id: 'carrot-seed', name: 'Carrot Seed', type: 'materials', price: 50, crop: 'carrot' },
-  { id: 'flower-seed', name: 'Flower Seed', type: 'materials', price: 50, crop: 'flower' },
-  { id: 'peach-tree-seed', name: 'Peach Tree Seed', type: 'materials', price: 50, crop: 'peach' },
-  { id: 'berry-bush-seed', name: 'Berry Bush Seed', type: 'materials', price: 50, crop: 'berry' },
+  { id: 'lasso', name: 'Lasso', type: 'gear', price: 60 },
+  { id: 'apple-tree-seed', name: 'Apple Tree Seed', type: 'materials', price: 600, crop: 'apple' },
+  { id: 'carrot-seed', name: 'Carrot Seed', type: 'materials', price: 120, crop: 'carrot' },
+  { id: 'flower-seed', name: 'Flower Seed', type: 'materials', price: 100, crop: 'flower' },
+  { id: 'peach-tree-seed', name: 'Peach Tree Seed', type: 'materials', price: 90, crop: 'peach' },
+  { id: 'berry-bush-seed', name: 'Berry Bush Seed', type: 'materials', price: 120, crop: 'berry' },
   ...equipment
 ];
 export function shopItems(state) {

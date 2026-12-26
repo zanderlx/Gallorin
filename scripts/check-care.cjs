@@ -16,6 +16,17 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   process.env.HORSE_DATA_DIR = join(directory, 'data');
   process.env.PORT = '0';
   await app.whenReady();
+  // Start midweek with three daily completions left, so Care can finish the weekly goal.
+  const { GameStore } = await import(pathToFileURL(resolve(__dirname, '../src/store.js')).href);
+  const store = await new GameStore(
+    process.env.HORSE_DATA_DIR,
+    require('../data/definitions/catalog.json'),
+    require('../data/defaults/settings.json')
+  ).init();
+  await store.action('refresh-quests');
+  const goal = store.state.quests.weekly.items.find(i => i.id === 'dailies');
+  goal.progress = goal.target - 3;
+  await store.persist(store.state);
   const backend = await import(pathToFileURL(resolve(__dirname, '../server.js')).href);
   const origin = await backend.serverReady;
   const win = new BrowserWindow({
@@ -68,7 +79,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
     await post('catch', { id: h.id, name: ['Willow', 'Ash', 'Moss'][i] });
     await post('favorite', { id: h.id });
   }
-  await post('current-gold', { gold: 60 });
+  await post('current-gold', { gold: 70 });
   await win.loadURL(origin + '/?check=care#stable/all');
   await waitFor(() => !!document.querySelector('.horse-card-open'));
   assert.equal(await run(() => document.documentElement.dataset.theme), 'default');
@@ -356,7 +367,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-claim=dailies]');
   await win.loadURL(origin + '/?check=claimed#town/quests');
   await waitFor(() => document.querySelectorAll('.quest-paid').length === 3);
-  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '85');
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '124');
   // Confirm a saved setting changes play in the alternate artwork and reduced-motion modes.
   await go('dev/settings');
   await click('[data-category="Horse Care"]');

@@ -4,14 +4,14 @@ export const careCrops = ['apple', 'carrot', 'berry', 'peach'];
 // Keep stable item IDs for existing purchases, prices, preferences and saves.
 export const equipment = [
   ['brush', 'Stable Brush', 'brush', 'common', 20, 10, 25],
-  ['good-brush', 'Rosewood Brush', 'brush', 'rare', 75, 30, 50],
-  ['luxury-brush', 'Royal Brush', 'brush', 'epic', 180, 60, 100],
-  ['soap', 'Oatmeal Soap', 'soap', 'common', 5, 3, 25],
-  ['shampoo', 'Honey Soap', 'soap', 'rare', 25, 10, 50],
-  ['conditioner', 'Moonflower Soap', 'soap', 'epic', 60, 20, 100],
-  ['hose', 'Garden Hose', 'hose', 'common', 30, 20, 25],
-  ['reinforced-hose', 'Reinforced Hose', 'hose', 'rare', 90, 50, 50],
-  ['enchanted-hose', 'Enchanted Hose', 'hose', 'epic', 200, 100, 100]
+  ['good-brush', 'Rosewood Brush', 'brush', 'rare', 240, 30, 50],
+  ['luxury-brush', 'Royal Brush', 'brush', 'epic', 1200, 60, 100],
+  ['soap', 'Oatmeal Soap', 'soap', 'common', 10, 3, 25],
+  ['shampoo', 'Honey Soap', 'soap', 'rare', 80, 10, 50],
+  ['conditioner', 'Moonflower Soap', 'soap', 'epic', 360, 20, 100],
+  ['hose', 'Garden Hose', 'hose', 'common', 40, 20, 25],
+  ['reinforced-hose', 'Reinforced Hose', 'hose', 'rare', 320, 50, 50],
+  ['enchanted-hose', 'Enchanted Hose', 'hose', 'epic', 1440, 100, 100]
 ].map(([id, name, family, rarity, price, durability, xp]) => ({
   id,
   name,

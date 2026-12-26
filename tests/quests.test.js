@@ -152,36 +152,44 @@ test('Stale, duplicate, incomplete and preview claims cannot credit gold or alte
   );
   const loaded = await reopen();
   await assert.rejects(claim(loaded, 'daily', 'login'), /no reward/);
-  assert.equal(loaded.state.gold, 10);
+  assert.equal(loaded.state.gold, 8);
   assert.equal(loaded.state.transactions.length, 1);
   t.mock.timers.tick(12 * 3600000);
   await assert.rejects(claim(loaded, 'daily', 'login'), /reset/);
   await loaded.action('refresh-quests');
-  assert.equal(loaded.state.gold, 10);
+  assert.equal(loaded.state.gold, 8);
   assert.equal(item(loaded.state, 'daily', 'login').claimed, false);
   assert.equal(item(loaded.state, 'weekly', 'dailies').progress, 2);
 });
 
 test('Only new completions advance the longer periods across restarts and missed days', async t => {
   const { store, reopen } = await fixture(t);
+  const visit = await store.action('visit', { locationId: 'aetherion' });
+  await store.action('catch', { id: visit.encounters.aetherion[0].id });
   for (const monday of [1, 8, 15]) {
-    for (const day of [monday, monday + 1, monday + 2]) {
+    for (let day = monday; day < monday + 5; day++) {
       t.mock.timers.setTime(new Date(2026, 5, day, 12).getTime());
       await store.action('refresh-quests');
-      assert.equal(item(store.state, 'weekly', 'dailies').progress, day - monday + 1);
+      const { id, revision } = store.state.horses[0];
+      const key = store.state.quests.daily.key;
+      await store.action('care-pet', { id, revision, key, duration: 5000 });
+      await store.action('harvest-all');
+      const food = store.state.inventory.find(i => i.type === 'food').id;
+      await store.action('care-feed', { id, revision: store.state.horses[0].revision, key, food, count: 1 });
+      assert.equal(item(store.state, 'weekly', 'dailies').progress, (day - monday + 1) * 3);
     }
     assert.equal(item(store.state, 'monthly', 'weeklies').progress, (monday - 1) / 7 + 1);
     await claim(store, 'weekly', 'dailies');
   }
   const loaded = await reopen();
   await claim(loaded, 'monthly', 'weeklies');
-  assert.equal(loaded.state.gold, 350);
+  assert.equal(loaded.state.gold, 700);
   t.mock.timers.setTime(new Date(2026, 6, 1).getTime());
   await loaded.action('refresh-quests');
   assert.equal(item(loaded.state, 'monthly', 'weeklies').progress, 0);
   assert.equal(item(loaded.state, 'weekly', 'dailies').progress, 1);
   assert.equal(loaded.state.quests.weekly.key, '2026-06-29');
-  assert.equal(loaded.state.gold, 350);
+  assert.equal(loaded.state.gold, 700);
   t.mock.timers.setTime(new Date(2026, 6, 2).getTime());
   await loaded.action('refresh-quests');
   assert.equal(item(loaded.state, 'weekly', 'dailies').progress, 2);
@@ -226,7 +234,7 @@ test('Settings persist, validate, apply rewards now and goals at refresh, and re
   t.mock.timers.setTime(new Date(2026, 7, 3).getTime());
   await restored.action('refresh-quests');
   assert.equal(item(restored.state, 'monthly', 'weeklies').target, 3);
-  assert.equal(item(restored.state, 'weekly', 'dailies').target, 3);
+  assert.equal(item(restored.state, 'weekly', 'dailies').target, 15);
   await claim(restored, 'daily', 'login');
-  assert.equal(restored.state.gold, 155);
+  assert.equal(restored.state.gold, 153);
 });

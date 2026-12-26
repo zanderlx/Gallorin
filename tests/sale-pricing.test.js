@@ -25,22 +25,22 @@ test('sale price counts assigned optional traits and mutations, excluding essent
 });
 test('all special multipliers apply after additive bonuses and only once', () => {
   for (const [name, multiplier] of [
-    ['Solar', 10],
-    ['Lunar', 15],
-    ['Heavenly', 20],
-    ['Void', 25],
-    ['Astral', 30],
-    ['Blood Moon', 30],
-    ['Aurora', 30],
-    ['Prismatic', 30]
+    ['Solar', 2],
+    ['Lunar', 2.5],
+    ['Heavenly', 3],
+    ['Void', 3.5],
+    ['Astral', 4],
+    ['Blood Moon', 4],
+    ['Aurora', 4],
+    ['Prismatic', 4]
   ]) {
     const quote = horseSalePrice({ ...horse, specialSpawn: name, mutations: [...horse.mutations, { name }] }, settings);
     assert.equal(quote.subtotal, 445);
     assert.equal(quote.multiplier, multiplier);
-    assert.equal(quote.total, 445 * multiplier);
+    assert.equal(quote.total, Math.round(445 * multiplier));
   }
   assert.equal(horseSalePrice({ ...horse, palette: { name: 'Solar' } }, settings).total, 395);
-  assert.equal(horseSalePrice({ ...horse, mutations: ['Solar', 'Void'] }, settings).total, 445 * 25);
+  assert.equal(horseSalePrice({ ...horse, mutations: ['Solar', 'Void'] }, settings).total, Math.round(445 * 3.5));
 });
 test('custom modifiers and duplicate mutations count, with whole-gold rounding', () => {
   const quote = horseSalePrice(
@@ -80,7 +80,7 @@ test('skill and wing levels add separate configurable bonuses before cosmic mult
     { ...trained, specialSpawn: 'Solar' },
     { ...settings, saleModifiers: { skillLevelBonus: 10, wingLevelBonus: 2 } }
   );
-  assert.equal(custom.total, (399 + 30 + 6) * 10);
+  assert.equal(custom.total, (314 + 30 + 6) * 2);
   assert.match(saleQuoteBreakdown(quote), /Skill Levels \(3 × 8\)/);
   assert.match(saleQuoteBreakdown(quote), /Wing Levels \(3 × 8\)/);
   for (const modifiers of [{ skillLevelBonus: -1 }, { wingLevelBonus: 0.5 }])
@@ -92,14 +92,14 @@ test('sale confirmation explains counted bonuses and the special multiplier', ()
   assert.match(html, /Traits \(3 × 15\)/);
   assert.match(html, /Mutations \(1 × 50\)/);
   assert.match(html, /Solar Multiplier/);
-  assert.match(html, />×10</);
+  assert.match(html, />×2</);
 });
 
-test('default economy uses 50 base gold, 8 per optional trait and 75 per mutation', async () => {
+test('default economy uses 20 base gold, 2 per optional trait and 8 per mutation', async () => {
   const { readFile } = await import('node:fs/promises');
   const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url), 'utf8'));
-  assert.equal(defaults.sellingPrice, 50);
-  assert.equal(validateSaleModifiers({}).traitBonus, 8);
-  assert.equal(validateSaleModifiers({}).mutationBonus, 75);
-  assert.equal(horseSalePrice(horse, defaults).total, 149);
+  assert.equal(defaults.sellingPrice, 20);
+  assert.equal(validateSaleModifiers({}).traitBonus, 2);
+  assert.equal(validateSaleModifiers({}).mutationBonus, 8);
+  assert.equal(horseSalePrice(horse, defaults).total, 34);
 });

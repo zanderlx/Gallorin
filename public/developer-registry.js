@@ -175,7 +175,7 @@ export function developerFields(defaults = {}) {
     'Economy',
     'Horse Sales',
     '',
-    [{ key: 'sellingPrice', label: 'Base Horse Price', hint: 'Gold before bonuses and multipliers.', value: 50 }],
+    [{ key: 'sellingPrice', label: 'Base Horse Price', hint: 'Gold before bonuses and multipliers.', value: 20 }],
     'money sell'
   );
   add(
