@@ -8,14 +8,14 @@ Dates for legacy entries come from their release commits.
 
 ## [1.5.3] - Unreleased
 
-Fulfill requests from My Horses and learn what each horse likes as your Bond grows.
+Watch for Cosmic horses in the Wilds, fulfill Bond requests in My Horses and browse the redesigned General Store.
 
 ### Added
 
 - **Cosmic Horses**
-  - Watch for a sighting every 10 minutes while Gallorin is open. Up to three Cosmics can wait across the Wilds. If you are elsewhere, visit any Wilds zone to find them.
+  - Gallorin checks for a Cosmic sighting every 10 minutes while the game is open. Up to three Cosmics can wait across the Wilds. If you are elsewhere, visit any Wilds zone to find them.
   - Cosmic horses appear in extra slots and stay through searches until tamed. Searching and replacing ordinary horses no longer roll for Cosmics.
-  - Earn horseshoes from quests or buy limited weekly stock at the General Store. Use one from Inventory → Gear for extra rolls on use, every five minutes and at expiry. Hover over the horseshoe to check the odds.
+  - Earn horseshoes from quests or buy limited weekly stock at the General Store. Use one from Inventory → Gear for extra rolls on use, every five minutes and at expiry. Hover over the horseshoe to check the odds. Remaining boost time pauses when you close the game.
 - **Bond Requests**
   - Select a bubble on a horse card to offer a treat or grooming supply. Use the Has Bond request filter to find horses across folders.
   - Choose a supply and see the cost and Bond XP before confirming. Requests give extra XP independently of daily Care and quests. Letting one expire costs nothing.

@@ -18,13 +18,15 @@
 
 The installer includes everything needed. Players do not need Node.js, Git, npm, or the source folder.
 
-Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Changelog**, and **Preferences**. Use Preferences to manage themes, audio, and saves.
+Select your avatar for **My Profile**. Open **Changelog** from the main menu or beside **Home** in the sidebar. Use **Newer**, **Older** or the version list to browse releases. Use Preferences to manage themes, audio, and saves.
 
 **Future updates:** the installed app checks for published releases. Select the cog beside your profile, then **Check For Updates**, choose **Download**, then **Restart and Install**. You can update inside the app without downloading another installer manually. Saves and personal settings are retained.
 
 ## Features
 
-- Watch for timed Cosmic sightings across the Wilds. Earn horseshoes from quests or buy weekly stock, then use one from Inventory → Gear for extra rolls. Tame wild horses with a lasso or three apples by default. Older saves receive five extra lassos once.
+- Tame wild horses with a lasso or three apples by default. Older saves receive five extra lassos once.
+- While Gallorin is open, there’s a chance of a Cosmic sighting every 10 minutes. Up to three Cosmics can wait for you across the Wilds. Searches leave them in place.
+- Earn horseshoes from quests or buy limited weekly stock at the General Store. Use one from Inventory → Gear for bonus rolls. Unused boost time carries over when you close the game.
 - Rename, favorite, import, or export horses. Sell horses when naming a new catch or later from your stable.
 - Open a horse in Stables → My Horses and choose Care. The Care guide explains each activity. Follow the highlighted step during a Full Wash. To pet your horse, hold the left mouse button and stroke its coat where the hand appears. Grooming, petting and feeding treats from the Garden or Wilds Foraging earn Bond XP and count toward daily quests.
 - Select a bubble on a My Horses card to fulfill a Bond request or accept a gift. Filter by Has Bond request to find them across folders. Open the Bond bar in Care to discover preferences.

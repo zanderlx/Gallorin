@@ -4,6 +4,12 @@ The board lives in Town. A player's save holds the current daily, weekly and mon
 
 Login, Wilds Foraging, grooming, petting and feeding are live. One completed round with at least one match advances the daily once, after the store checks the round receipt. The daily draw always includes login. The current pools fit in five, three and three slots. The third weekly and monthly slots stay empty until more objectives are approved. Counts on the tabs cover playable quests only.
 
+## Quest rewards
+
+By default, each daily quest pays 8 gold. Completing 15 daily quests earns 100 gold for the weekly objective. Completing three weekly objectives earns 400 gold for the monthly objective. Existing targets last until the next draw.
+
+Claiming Wilds Foraging also awards an Iron Horseshoe. Feeding awards Silver, the weekly daily-quest goal awards Crystal and the monthly weekly-quest goal awards Gold. The [horseshoe rules](../public/cosmic-rules.js) define the amounts and Developer Settings → Cosmics → Supply can override them. Bond requests give separate rewards and do not advance care quests.
+
 ## Stables integration
 
 Keep breeding in `questPreviews` in [quest-rules.js](../public/quest-rules.js). Its weekly and monthly notices cannot earn progress or gold.

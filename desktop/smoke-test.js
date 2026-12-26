@@ -20,24 +20,46 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
     )) !== footerCaption.replace(/\s/g, '')
   )
     throw new Error('Main menu version label differs from package version');
-  const historyCount = parseChangelog(await readFile(join(root, 'CHANGELOG.md'), 'utf8')).length;
-  await main.webContents.executeJavaScript("document.querySelector('#open-changelog').click()");
-  for (let attempt = 0; attempt < 50; attempt++) {
-    if (
-      await main.webContents.executeJavaScript(
-        "document.querySelectorAll('.changelog-release').length===" + historyCount
+  const history = parseChangelog(await readFile(join(root, 'CHANGELOG.md'), 'utf8'));
+  const verifyHistory = async button => {
+    await main.webContents.executeJavaScript("document.querySelector('#" + button + "').click()");
+    for (let attempt = 0; attempt < 50; attempt++) {
+      if (
+        await main.webContents.executeJavaScript(
+          "!!document.querySelector('#changelog-dialog[open] .changelog-release')"
+        )
       )
+        break;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    const pages = await main.webContents.executeJavaScript(`(() => {
+      const dialog = document.querySelector('#changelog-dialog[open]');
+      const picker = dialog.querySelector('.changelog-pages select');
+      const body = dialog.querySelector('.changelog-content');
+      const initial = picker.value;
+      const current = body.textContent;
+      const versions = Array.from(picker.options, option => {
+        picker.value = option.value;
+        picker.dispatchEvent(new Event('change'));
+        if (body.querySelectorAll('.changelog-release').length !== 1 || !body.textContent.trim() ||
+            body.getAttribute('aria-label') !== 'Release notes for v' + option.value)
+          throw Error('Invalid changelog page for ' + option.value);
+        return option.value;
+      });
+      picker.value = initial;
+      picker.dispatchEvent(new Event('change'));
+      return { initial, current, versions };
+    })()`);
+    if (
+      pages.initial !== app.getVersion() ||
+      pages.versions.length !== history.length ||
+      history.some((entry, i) => pages.versions[i] !== entry.version) ||
+      !history[0].summary.every(line => pages.current.includes(line))
     )
-      break;
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  if (
-    !(await main.webContents.executeJavaScript(
-      "document.querySelector('#changelog-dialog').open && document.querySelectorAll('.changelog-release').length===" +
-        historyCount
-    ))
-  )
-    throw new Error('Changelog history failed to load');
+      throw new Error(button + ' opened the wrong release or has incomplete history');
+    return pages.current;
+  };
+  const menuNotes = await verifyHistory('open-changelog');
   await writeFile(
     join(process.env.AETHERION_TEST_DATA, 'changelog-smoke.png'),
     (await main.webContents.capturePage()).toPNG()
@@ -238,23 +260,8 @@ export async function runSmokeTest({ app, main, audioWindow, origin, data, root,
     )) !== footerCaption.replace(/\s/g, '')
   )
     throw new Error('Sidebar version label differs from package version');
-  await main.webContents.executeJavaScript("document.querySelector('#sidebar-changelog').click()");
-  for (let attempt = 0; attempt < 50; attempt++) {
-    if (
-      await main.webContents.executeJavaScript(
-        "document.querySelectorAll('.changelog-release').length===" + historyCount
-      )
-    )
-      break;
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  if (
-    !(await main.webContents.executeJavaScript(
-      "document.querySelector('#changelog-dialog').open && document.querySelectorAll('.changelog-release').length===" +
-        historyCount
-    ))
-  )
-    throw new Error('Sidebar changelog did not load');
+  if ((await verifyHistory('sidebar-changelog')) !== menuNotes)
+    throw new Error('Sidebar and main menu changelogs differ');
   main.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
   main.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
   await new Promise(resolve => setTimeout(resolve, 100));
