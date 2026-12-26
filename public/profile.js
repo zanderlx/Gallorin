@@ -78,6 +78,7 @@ export function profileContent(horse, state, { importPreview = false, catalog, o
   ).join('')}</ol>`}`;
   const actions = `<div class="profile-actions ${importPreview ? 'import-preview-actions' : ''}">${importPreview ? '<button type="button" class="button secondary" data-action="cancel-import">Cancel Import</button><button type="button" class="button primary" data-action="confirm-import">Import</button>' : sold ? `<span class="gold-text">Sold for ${number(horse.soldFor)} gold · ${e(new Date(horse.soldAt).toLocaleDateString())}</span>` : `${collected ? '' : wildActions(state)}${collected ? `<button class="button secondary horse-export" data-action="export-horse" data-id="${horse.id}" title="Export Horse" aria-label="Export Horse">${icon('upload')}</button><button class="button secondary" data-action="sell" data-id="${horse.id}">${icon('coin')} Sell for ${number(horseSalePrice(horse, state.settings).total)} gold</button>` : ''}`}${sold ? `<button class="text-button" data-action="delete-horse" data-id="${horse.id}">Delete Horse</button>` : ''}</div>`;
   return profileLayout(horse, {
+    state,
     canCare: collected && !sold && !importPreview,
     header,
     info,

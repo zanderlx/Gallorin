@@ -3,13 +3,14 @@ const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 export function parseChangelog(source) {
   if (typeof source !== 'string') throw new Error('Changelog must be text.');
   const entries = [];
+  const versions = new Set();
   let entry, section, phase, group;
   for (const raw of source.split(/\r?\n/)) {
     const line = raw.trim();
     const heading = /^## \[([^\]]+)\] - (?:(.+) - )?(\S+)$/.exec(line);
     if (heading) {
       const [, version, title, date] = heading;
-      if (!versionPattern.test(version) || entries.some(e => e.version === version))
+      if (!versionPattern.test(version) || versions.has(version))
         throw new Error('Invalid or duplicate changelog version.');
       if (
         date !== 'Unreleased' &&
@@ -19,6 +20,7 @@ export function parseChangelog(source) {
       )
         throw new Error('Invalid changelog date.');
       entry = { version, title: title || null, date, summary: [], sections: [], timeline: [] };
+      versions.add(version);
       entries.push(entry);
       section = null;
       phase = null;

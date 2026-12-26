@@ -1,7 +1,9 @@
+import { cosmicSections } from './cosmic-rules.js';
 import { activitySettings } from './foraging-engine.js';
 import { defaultSaleModifiers, saleModifierFields } from './sale-pricing.js';
 import { defaultItemSalePrices } from './item-sales.js';
 import { questDefaults } from './quest-rules.js';
+import { bondSections } from './bond-rules.js';
 import { careSections } from './care-rules.js';
 import { townSections } from './town-settings.js';
 
@@ -88,6 +90,8 @@ export function developerFields(defaults = {}) {
     ],
     'wilds spawn respawn'
   );
+  for (const [tab, rows] of Object.entries(cosmicSections))
+    add('Cosmics', tab, 'cosmics', rows, 'wilds spawn horseshoes boost');
   add('Stables', '', '', [
     {
       key: 'stableCapacity',
@@ -174,7 +178,7 @@ export function developerFields(defaults = {}) {
     'Economy',
     'Horse Sales',
     '',
-    [{ key: 'sellingPrice', label: 'Base Horse Price', hint: 'Gold before bonuses and multipliers.', value: 50 }],
+    [{ key: 'sellingPrice', label: 'Base Horse Price', hint: 'Gold before bonuses and multipliers.', value: 20 }],
     'money sell'
   );
   add(
@@ -276,6 +280,7 @@ export function developerFields(defaults = {}) {
     ],
     'quest targets missions'
   );
+  for (const [tab, rows] of Object.entries(bondSections)) add('Bond', tab, 'bond', rows, 'requests horse friendship');
   for (const [tab, rows] of Object.entries(careSections)) add('Horse Care', tab, 'care', rows, 'horse care');
   for (const [section, rows] of townSections) {
     const store = section === 'General Store Prices';
@@ -319,7 +324,10 @@ export function validateDeveloperChanges(changes, defaults) {
       typeof baseline === 'boolean'
         ? typeof value === 'boolean'
         : (baseline === '' && value === '') ||
-          (Number.isFinite(value) && value >= min && value <= max && Number.isInteger(value * (1 / step)));
+          (Number.isFinite(value) &&
+            value >= min &&
+            value <= max &&
+            Math.round(value * (1 / step)) / (1 / step) === value);
     if (!valid) throw new Error('Invalid value for ' + label + '.');
     return { ...field, value };
   });

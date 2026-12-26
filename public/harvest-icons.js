@@ -1,3 +1,4 @@
+import { shoeById } from './cosmic-rules.js';
 import { html } from './ui.js';
 import { storeItems } from './store-items.js';
 import { harvestItems } from './harvest-rewards.js';
@@ -5,7 +6,7 @@ import { harvestItems } from './harvest-rewards.js';
 const artworkIds = new Set([
   ...harvestItems.map(item => item.id),
   'berry',
-  ...storeItems.filter(item => !item.crop).map(item => item.id)
+  ...storeItems.filter(item => !item.crop).map(item => item.art ?? item.id)
 ]);
 // A folded paper packet with a crop stamp and loose seeds, even at inventory size.
 const stamps = {
@@ -35,8 +36,25 @@ function seedPacket(crop) {
   </svg>`;
 }
 
+function horseshoeArt(tier) {
+  const [metal, rim, stones] = {
+    Iron: ['#888783', '#d0cabe', 0],
+    Silver: ['#b0c4d5', '#f9ffff', 1],
+    Crystal: ['#9676db', '#a3f3fb', 2],
+    Gold: ['#e6a137', '#fff0a4', 3]
+  }[tier];
+  return html`<svg class="harvest-art" viewBox="0 0 80 80" aria-hidden="true">
+    <path d="M9 12L27 9L29 20L24 22C9 72 71 72 56 22L51 20L53 9L71 12L73 22L70 23C89 91 -9 91 10 23L7 22Z" fill="${metal}" stroke="#382617" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M12 15L24 13M56 13L68 15M14 24C-2 84 82 84 66 24" stroke="${rim}" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M17 26C6 77 74 77 63 26" stroke="#493829" stroke-width="5" stroke-dasharray="4 9" fill="none"/>
+    ${[40, 25, 55].slice(0, stones).map(x => html`<path transform="translate(${x} ${x === 40 ? 62 : 56})" d="M0 -8L6 0L0 8L-6 0Z" fill="${rim}" stroke="#634530" stroke-width="1.5"/>`)}
+  </svg>`;
+}
 export function harvestIcon(id) {
+  const shoe = shoeById(id);
+  if (shoe) return horseshoeArt(shoe.tier);
   const product = storeItems.find(item => item.id === id);
+  if (product?.art) id = product.art;
   if (product?.crop) return seedPacket(product.crop);
   if (id === 'flower') id = 'daylily';
   if (!artworkIds.has(id)) return null;

@@ -173,6 +173,18 @@ export class ConfigurationFiles {
       local.cosmic.length === 5 &&
       defaultSpawnSettings.cosmic.slice(0, 5).every(base => local.cosmic.some(item => item.name === base.name));
     const cosmicFiles = {};
+    // Only migrate the complete former default table. Preserve locally tuned odds.
+    const oldRates =
+      Array.isArray(local.cosmic) &&
+      local.cosmic.length === 8 &&
+      defaultSpawnSettings.cosmic.every(({ name, chance }) =>
+        local.cosmic.some(
+          item => item.name === name && item.chance === (['Heavenly', 'Void'].includes(name) ? 0.05 : chance)
+        )
+      );
+    if (oldRates)
+      for (const item of local.cosmic)
+        item.chance = defaultSpawnSettings.cosmic.find(base => base.name === item.name).chance;
     if (upgradeCosmics) {
       const astral = local.cosmic.find(item => item.name === 'Astral');
       const total = local.cosmic.reduce((sum, item) => sum + item.chance, 0);
@@ -242,7 +254,7 @@ export class ConfigurationFiles {
         !catalog.mutations.some(m => m.id === cosmic.mutationId && ['Mutated', 'Cosmic'].includes(m.type))
       )
         throw new Error(`Cosmic ${cosmic.name} needs a registered Cosmic/Mutated mutation ID.`);
-    if (upgradeCosmics) cosmicFiles['spawn-settings.json'] = { ...local, cosmic: settings.cosmic };
+    if (upgradeCosmics || oldRates) cosmicFiles['spawn-settings.json'] = { ...local, cosmic: settings.cosmic };
     for (const p of catalog.palettes)
       if ((p.speciesIds || []).some(id => !catalog.species.some(s => s.id === id)))
         throw new Error('A palette refers to an unknown species ID.');

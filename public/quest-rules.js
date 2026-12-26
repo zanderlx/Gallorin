@@ -1,9 +1,9 @@
 import { localCalendarDate } from './dates.js';
 
 export const questDefaults = {
-  dailyGold: 10,
-  weeklyGold: 50,
-  monthlyGold: 200,
+  dailyGold: 8,
+  weeklyGold: 100,
+  monthlyGold: 400,
   forageMax: 3,
   groomMin: 1,
   groomMax: 2,
@@ -11,7 +11,7 @@ export const questDefaults = {
   feedMax: 3,
   petGoal: 1,
   distinctHorses: true,
-  dailyGoal: 3,
+  dailyGoal: 15,
   weeklyGoal: 3
 };
 

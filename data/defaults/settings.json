@@ -1,6 +1,6 @@
 {
   "horsesPerSearch": 3,
-  "sellingPrice": 50,
+  "sellingPrice": 20,
   "startingGold": 0,
   "activities": { "secondsPerItem": 0.25 },
   "stableCapacity": 50,
@@ -12,18 +12,18 @@
   "applesPerTame": 3,
   "sellOnTameEnabled": true,
   "startingLassos": 5,
-  "itemSalePrices": { "common": 5, "rare": 15, "epic": 25 },
+  "itemSalePrices": { "common": 2, "rare": 6, "epic": 12 },
   "saleModifiers": {
-    "traitBonus": 8,
-    "mutationBonus": 75,
-    "solarMultiplier": 10,
-    "lunarMultiplier": 15,
-    "heavenlyMultiplier": 20,
-    "voidMultiplier": 25,
-    "astralMultiplier": 30,
-    "bloodMoonMultiplier": 30,
-    "auroraMultiplier": 30,
-    "prismaticMultiplier": 30
+    "traitBonus": 2,
+    "mutationBonus": 8,
+    "solarMultiplier": 2,
+    "lunarMultiplier": 2.5,
+    "heavenlyMultiplier": 3,
+    "voidMultiplier": 3.5,
+    "astralMultiplier": 4,
+    "bloodMoonMultiplier": 4,
+    "auroraMultiplier": 4,
+    "prismaticMultiplier": 4
   },
   "searchCooldownEnabled": true,
   "searchCooldownSeconds": 90

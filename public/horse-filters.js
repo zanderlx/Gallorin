@@ -20,6 +20,7 @@ export function horseFilters(horses, catalog) {
         <label class="zone-field">Rarity<select name="rarity"><option value="">All rarities</option>${['cosmic', 'ultra-rare', 'rare', 'uncommon', 'common', 'none'].filter(key => ranks.has(key)).map(key => html`<option value="${key}">${ranks.get(key)}</option>`)}</select></label>
         <label class="zone-field">Gender<select name="gender"><option value="">All genders</option><option>Female</option><option>Male</option></select></label>
         <label><input type="checkbox" name="favorite"> Favorites only</label>
+        <label><input type="checkbox" name="request"> Has Bond request</label>
         <label><input type="checkbox" name="grouped" checked> Group by folder</label>
         <div class="form-actions"><button type="button" class="button secondary" data-clear-filters>Clear filters</button>
         <button type="submit" class="button primary">Done</button></div>

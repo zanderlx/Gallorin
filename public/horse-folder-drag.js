@@ -150,7 +150,7 @@ export function bindHorseFolderDragging(root, services, signal) {
     'dragstart',
     event => {
       const source = event.target.closest('[data-folder-horse]');
-      if (!source || pending) {
+      if (!source || pending || event.target.closest('[data-bond-request]')) {
         event.preventDefault();
         return;
       }

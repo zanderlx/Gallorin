@@ -1,4 +1,11 @@
+import { updateEconomyDefaults } from './economy.js';
+import { advanceCosmics, atLimit, isBonus, period, placeCosmics, resumeShoe, rollCosmic, useShoe } from './cosmics.js';
+import { cosmicRates, totalChance } from '../public/cosmic-rules.js';
 import { questDefaults } from '../public/quest-rules.js';
+import { equip, syncEquipment, migrateEquipment } from './equipment.js';
+import { refreshBonds, fulfillBond } from './bonds.js';
+import { saveBondItem, extraHarvest } from '../public/bond-items.js';
+import { progressAfter } from '../public/bond-rules.js';
 import { completeCare, groom, pet, feed } from './care.js';
 import { refreshQuests, recordForaging, recordCare, claimQuest, resetQuestProgress } from './quests.js';
 import { validateTownSettings } from '../public/town-settings.js';
@@ -44,7 +51,7 @@ import { locationsFor, validateZone } from '../public/zones.js';
 import { catalogFor, validateDefinition, definitionKinds, normalizeSiteTheme } from '../public/definitions.js';
 import { validateKeeper } from '../public/keeper.js';
 import { moveHorseInFolders } from './horse-folders.js';
-import { inventorySalePrice, itemSalePrices } from '../public/item-sales.js';
+import { inventorySalePrice, inventorySaleTotal, itemSalePrices } from '../public/item-sales.js';
 
 const snapshotIntervalMs = 60 * 60 * 1000;
 const backupsPerKind = 20;
@@ -66,7 +73,7 @@ const upgradeBackupPrefixes = [
 ];
 
 /** Applies save-format upgrades to one horse in place and reports which kinds changed. */
-function upgradeHorse(horse) {
+function upgradeHorse(horse, state) {
   const unusedTraits = removeUnusedTraits(horse);
   const version = migrateHorseVersion(horse);
   let details = false;
@@ -75,6 +82,7 @@ function upgradeHorse(horse) {
     details = true;
   }
   const skills = readHorseSkills(horse.skills);
+  skills.bond = progressAfter(skills.bond, state, 0).value;
   if (JSON.stringify(skills) !== JSON.stringify(horse.skills)) {
     horse.skills = skills;
     details = true;
@@ -109,6 +117,7 @@ export class GameStore {
     this.queue = Promise.resolve();
     this.files = new ConfigurationFiles(directory);
     this.rng = options.rng;
+    this.cosmicRng = options.cosmicRng;
     this.horseUpdatePreviews = new Map();
     /** @type {import('./types.js').SaveState | undefined} */
     this.state = undefined;
@@ -148,6 +157,8 @@ export class GameStore {
         horses: [],
         sold: [],
         starterLassosGranted: true,
+        equipmentVersion: 1,
+        economyVersion: 1,
         inventory: startingLassos ? [{ id: 'lasso', name: 'Lassos', type: 'gear', count: startingLassos }] : [],
         transactions: [],
         encounters: {},
@@ -157,17 +168,8 @@ export class GameStore {
       };
       await this.persist(this.state, false);
     }
-    // Older saves copied the bundled prices even when the player never edited them.
-    const prices = this.state.settings.itemSalePrices;
-    if (
-      existingSave &&
-      !this.state.settings.customItemSalePrices &&
-      prices?.common === 1 &&
-      prices.rare === 5 &&
-      prices.epic === 15 &&
-      Object.keys(prices).length === 3
-    )
-      delete this.state.settings.itemSalePrices;
+    resumeShoe(this.state, Date.now());
+    if (existingSave) updateEconomyDefaults(this.state);
     this.state.settings = withLocalDefaults(this.defaults, this.state.settings);
     delete this.state.settings.websiteThemeMode;
     if (this.state.library?.siteThemes)
@@ -193,10 +195,21 @@ export class GameStore {
     await this.addDefaultTraits();
     await this.removeUnusedSpeciesTraits();
     await this.upgradeHorses();
+    if (this.state.equipmentVersion !== 1) {
+      const next = this.snapshot();
+      migrateEquipment(next);
+      await copyFile(
+        this.file,
+        join(this.directory, 'backups', 'pre-equipment-' + Date.now() + '-' + randomUUID() + '.json')
+      );
+      await this.persist(next, false);
+      this.state = next;
+    }
     await this.initializeOwnerIdentity();
     await this.readConfiguration();
     if (!this.state.starterLassosGranted) await this.grantLegacyLassos();
     await this.pruneOldBackups();
+    this.nextBase = atLimit(this.state) ? Infinity : Date.now() + period(this.state);
     return this;
   }
   async grantLegacyLassos() {
@@ -353,7 +366,7 @@ export class GameStore {
   // Save-only upgrades run once at startup; imported horses get the same upgrade on import.
   async upgradeHorses() {
     const next = this.snapshot();
-    const results = horseRecords(next).map(upgradeHorse);
+    const results = horseRecords(next).map(horse => upgradeHorse(horse, next));
     const colorsChanged = results.some(result => result.colors);
     if (colorsChanged) next.horseColorNoticePending = true;
     const prefixes = [
@@ -531,8 +544,41 @@ export class GameStore {
     this.queue = run.catch(() => {});
     return run;
   }
+  async advanceClock(now) {
+    if (Math.min(this.nextBase, this.state.activeShoe?.nextAt ?? Infinity) > now) return;
+    await this.readConfiguration();
+    const next = this.snapshot();
+    const { changed, nextBase } = advanceCosmics(
+      next,
+      this.getCatalog(next),
+      this.nextBase,
+      this.cosmicZone,
+      this.cosmicRng,
+      now
+    );
+    if (changed) {
+      // Automatic rolls must preserve the player's one-step undo.
+      await this.persist(next, false);
+      this.state = next;
+    }
+    this.nextBase = nextBase;
+  }
+  tickCosmics({ closing = false, zone = undefined } = {}) {
+    const run = this.queue.then(async () => {
+      await this.advanceClock(Date.now());
+      if (zone !== undefined) this.cosmicZone = zone;
+      if (closing && this.state.activeShoe) {
+        const next = this.snapshot();
+        await this.persist(next, false);
+        this.state = next;
+      }
+    });
+    this.queue = run.catch(() => {});
+    return run;
+  }
   action(type, payload = {}, receipt = {}) {
     const run = this.queue.then(async () => {
+      await this.advanceClock(Date.now());
       await this.readConfiguration();
       const next = this.snapshot();
       const catalog = this.getCatalog(next);
@@ -545,6 +591,14 @@ export class GameStore {
         return next;
       }
       const refreshed = refreshQuests(next);
+      if (type === 'refresh-bonds') {
+        const prior = JSON.stringify(next.bonds);
+        refreshBonds(next, Date.now(), this.rng);
+        if (!refreshed && prior === JSON.stringify(next.bonds)) return this.state;
+        await this.persist(next, false);
+        this.state = next;
+        return next;
+      }
       if (type === 'refresh-quests') {
         if (!refreshed) return this.state;
         // Calendar housekeeping must not replace the player's one-step undo.
@@ -552,7 +606,18 @@ export class GameStore {
         this.state = next;
         return next;
       }
-      if (['care-groom', 'care-feed', 'care-pet'].includes(type)) {
+      if (type === 'generate-bonds') {
+        if (next.settings.developerSettingsVisible !== true)
+          throw Error('Enable Developer Settings to generate requests.');
+        refreshBonds(next, Date.now(), this.rng, true);
+      } else if (type === 'fulfill-bond') {
+        receipt.bond = fulfillBond(next, payload);
+      } else if (type === 'equip-care') {
+        equip(next, payload);
+      } else if (type === 'save-bond-item') {
+        saveBondItem(next, payload, 'care-' + randomUUID());
+        syncEquipment(next);
+      } else if (['care-groom', 'care-feed', 'care-pet'].includes(type)) {
         const id = type.slice(5);
         completeCare(next, payload, id, { feed, pet, groom }[id]);
         recordCare(next, id, payload.id);
@@ -566,6 +631,12 @@ export class GameStore {
         if (next.settings.developerSettingsVisible !== true)
           throw new Error('Enable Developer Settings to reset quests.');
         resetQuestProgress(next);
+      } else if (type === 'force-cosmic') {
+        if (next.settings.developerSettingsVisible !== true)
+          throw Error('Enable Developer Settings to force a Cosmic roll.');
+        rollCosmic(next, catalog, this.cosmicRng, 1, true);
+      } else if (type === 'use-horseshoe') {
+        useShoe(next, payload.id, catalog, this.cosmicRng, Date.now());
       } else if (type === 'claim-quest') {
         claimQuest(next, payload);
       } else if (type === 'complete-forage') {
@@ -583,7 +654,9 @@ export class GameStore {
           throw new Error('Choose valid forage totals.');
         if (next.foragingReceipts?.some(receipt => receipt.id === payload.roundId)) return this.state;
         recordForaging(next, payload.counts);
-        const rewards = Object.entries(payload.counts).flatMap(([food, count]) => forageRewards(food, count));
+        const rewards = Object.entries(payload.counts).flatMap(([food, count]) =>
+          forageRewards(food, count, extraHarvest(next, food, 'foraging'))
+        );
         for (const reward of rewards) addItem(next, reward);
         next.foragingReceipts = [...(next.foragingReceipts || []).slice(-63), { id: payload.roundId, rewards }];
       } else if (type === 'developer-settings') {
@@ -608,6 +681,8 @@ export class GameStore {
           if (scope === 'itemSalePrices') next.settings.customItemSalePrices = true;
           if (key === 'searchCooldownEnabled' && !value) next.searchAvailableAt = 0;
         }
+        if (totalChance(cosmicRates(next.settings, catalog.spawning)) > 100)
+          throw Error('Combined Cosmic chances cannot exceed 100%.');
         const q = next.settings.quests;
         for (const id of ['feed', 'groom']) {
           if ((q?.[id + 'Min'] ?? questDefaults[id + 'Min']) > (q?.[id + 'Max'] ?? questDefaults[id + 'Max']))
@@ -678,10 +753,13 @@ export class GameStore {
         const unitPrice = selling ? inventorySalePrice(item, next.settings) : 0;
         if (selling && payload.unitPrice !== undefined && payload.unitPrice !== unitPrice)
           throw new Error('The sale price changed. Reopen the sale to see the current price.');
-        const amount = unitPrice * payload.count;
+        const amount = selling ? inventorySaleTotal(item, next.settings, payload.count) : 0;
+        if (selling && payload.total !== undefined && payload.total !== amount)
+          throw Error('The sale price changed. Reopen the sale to see the current price.');
         if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(next.gold + amount))
           throw new Error('This sale would exceed the supported gold balance.');
         item.count -= payload.count;
+        if (item.durability) delete item.wear;
         if (!item.count) next.inventory.splice(index, 1);
         if (selling) {
           next.gold += amount;
@@ -726,6 +804,7 @@ export class GameStore {
         // Zones are never left empty; the cooldown only gates searching for a fresh set.
         if (type === 'search' || !next.encounters[location.id]?.length) {
           const searchNumber = next.searches[location.id] || 0;
+          const bonuses = next.encounters[location.id]?.filter(isBonus) ?? [];
           next.encounters[location.id] = createEncounters(
             catalog,
             location.id,
@@ -734,10 +813,12 @@ export class GameStore {
             location,
             this.rng
           );
+          next.encounters[location.id].push(...bonuses);
           next.searches[location.id] = searchNumber + 1;
           if (type === 'search' && next.settings.searchCooldownEnabled)
             next.searchAvailableAt = Date.now() + next.settings.searchCooldownSeconds * 1000;
         }
+        placeCosmics(next, catalog, location, this.cosmicRng);
       } else if (type === 'catch' || (type === 'sell' && payload.tame === true)) {
         const selling = type === 'sell';
         if (selling && next.settings.sellOnTameEnabled === false) throw new Error('Selling during taming is disabled.');
@@ -766,7 +847,7 @@ export class GameStore {
           if (index < 0) continue;
           const location = locationsFor(catalog, next).find(l => l.id === key && l.enabled);
           // Replace only the removed slot, atomically with its capture.
-          if (location)
+          if (location && !isBonus(horse))
             next.encounters[key].splice(
               index,
               1,
@@ -794,7 +875,7 @@ export class GameStore {
           caughtAt,
           originalOwner: horse.originalOwner || { id: randomUUID(), name: 'Unknown' }
         };
-        upgradeHorse(imported);
+        upgradeHorse(imported, next);
         next.horses.push(imported);
       } else if (type === 'move-horse-folder') {
         moveHorseInFolders(next, payload);
@@ -1161,12 +1242,19 @@ export class GameStore {
         if (!catalog.siteThemes.some(t => t.id === payload.id)) throw new Error('Choose an available app theme.');
         next.settings.websiteTheme = payload.id;
       } else if (type === 'backup') {
+        // A restored boost resumes at the instant this backup was taken.
+        if (next.activeShoe) next.savedAt = new Date().toISOString();
         await writeDurable(
           join(this.directory, 'backups', `save-${Date.now()}-${randomUUID().slice(0, 8)}.json`),
           JSON.stringify(next, null, 2) + '\n',
           { exclusive: true }
         );
       } else throw new Error('Unknown action.');
+      if (type === 'developer-settings' || type === 'save-bond-item' || type === 'sell' || type.startsWith('care-')) {
+        if (type === 'developer-settings' && Object.keys(payload).some(key => key.startsWith('bond.level')))
+          for (const horse of next.horses) horse.skills.bond = progressAfter(horse.skills.bond, next, 0).value;
+        if (next.bonds) refreshBonds(next, Date.now(), this.rng);
+      }
       synchronizeCosmicPalettes(horseRecords(next), catalog);
       const previousHorses = new Map(horseRecords(this.state).map(horse => [horse.id, horse]));
       for (const horse of horseRecords(next)) {
@@ -1209,6 +1297,9 @@ export class GameStore {
           { 'starting-lassos.json': next.settings.startingLassos }
         );
       } else await this.persist(next);
+      if (atLimit(next)) this.nextBase = Infinity;
+      else if (this.nextBase === Infinity || period(this.state) !== period(next))
+        this.nextBase = Date.now() + period(next);
       this.state = next;
       if (type === 'apply-horse-updates') this.horseUpdatePreviews.delete(payload.token);
       // Each action builds a fresh copy, so the stored state is returned without cloning it again.

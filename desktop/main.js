@@ -321,6 +321,9 @@ async function start() {
     return result;
   });
   const menuURL = pathToFileURL(join(root, 'desktop/menu.html')).href + '?game=' + encodeURIComponent(origin);
+  ipcMain.handle('menu-cosmics', event =>
+    event.sender === main.webContents && event.senderFrame.url === menuURL ? backend.menuCosmics() : null
+  );
   ipcMain.handle('desktop-logo', event =>
     event.sender === main.webContents ? brandLogo('pause', 72, 'pause-logo') : ''
   );

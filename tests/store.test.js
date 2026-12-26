@@ -89,7 +89,10 @@ test('developer edits persist atomically, exclude unknown keys and restore inher
     'itemSalePrices.common': 19,
     'town.sale-apple': 0,
     'activities.secondsPerItem': 1.25,
-    'saleModifiers.lunarMultiplier': 2.5,
+    'saleModifiers.lunarMultiplier': 7.5,
+    'town.price-luxury-brush': 70,
+    'town.firstPlotPrice': 5,
+    'town.plotIncrement': 2,
     'town.price-lasso': 10,
     appleTamingEnabled: false,
     searchCooldownEnabled: false,
@@ -408,7 +411,7 @@ test('selling retains complete horse history and concurrent duplicate sales cann
     .filter(([key]) => !['Mane', 'Tail', 'Eye Color'].includes(key))
     .flatMap(([, values]) => values)
     .filter(value => !['None', 'Awaiting species data'].includes(value)).length;
-  const expectedPrice = store.state.settings.sellingPrice + optionalTraits * 8 + horse.mutations.length * 75;
+  const expectedPrice = store.state.settings.sellingPrice + optionalTraits * 2 + horse.mutations.length * 8;
   await store.action('catch', { id: horse.id });
   const results = await Promise.allSettled([
     store.action('sell', { id: horse.id }),

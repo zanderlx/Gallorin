@@ -1,13 +1,23 @@
+import { shoeById, weeklyStock } from '../public/cosmic-rules.js';
+import { questCalendar } from '../public/quest-rules.js';
 import { randomUUID } from 'node:crypto';
-import { storeItems, purchasePrice, freeItemLimit } from '../public/store-items.js';
+import { shopItems, purchasePrice, freeItemLimit } from '../public/store-items.js';
 import { tamingOptions } from '../public/taming.js';
 
-export function addItem(state, { id, name, type, count, rarity }) {
+export function addItem(state, { id, name, type, count, rarity, art, durability, family, price }) {
   state.inventory ??= [];
   const stack = state.inventory.find(item => item.id === id && item.type === type);
   const total = (stack?.count ?? 0) + count;
   if (!Number.isSafeInteger(total)) throw new Error('Inventory is full.');
-  const item = { id, name, type, count: total, ...(rarity && { rarity }) };
+  const item = {
+    id,
+    name,
+    type,
+    count: total,
+    ...(durability && { durability, family, price }),
+    ...(art && { art }),
+    ...(rarity && { rarity })
+  };
   if (stack) Object.assign(stack, item);
   else state.inventory.push(item);
 }
@@ -18,6 +28,7 @@ export function takeItem(state, id, type, count) {
   if (!stack || !Number.isSafeInteger(stack.count) || stack.count < count)
     throw new Error('Not enough items in your inventory.');
   stack.count -= count;
+  if (stack.durability) delete stack.wear;
   if (!stack.count) state.inventory.splice(index, 1);
 }
 
@@ -32,7 +43,7 @@ export function payForTaming(state, method) {
 }
 
 export function checkout(state, items) {
-  if (!Array.isArray(items) || !items.length || items.length > storeItems.length)
+  if (!Array.isArray(items) || !items.length || items.length > shopItems(state).length)
     throw new Error('Choose items for your basket.');
   const seen = new Set();
   for (const entry of items) {
@@ -44,12 +55,18 @@ export function checkout(state, items) {
 }
 
 export function buyItem(state, id, count = 1) {
-  const item = storeItems.find(entry => entry.id === id);
+  const item = shopItems(state).find(entry => entry.id === id);
   if (!item) throw new Error('Choose an item from the General Store.');
   const unitPrice = purchasePrice(state, item);
   if (!unitPrice && count > freeItemLimit) throw new Error('Choose a smaller quantity.');
   const total = unitPrice * count;
   if (!Number.isSafeInteger(total) || state.gold < total) throw new Error('You don’t have enough gold.');
+  if (shoeById(id)) {
+    const week = questCalendar().weekly.key;
+    if (count > weeklyStock(state, item, week)) throw Error('Not enough weekly stock. Horseshoes restock on Monday.');
+    if (state.shoePurchases?.week !== week) state.shoePurchases = { week };
+    state.shoePurchases[id] = (state.shoePurchases[id] ?? 0) + count;
+  }
   addItem(state, { ...item, name: id === 'lasso' ? 'Lassos' : item.name, count });
   state.gold -= total;
   state.transactions.push({

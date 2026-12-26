@@ -1,3 +1,4 @@
+import { shoeReward } from './cosmic-rules.js';
 import { html, raw, icon, icons, number, setHTML } from './ui.js';
 import { careObjectives, questCalendar, questPeriods, questGold, questPreviews, questsDue } from './quest-rules.js';
 
@@ -48,7 +49,7 @@ function countdown(end, now = new Date()) {
   );
 }
 
-function notice(item, gold) {
+function notice(item, gold, shoe) {
   const { id, target, progress, claimed } = item;
   const disabled = questPreviews[id];
   const complete = !disabled && progress === target;
@@ -60,7 +61,7 @@ function notice(item, gold) {
     : claimed
       ? html`<span class="quest-paid">${raw(icon('check'))} Claimed</span>`
       : complete
-        ? html`<button type="button" class="button primary" data-claim="${id}" aria-label="Claim ${number(gold)} gold for ${title(item)}">Claim ${reward}</button>`
+        ? html`<button type="button" class="button primary" data-claim="${id}" aria-label="Claim ${number(gold)} gold${shoe ? ' and ' + shoe.count + ' ' + shoe.name + (shoe.count === 1 ? '' : 's') : ''} for ${title(item)}">Claim ${reward}</button>`
         : html`${reward}${
             destination
               ? html`<button type="button" class="button secondary" data-period="${destination}">View ${destination === 'daily' ? 'dailies' : 'weeklies'} ${raw(icon('arrow'))}</button>`
@@ -71,6 +72,7 @@ function notice(item, gold) {
   return html`<li class="quest-notice" data-quest="${id}" data-status="${status}">
     ${emblem(id)}
     <div class="quest-task"><h2>${title(item)}</h2>
+    ${shoe && !claimed ? html`<small>+ ${shoe.count} ${shoe.name}${shoe.count === 1 ? '' : 's'}</small>` : ''}
     ${
       disabled || claimed
         ? ''
@@ -104,9 +106,9 @@ function contents(state) {
     <p>Resets in <strong data-countdown>${countdown(end)}</strong> · ${reset} at midnight</p>
   </header>
   <div class="shop-tabs quest-tabs" role="group" aria-label="Quest periods">${tabs}</div>
-  <ul class="quest-list">${items.map(item => notice(item, questGold(state, selected)))}
+  <ul class="quest-list">${items.map(item => notice(item, questGold(state, selected), shoeReward(state, item.id)))}
     ${Array.from({ length: slots - items.length }, () => html`<li class="quest-notice quest-vacancy">${emblem('empty')}<div class="quest-task"><h2>Coming Soon...</h2></div></li>`)}</ul>
-  <p class="quest-note">Claim gold before reset. Only available quests count toward progress.</p>`;
+  <p class="quest-note">Claim rewards before reset. Only available quests count toward progress.</p>`;
 }
 
 export function questBoardPage(state) {
@@ -134,7 +136,11 @@ export function bindQuestBoard(root, state, { action, notify, renderChrome }) {
     try {
       state = await action(type, payload);
       if (!board.isConnected) return;
-      if (type === 'claim-quest') renderChrome();
+      if (type === 'claim-quest') {
+        renderChrome();
+        const shoe = shoeReward(state, payload.id);
+        if (shoe) notify(shoe.name + ' × ' + shoe.count + ' added to Inventory → Gear.');
+      }
       paint(board.contains(document.activeElement));
     } catch (error) {
       if (type === 'refresh-quests') retryAt = Date.now() + 30000;

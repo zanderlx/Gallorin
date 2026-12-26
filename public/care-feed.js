@@ -1,11 +1,12 @@
 import { html, setHTML } from './ui.js';
+import { preferenceXP } from './bond-rules.js';
 import { careFoods } from './care-rules.js';
 import { harvestIcon } from './harvest-icons.js';
 import { itemCount } from './store-items.js';
 
-export function feeding(state, rules, blocked) {
-  const choices = careFoods.filter(
-    food => rules['allow-' + food.id] && itemCount(state, food.id, 'food') >= rules.feedCost
+export function feeding(state, rules, blocked, horse) {
+  const choices = [...careFoods, ...(state.bondItems ?? []).filter(i => i.custom && i.type === 'food')].filter(
+    food => rules['allow-' + food.id] !== false && itemCount(state, food.id, 'food') >= rules.feedCost
   );
   return {
     disabled: !!blocked || !choices.length,
@@ -16,9 +17,10 @@ export function feeding(state, rules, blocked) {
          ({
            id,
            name,
+           art,
            rarity
-         }) => html`<button class="care-method" data-treat="${id}" aria-pressed="false" ${blocked ? 'disabled' : ''}>
- ${harvestIcon(id)}<span>${name}<small>${rarity} · +${rules[rarity + 'XP']} XP</small></span>×${itemCount(state, id, 'food')}</button>`
+         }) => html`<button class="care-method" data-treat="${id}" data-art="${art ?? id}" data-name="${name}" aria-pressed="false" ${blocked ? 'disabled' : ''}>
+ ${harvestIcon(art ?? id)}<span>${name}<small>${rarity} · +${horse ? preferenceXP(horse, { id }, state, rules[rarity + 'XP']) : rules[rarity + 'XP']} XP</small></span>×${itemCount(state, id, 'food')}</button>`
        )}</div>`
      : html`<small>No treats available. Each feeding uses ${rules.feedCost} of one kind.</small>
  <a href="#town/garden">Garden →</a><a href="#activities/foraging">Wilds Foraging →</a>`
@@ -37,7 +39,7 @@ export function offerTreat(stage, root, { rules, finish }) {
     choice = button.dataset.treat;
     stage.disabled = false;
     for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
-    setHTML(target, harvestIcon(choice));
+    setHTML(target, harvestIcon(button.dataset.art));
     const image = button.querySelector('img');
     const setCursor = () => {
       if (choice !== button.dataset.treat || !image.naturalWidth) return;
@@ -50,7 +52,7 @@ export function offerTreat(stage, root, { rules, finish }) {
     };
     if (image.complete) setCursor();
     else image.addEventListener('load', setCursor, { once: true });
-    const name = careFoods.find(f => f.id === choice).name;
+    const name = button.dataset.name;
     status.textContent = 'Offer ' + name + ' ×' + rules.feedCost;
     stage.setAttribute('aria-label', status.textContent);
   }

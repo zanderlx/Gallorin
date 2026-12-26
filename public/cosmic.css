@@ -1,0 +1,82 @@
+.inventory-item-actions:has([data-use-shoe]) {
+  grid-template-columns: 1fr 1fr auto;
+}
+.inventory-item-actions:has([data-use-shoe]) button {
+  min-width: 0;
+  padding-inline: 7px;
+}
+.shoe-active [data-use-shoe] {
+  opacity: 0.65;
+}
+#cosmic-hud {
+  position: fixed;
+  z-index: 21;
+  left: 14px;
+  bottom: calc(var(--music-player-height, 0px) + 9px);
+}
+body:has(#cosmic-hud:not([hidden])) #sidebar {
+  padding-bottom: 62px;
+}
+.cosmic-indicator {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 11px;
+  color: var(--gold);
+  background: var(--panel-deep);
+  border: 1px solid var(--gold-soft);
+  border-radius: var(--radius-card);
+  font: 600 15px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+.cosmic-indicator .harvest-art {
+  width: 34px;
+  height: 34px;
+}
+#cosmic-details {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 260px;
+  max-height: calc(100dvh - var(--music-player-height, 0px) - 75px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 13px;
+  display: none;
+  gap: 5px;
+  color: var(--text);
+  background: var(--panel-deep);
+  border: 1px solid var(--gold-soft);
+  border-radius: var(--radius-card);
+  line-height: 1.4;
+  font-size: 14px;
+  box-shadow: 0 4px 18px #0006;
+}
+#cosmic-details strong,
+.cosmic-count {
+  color: var(--gold);
+}
+#cosmic-hud:is(:hover, :focus-within) #cosmic-details {
+  display: grid;
+}
+@media (max-width: 900px) {
+  #cosmic-hud {
+    left: 8px;
+    bottom: calc(var(--music-player-height, 0px) + 4px);
+  }
+  .cosmic-indicator {
+    min-height: 32px;
+    font-size: 13px;
+    gap: 4px;
+    padding: 2px 6px;
+  }
+  .cosmic-indicator .harvest-art {
+    width: 26px;
+    height: 26px;
+  }
+  body:has(#cosmic-hud:not([hidden])) #main {
+    padding-bottom: calc(var(--music-player-height, 100px) + 48px);
+  }
+}

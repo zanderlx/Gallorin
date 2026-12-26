@@ -68,7 +68,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-counter="sell"]');
   assert.ok(await run(() => !!document.querySelector('.shop-empty')));
   await post('save-profile', { name: 'Keeper', about: 'i<3horses', avatarSeed: 11 });
-  await post('current-gold', { gold: 300 });
+  await post('current-gold', { gold: 1120 });
   await win.loadURL(origin + '/?test=town#town/store');
   await waitFor(() => !!document.querySelector('[data-product]'));
   for (const id of ['lasso', 'apple-tree-seed', 'brush']) {
@@ -79,7 +79,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-remove="brush"]');
   await shot('basket');
   await click('.shop-dialog [type="submit"]');
-  await waitFor(() => document.querySelector('.gold-balance strong').textContent === '160');
+  await waitFor(() => document.querySelector('.gold-balance strong').textContent === '460');
   assert.ok(await run(() => document.querySelector('[data-product="lasso"]').textContent.includes('6 owned')));
   await go('town/garden');
   await click('[data-plot=""]');
@@ -94,7 +94,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-lock="next"]');
   assert.ok(await run(() => document.querySelector('[data-action="buy-plot"]').disabled));
   await click('[data-back]');
-  await post('current-gold', { gold: 650 });
+  await post('current-gold', { gold: 2080 });
   for (const plot of [4, 5]) await post('buy-plot', { plot });
   await post('buy-item', { id: 'flower-seed' });
   const ids = ['carrot-seed', 'flower-seed', 'peach-tree-seed', 'berry-bush-seed'];
@@ -146,7 +146,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
       const key = theme + width;
       await go('town/store');
       assert.equal(await run(() => document.documentElement.dataset.theme), theme);
-      assert.equal(await run(() => document.querySelectorAll('[data-product]').length), 9);
+      assert.equal(await run(() => document.querySelectorAll('[data-product]').length), 19);
       assert.ok(
         await run(
           () =>
@@ -284,7 +284,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await waitFor(
     () => !document.querySelector('[data-product="apple"]') && !document.querySelector('.shop-dialog').open
   );
-  await post('current-gold', { gold: 5000 });
+  await post('current-gold', { gold: 10650 });
   for (let plot = 6; plot < 12; plot++) await post('buy-plot', { plot });
   await win.loadURL(origin + '/?test=plots#town/garden');
   await waitFor(() => !!document.querySelector('[data-turn="1"]'));

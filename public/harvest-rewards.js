@@ -92,12 +92,16 @@ export const HARVESTS = {
 export const harvestItems = Object.values(HARVESTS).flat();
 export const HARVEST_PER_ITEM = 10;
 
-export function forageRewards(food, harvested) {
-  return splitHarvest(food, Math.floor(harvested / HARVEST_PER_ITEM));
+export function forageRewards(food, harvested, extras = []) {
+  return splitHarvest(food, Math.floor(harvested / HARVEST_PER_ITEM), extras);
 }
 
-export function splitHarvest(food, count) {
-  const quotas = HARVESTS[food].map((item, index) => ({
+export function splitHarvest(food, count, extras = []) {
+  const total = 100 + extras.reduce((n, i) => n + i.weight, 0);
+  const pool = extras.length
+    ? [...HARVESTS[food], ...extras].map(i => ({ ...i, chance: (i.custom ? i.weight : i.chance * 100) / total }))
+    : HARVESTS[food];
+  const quotas = pool.map((item, index) => ({
     item,
     index,
     exact: count * item.chance,
@@ -111,5 +115,12 @@ export function splitHarvest(food, count) {
   }
   return quotas
     .filter(row => row.count > 0)
-    .map(({ item, count }) => ({ id: item.id, name: item.name, type: 'food', rarity: item.rarity, count }));
+    .map(({ item, count }) => ({
+      id: item.id,
+      name: item.name,
+      type: 'food',
+      rarity: item.rarity,
+      count,
+      ...(item.custom && { art: item.art })
+    }));
 }

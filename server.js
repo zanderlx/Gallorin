@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { replaceDurable } from './src/durable-file.js';
+import { isBonus } from './src/cosmics.js';
 import { GameStore } from './src/store.js';
 import { listenLocal } from './src/local-server.js';
 
@@ -146,7 +147,10 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/export') {
       await store.refreshConfiguration();
       res.setHeader('Content-Disposition', 'attachment; filename="gallorin-backup.json"');
-      return send(res, 200, { state: store.snapshot(), catalog: store.getCatalog(), defaults });
+      await store.tickCosmics();
+      const state = store.snapshot();
+      if (state.activeShoe) state.savedAt = new Date().toISOString();
+      return send(res, 200, { state, catalog: store.getCatalog(), defaults });
     }
     if (req.method === 'POST' && ['/api/action', '/api/stable-layout'].includes(url.pathname)) {
       if (
@@ -171,6 +175,12 @@ const server = createServer(async (req, res) => {
         return send(res, 200, next);
       }
       const { type, payload } = JSON.parse(body);
+      if (type === 'cosmic-status') {
+        await store.tickCosmics({ zone: typeof payload?.zone === 'string' ? payload.zone : null });
+        const horses = store.state.encounters[store.cosmicZone];
+        const arrivals = Array.isArray(horses) ? horses.filter(h => isBonus(h) && !payload?.known?.includes(h.id)) : [];
+        return send(res, 200, { waiting: store.state.waitingCosmics ?? [], arrivals });
+      }
       if (type === 'preview-horse-updates') return send(res, 200, await store.previewHorseUpdates(payload));
       const receipt = {};
       const state = await store.action(type, payload, receipt);
@@ -191,16 +201,27 @@ const server = createServer(async (req, res) => {
     send(res, error.code === 'ENOENT' ? 404 : 400, { error: error.code === 'ENOENT' ? 'Not found.' : error.message });
   }
 });
+export async function menuCosmics() {
+  await store.tickCosmics({ zone: null });
+  return { waiting: store.state.waitingCosmics?.length ?? 0, shoe: store.state.activeShoe };
+}
 export const serverReady = listenLocal(server, port).then(origin => {
   console.log(`Gallorin is ready at ${origin}`);
   return origin;
 });
 serverReady.catch(() => {}); // CLI errors are reported by the existing error handler.
+// The desktop menu and minimized renderer can be idle or throttled.
+const cosmicTimer = setInterval(() => {
+  void store.tickCosmics().catch(error => console.error('Cosmic clock:', error.message));
+}, 1000);
+cosmicTimer.unref();
 export async function closeGameServer() {
+  clearInterval(cosmicTimer);
   await /** @type {Promise<void>} */ (
     new Promise((resolve, reject) => server.close(error => (error ? reject(error) : resolve())))
   );
   await music.queue;
+  await store.tickCosmics({ closing: true });
   await store.queue; // Let every accepted write finish before desktop shutdown or updates.
 }
 server.on('error', error => {

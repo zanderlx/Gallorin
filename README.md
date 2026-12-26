@@ -1,8 +1,8 @@
 <div align="center">
 
-![Gallorin v1.5.2](docs/assets/gallorin-banner.svg)
+![Gallorin v1.5.3](docs/assets/gallorin-banner.svg)
 
-# Gallorin v1.5.2
+# Gallorin v1.5.3
 
 **Desktop horse collection game · Windows**
 
@@ -18,15 +18,20 @@
 
 The installer includes everything needed. Players do not need Node.js, Git, npm, or the source folder.
 
-Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Changelog**, and **Preferences**. Use Preferences to manage themes, audio, and saves.
+Select your avatar for **My Profile**. Open **Changelog** from the main menu or beside **Home** in the sidebar. Use **Newer**, **Older** or the version list to browse releases. Use Preferences to manage themes, audio, and saves.
 
 **Future updates:** the installed app checks for published releases. Select the cog beside your profile, then **Check For Updates**, choose **Download**, then **Restart and Install**. You can update inside the app without downloading another installer manually. Saves and personal settings are retained.
 
 ## Features
 
-- Explore zones and watch for Cosmic horses, including Blood Moon, Aurora, and Prismatic. Tame wild horses with a lasso or three apples by default. Older saves receive five extra lassos once.
+- Tame wild horses with a lasso or three apples by default. Older saves receive five extra lassos once.
+- While Gallorin is open, there’s a chance of a Cosmic sighting every 10 minutes. Up to three Cosmics can wait for you across the Wilds. Searches leave them in place.
+- Earn horseshoes from quests or buy limited weekly stock at the General Store. Use one from Inventory → Gear for bonus rolls. Unused boost time carries over when you close the game.
 - Rename, favorite, import, or export horses. Sell horses when naming a new catch or later from your stable.
 - Open a horse in Stables → My Horses and choose Care. The Care guide explains each activity. Follow the highlighted step during a Full Wash. To pet your horse, hold the left mouse button and stroke its coat where the hand appears. Grooming, petting and feeding treats from the Garden or Wilds Foraging earn Bond XP and count toward daily quests.
+- Select a bubble on a My Horses card to fulfill a Bond request or accept a gift. Filter by Has Bond request to find them across folders. Open the Bond bar in Care to discover preferences.
+- Browse the General Store by category or search by item name, type or rarity. Choose a brush, soap and hose in Care. Higher tiers last longer and earn more Bond XP. Inventory shows remaining durability.
+- Create treats and grooming supplies in Compendium → Care Items. Choose which items horses request and how much Bond XP they give. Adjust request timing, level requirements and preference bonuses in Developer Settings → Bond.
 - Grow five crops in the Garden. Each plant can yield several varieties, and each harvest shows what went into Inventory. The Garden guide covers planting, picking and how crops grow while the game is closed.
 - Check the Quest Board in Town for daily, weekly, and monthly goals. Open the board’s guide to learn how goals count. A gift icon marks claimable gold, and the countdown shows how long you have to collect it. Progress stays on this computer, and unclaimed rewards expire at each local reset.
 - Collect food in timed or untimed Wilds Foraging rounds. Press Escape to pause, then resume or start over when you return.

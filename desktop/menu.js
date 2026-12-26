@@ -2,6 +2,25 @@ import { bindTextButtonSounds } from '../public/button-sounds.js';
 import { effectForEvent } from '../public/music-effects.js';
 import { bindChangelog } from './changelog.js';
 import { createAudioSettings } from '../public/audio-settings.js';
+import { shoeTime, shoeById } from '../public/cosmic-rules.js';
+async function menuCosmics() {
+  const status = await window.desktopMenu.cosmics();
+  if (!status) return;
+  const line = document.querySelector('#menu-cosmics');
+  const time = status.shoe && shoeTime(status.shoe);
+  line.textContent = [
+    status.waiting
+      ? '✦ ' + status.waiting + ' Cosmic' + (status.waiting === 1 ? '' : 's') + ' waiting in the Wilds'
+      : '',
+    time ? shoeById(status.shoe.id).name + ' · ' + time : ''
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  line.hidden = !line.textContent;
+}
+void menuCosmics();
+setInterval(menuCosmics, 1000);
+
 bindTextButtonSounds(document, async () => {
   const library = await window.desktopMenu.musicSettings();
   const track = library && effectForEvent(library, 'effect/button-click');

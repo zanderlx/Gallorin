@@ -3,18 +3,18 @@ import { cosmicNames } from './cosmic-types.js';
 const multiplierKey = name => (name === 'Blood Moon' ? 'bloodMoonMultiplier' : `${name.toLowerCase()}Multiplier`);
 
 export const defaultSaleModifiers = {
-  traitBonus: 8,
-  mutationBonus: 75,
+  traitBonus: 2,
+  mutationBonus: 8,
   skillLevelBonus: 8,
   wingLevelBonus: 8,
-  solarMultiplier: 10,
-  lunarMultiplier: 15,
-  heavenlyMultiplier: 20,
-  voidMultiplier: 25,
-  astralMultiplier: 30,
-  bloodMoonMultiplier: 30,
-  auroraMultiplier: 30,
-  prismaticMultiplier: 30
+  solarMultiplier: 2,
+  lunarMultiplier: 2.5,
+  heavenlyMultiplier: 3,
+  voidMultiplier: 3.5,
+  astralMultiplier: 4,
+  bloodMoonMultiplier: 4,
+  auroraMultiplier: 4,
+  prismaticMultiplier: 4
 };
 export const saleModifierFields = [
   ['traitBonus', 'Gold Per Trait', 'Excludes Mane, Tail, and Eye Color'],

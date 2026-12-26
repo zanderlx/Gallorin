@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('gallorinMusic', {
 });
 contextBridge.exposeInMainWorld('desktopMenu', {
   openGameMenu,
+  cosmics: () => ipcRenderer.invoke('menu-cosmics'),
   exit: () => ipcRenderer.send('menu-exit'),
   version: () => ipcRenderer.invoke('desktop-version'),
   openLocalSave: () => ipcRenderer.invoke('open-local-save'),

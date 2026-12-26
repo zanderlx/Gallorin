@@ -25,7 +25,7 @@ async function fixture(t) {
 }
 test('food defaults to type and food sale prices validate', () => {
   assert.match(inventoryPage('inventory/food', { inventory: [] }), /value="type" selected/);
-  for (const [rarity, price] of Object.entries({ common: 5, rare: 15, epic: 25 }))
+  for (const [rarity, price] of Object.entries({ common: 2, rare: 6, epic: 12 }))
     assert.equal(foodSalePrice({ type: 'food', rarity }), price);
   assert.throws(() => foodSalePrice({ type: 'gear' }));
   for (const value of [-1, 1.5, Infinity, '5', 1000001])
@@ -37,14 +37,14 @@ test('food sales persist quantity, gold, history and custom prices together', as
   await store.action('sell-food', { id: 'apple', count: 4 });
   await store.action('sell-food', { id: 'green-apple', count: 3 });
   await store.action('sell-food', { id: 'pink-apple', count: 1 });
-  assert.equal(store.state.gold, gold + 4 * 5 + 3 * 15 + 25);
+  assert.equal(store.state.gold, gold + 4 * 2 + 3 * 6 + 12);
   assert.equal(store.state.inventory.find(item => item.id === 'apple').count, 6);
   assert.ok(!store.state.inventory.some(item => item.id === 'green-apple'));
   assert.equal(store.state.transactions.filter(t => t.type === 'Food sold').length, 3);
-  await store.action('item-sale-settings', { prices: { common: 2, rare: 6, epic: 20 } });
+  await store.action('item-sale-settings', { prices: { common: 3, rare: 9, epic: 20 } });
   await store.action('sell-food', { id: 'apple', count: 1 });
   const reopened = await new GameStore(directory, catalog, defaults).init();
-  assert.equal(reopened.state.gold, gold + 92);
+  assert.equal(reopened.state.gold, gold + 41);
   assert.equal(reopened.state.settings.itemSalePrices.epic, 20);
   assert.equal(reopened.state.inventory.find(item => item.id === 'lasso').count, 5);
   const balance = reopened.state.gold;
@@ -115,21 +115,21 @@ test('gear sales and deletion persist without affecting another category', async
 test('all harvest variants show and pay the correct unit price', async t => {
   const { store } = await fixture(t);
   const expected = {
-    apple: 5,
-    'green-apple': 15,
-    'pink-apple': 25,
-    carrot: 5,
-    'white-carrot': 15,
-    'purple-carrot': 25,
-    pansy: 5,
-    daylily: 5,
-    'vibrant-daylily': 15,
-    'bright-pansy': 15,
-    peach: 5,
-    'white-peach': 25,
-    strawberry: 5,
-    mint: 15,
-    pineberry: 25
+    apple: 2,
+    'green-apple': 6,
+    'pink-apple': 12,
+    carrot: 2,
+    'white-carrot': 6,
+    'purple-carrot': 12,
+    pansy: 2,
+    daylily: 2,
+    'vibrant-daylily': 6,
+    'bright-pansy': 6,
+    peach: 2,
+    'white-peach': 12,
+    strawberry: 2,
+    mint: 6,
+    pineberry: 12
   };
   store.state.inventory = harvestItems.map(({ id, name, rarity }) => ({ id, name, rarity, type: 'food', count: 2 }));
   for (const [id, unitPrice] of Object.entries(expected)) {
@@ -148,10 +148,11 @@ test('all harvest variants show and pay the correct unit price', async t => {
 test('old default prices upgrade while explicit price choices survive reopening', async t => {
   const { store, directory } = await fixture(t);
   const old = { common: 1, rare: 5, epic: 15 };
+  delete store.state.economyVersion;
   store.state.settings.itemSalePrices = old;
   await store.persist(store.state);
   const upgraded = await new GameStore(directory, catalog, defaults).init();
-  assert.deepEqual(upgraded.state.settings.itemSalePrices, { common: 5, rare: 15, epic: 25 });
+  assert.deepEqual(upgraded.state.settings.itemSalePrices, { common: 2, rare: 6, epic: 12 });
   await upgraded.action('item-sale-settings', { prices: old });
   const reopened = await new GameStore(directory, catalog, defaults).init();
   assert.deepEqual(reopened.state.settings.itemSalePrices, old);

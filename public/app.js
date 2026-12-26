@@ -1,8 +1,12 @@
+import { rateKey } from './cosmic-rules.js';
+import { cosmicHud } from './cosmic-hud.js';
 import { openHorseColorPicker } from './horse-color-picker.js';
 import { bindSpeciesBrowser, filterSpecies, rememberSpeciesScroll, initSpeciesKeys } from './species-browser.js';
 import { speciesPaletteNames } from './species-palette-rules.js';
 import { traitGalleryPage, bindTraitGallery, openTraitGallery } from './trait-gallery.js';
 import { setProvidedHorseArtwork } from './art.js';
+import { watchRequests } from './bond-dialog.js';
+import { careItemsPage, bindCareItems } from './care-items.js';
 import { bindHorseFilters, readHorseFilters } from './horse-filters.js';
 import { bindHorseFolders } from './horse-folders.js';
 import { bindTextButtonSounds } from './button-sounds.js';
@@ -23,7 +27,7 @@ import { syncZoneSelectionButtons, setZoneSelection, zoneAllSelected } from './z
 import { developerPage, bindDeveloper } from './developer-settings.js';
 import { harvestIcon } from './harvest-icons.js';
 import { bindInventory } from './inventory.js';
-import { generalStorePage, bindStore } from './general-store.js';
+import { generalStorePage, bindStore, browseCareSupplies } from './general-store.js';
 import { questBoardPage, bindQuestBoard } from './quest-board.js';
 import { careStatus, careRules } from './care-rules.js';
 import { careObjectives, questPeriods, questPreviews, questsDue } from './quest-rules.js';
@@ -56,7 +60,18 @@ import {
 import { createHorseTransfers } from './horse-transfer-ui.js';
 import { startHorseRename } from './horse-inline-name.js';
 import { createHorseDialogs } from './horse-dialogs.js';
-import { icon, sidebar, navigationSection, escapeHTML as e, number, setHTML, appendHTML, raw, html } from './ui.js';
+import {
+  card,
+  icon,
+  sidebar,
+  navigationSection,
+  escapeHTML as e,
+  number,
+  setHTML,
+  appendHTML,
+  raw,
+  html
+} from './ui.js';
 import { wildPage, stablePage, collectionCards, savesPage, plannedPage, routeTitle } from './pages.js';
 import { profileContent } from './profile.js';
 import { bindCare } from './horse-care.js';
@@ -236,6 +251,38 @@ async function request(path, body, signal) {
   if (!response.ok) throw new Error(result.error || 'Unable to save. Please try again.');
   return result;
 }
+const updateCosmics = cosmicHud(notify);
+let checkingCosmics = false;
+async function checkCosmics(entering = false) {
+  if (!entering && checkingCosmics) return;
+  const version = routeVersion;
+  const zone = route.startsWith('wilds/') ? route.split('/')[1] : null;
+  const before = state;
+  checkingCosmics = true;
+  try {
+    const status = await request('/api/action', {
+      type: 'cosmic-status',
+      payload: { zone, known: state.encounters[zone]?.map(h => h.id) }
+    });
+    if (version !== routeVersion || before !== state) return;
+    state.waitingCosmics = status.waiting;
+    const horses = state.encounters[zone];
+    if (horses && status.arrivals.length) {
+      const previous = { ...state, encounters: { ...state.encounters, [zone]: [...horses] } };
+      for (const horse of status.arrivals) {
+        if (horses.some(h => h.id === horse.id)) continue;
+        horses.push(horse);
+        // Leave the current inspection, keyboard focus and search cooldown intact.
+        const grid = main.querySelector('.encounters .horse-grid');
+        if (!entering && grid) appendHTML(grid, raw(card(horse, state, 'wild', catalog)));
+      }
+      if (!entering) void musicPlayer.spawnEffects(previous, state, zone).catch(error => notify(error.message, true));
+    }
+    updateCosmics(state, catalog);
+  } finally {
+    checkingCosmics = false;
+  }
+}
 const showGoldChange = createGoldFeedback();
 const updateEncounterCooldown = bindEncounterCooldown(
   () => state,
@@ -251,6 +298,15 @@ async function actionWithResult(type, payload, signal) {
   const goldChange = result.state.gold - state.gold;
   const previousState = state;
   state = result.state;
+  if (
+    type.startsWith('care-') &&
+    route === 'stable/all' &&
+    $('#collection-grid') &&
+    (JSON.stringify(previousState.bonds?.offers) !== JSON.stringify(state.bonds?.offers) ||
+      previousState.horses.find(h => h.id === payload.id)?.skills.bond.level !==
+        state.horses.find(h => h.id === payload.id)?.skills.bond.level)
+  )
+    updateStableSort(undefined, { animate: false });
   updateTownBadges();
   updateEncounterCooldown();
   if (route.startsWith('wilds/'))
@@ -260,6 +316,7 @@ async function actionWithResult(type, payload, signal) {
   if (type === 'sell') void musicPlayer.playEvent('effect/horse-sold').catch(error => notify(error.message, true));
   showGoldChange(goldChange);
   if (result.catalog) catalog = result.catalog;
+  updateCosmics(state, catalog);
   return result;
 }
 function notify(message, error = false, onDismiss) {
@@ -284,8 +341,8 @@ function notifyHarvest(items) {
 }
 function showNextHarvest() {
   while (visibleHarvest < 7 && pendingHarvest.length) {
-    const { id, name, count } = pendingHarvest.shift();
-    const message = html`<span class="harvest-notice"><span>Added to Inventory: </span>${harvestIcon(id)}<span>${name} ×${number(count)}.</span></span>`;
+    const { id, name, count, art } = pendingHarvest.shift();
+    const message = html`<span class="harvest-notice"><span>Added to Inventory: </span>${harvestIcon(art ?? id)}<span>${name} ×${number(count)}.</span></span>`;
     visibleHarvest++;
     notify(message, false, () => {
       visibleHarvest--;
@@ -404,6 +461,7 @@ function pageContent(pageRoute, pageState = state) {
   else if (route === 'stable/breeding') return plannedPage(route, state);
   else if (section === 'stable') return stablePage(page, state, catalog, stableLayout.open);
   else if (navigationSection(route).title === 'Developer Settings') return developerPage(state, defaults);
+  else if (route === 'dev/care-items') return careItemsPage(state);
   else if (route === 'dev/saves') return savesPage(state);
   else if (route === 'dev/trait-gallery') return traitGalleryPage();
   else if (route === 'dev/music') return musicPlayer.page();
@@ -445,8 +503,12 @@ function render() {
     // eslint-disable-next-line no-restricted-syntax -- TODO(html-template): migrate to the escaping html helper
     main.innerHTML = pageContent(route);
   }
-  if (route.startsWith('inventory/')) pageCleanup = bindInventory(main, route, state, { action, render, notify });
-  if (route === 'town/store') bindStore(main, state, { action, render, notify });
+  if (route.startsWith('inventory/')) {
+    pageCleanup = bindInventory(main, route, state, { action, render, notify });
+    updateCosmics(state, catalog);
+  }
+  if (route === 'dev/care-items') bindCareItems(main, state, { action, render, notify });
+  if (route === 'town/store') pageCleanup = bindStore(main, state, { action, render, notify });
   if (route === 'town/quests') pageCleanup = bindQuestBoard(main, state, { action, notify, renderChrome });
   if (route === 'town/garden') pageCleanup = bindGarden(main, state, render);
 
@@ -498,6 +560,13 @@ function render() {
   });
   if ($('#horse-grid-size')) {
     const stableGridColumns = stableLayout.columns;
+    if (route === 'stable/all')
+      pageCleanup = watchRequests(main, {
+        getState: () => state,
+        actionWithResult,
+        notify,
+        redraw: () => updateStableSort(undefined, { animate: false })
+      });
     const grid = $('#collection-grid');
     const collection = grid.closest('.stable-collection');
     bindHorseFilters(collection, () => updateStableSort(undefined, { animate: false }));
@@ -532,6 +601,9 @@ function render() {
   if (main.querySelector('.species-manager')) bindSpeciesBrowser(main);
 }
 
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-care-shop]')) browseCareSupplies();
+});
 let guardDeveloper;
 async function navigate({ initializeNavigation = false, discard = false } = {}) {
   const destination = location.hash;
@@ -592,16 +664,20 @@ async function navigate({ initializeNavigation = false, discard = false } = {}) 
   if (confirmation.open) confirmation.close();
   horseDialogs.close();
   horseArtViewer.close();
+  document.querySelector('.bond-dialog')?.close();
   document.querySelector('.trait-gallery-dialog')?.close();
   eyeEditor.dialog.close();
   mutationEditor.dialog.close();
   paletteEditor.dialog.close();
   zoneEditor.close();
   try {
-    if (questsDue(state)) await action('refresh-quests');
+    await checkCosmics(true);
+    if (version !== routeVersion) return;
+    if (route === 'stable/all' && state.horses.length) await action('refresh-bonds');
+    else if (questsDue(state)) await action('refresh-quests');
     if (
       route.startsWith('wilds/') &&
-      !state.encounters[route.split('/')[1]] &&
+      (!state.encounters[route.split('/')[1]] || state.waitingCosmics?.length) &&
       locationsFor(catalog, state).some(l => l.id === route.split('/')[1] && l.enabled)
     )
       await action('visit', { locationId: route.split('/')[1] });
@@ -1653,7 +1729,24 @@ window.addEventListener('resize', syncResponsiveMenu);
 window.addEventListener('hashchange', navigate);
 try {
   ({ state, catalog, defaults, appVersion, stableLayout } = await request('/api/state'));
+  // Show the saved rates when a player has edited the local spawn registry.
+  defaults.cosmics = Object.fromEntries(catalog.spawning.cosmic.map(item => [rateKey(item.name), item.chance]));
   await navigate({ initializeNavigation: true });
+  let cosmicError = false;
+  const poll = async () => {
+    try {
+      await checkCosmics();
+      cosmicError = false;
+    } catch (error) {
+      if (!cosmicError) notify(error.message, true);
+      cosmicError = true;
+    }
+  };
+  setInterval(poll, 1000);
+  window.addEventListener('focus', poll);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void poll();
+  });
   syncResponsiveMenu();
   if (state.horseColorNoticePending) {
     notify('Horse colors matched to the closest presets. A backup was saved.');

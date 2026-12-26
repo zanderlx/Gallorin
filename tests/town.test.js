@@ -4,11 +4,12 @@ import { rm, readFile, writeFile, readdir, cp } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createRunDirectory } from '../scripts/lib/run-directory.cjs';
 import { horseSalePrice } from '../public/sale-pricing.js';
+import { spawnHorse } from '../src/spawning.js';
 import { GameStore } from '../src/store.js';
 import { generalStorePage } from '../public/general-store.js';
 import { gardenPage } from '../public/garden.js';
 import { gardenPlants, ownedPlots, nextPlot, seeds } from '../public/orchard.js';
-import { storeItems } from '../public/store-items.js';
+import { storeItems, purchasePrice } from '../public/store-items.js';
 import { developerPage } from '../public/developer-settings.js';
 
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url)));
@@ -31,12 +32,12 @@ test('Town pricing, harvest overrides and running timers survive reload and rese
     settings['sale-' + ({ flower: 'daylily', berry: 'strawberry' }[crop] ?? crop)] = index + 12;
   }
   await store.action('town-settings', settings);
-  await store.action('current-gold', { gold: 36 });
+  await store.action('current-gold', { gold: 105 });
   await store.action('checkout', { items: storeItems.map(({ id }) => ({ id, count: 1 })) });
   assert.equal(store.state.gold, 0);
   assert.deepEqual(
-    store.state.transactions.slice(-9).map(row => row.unitPrice),
-    [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    store.state.transactions.slice(-15).map(row => row.unitPrice),
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
   );
   for (const [i, seed] of seeds.entries()) await store.action('plant-seed', { id: seed.id, plot: i + 1 });
   await store.action('harvest-all');
@@ -57,8 +58,8 @@ test('Town pricing, harvest overrides and running timers survive reload and rese
   await loaded.action('town-settings', {});
   const reset = await reopen();
   assert.match(gardenPage(reset.state), /Ready in 14:30/);
-  assert.match(generalStorePage(reset.state), /90g/);
-  await reset.action('sell-food', { id: 'apple', count: 1, unitPrice: 5 });
+  assert.match(generalStorePage(reset.state), /60g/);
+  await reset.action('sell-food', { id: 'apple', count: 1, unitPrice: 2 });
   assert.equal(ownedPlots(reset.state).size, 6);
 });
 
@@ -302,10 +303,10 @@ test('Only the next plot can be bought. Unlocks cost more and survive reloading 
   const view = gardenPage(store.state);
   assert.equal((view.match(/data-lock="next"/g) || []).length, 1);
   assert.equal((view.match(/data-lock="later"/g) || []).length, 6);
-  assert.match(view, /Unlock · 100g/);
-  assert.doesNotMatch(view, /150g/);
+  assert.match(view, /Unlock · 400g/);
+  assert.doesNotMatch(view, /650g/);
   await assert.rejects(store.action('buy-plot', { plot: 3 }), /gold/);
-  await store.action('current-gold', { gold: 300 });
+  await store.action('current-gold', { gold: 1650 });
   await store.action('buy-item', { id: 'apple-tree-seed' });
   await assert.rejects(store.action('plant-apple-tree', { plot: 3 }), /Buy/);
   for (const plot of [0, 1, 2, 4, -1, 3.5, '3']) await assert.rejects(store.action('buy-plot', { plot }), /next/);
@@ -317,18 +318,18 @@ test('Only the next plot can be bought. Unlocks cost more and survive reloading 
     results.map(r => r.status),
     ['fulfilled', 'rejected']
   );
-  assert.equal(store.state.gold, 150);
+  assert.equal(store.state.gold, 650);
   await store.action('plant-apple-tree', { plot: 3 });
   const plantId = store.state.garden.trees[0].id;
   await store.action('clear-plot', { plot: 3, plantId });
   const loaded = await reopen();
-  assert.match(gardenPage(loaded.state), /Unlock · 150g/);
+  assert.match(gardenPage(loaded.state), /Unlock · 650g/);
   await loaded.action('buy-plot', { plot: 4, price: 0 });
   assert.equal(loaded.state.gold, 0);
-  assert.match(gardenPage(loaded.state), /Unlock · 200g/);
+  assert.match(gardenPage(loaded.state), /Unlock · 900g/);
   assert.deepEqual(
     loaded.state.transactions.slice(-2).map(t => t.amount),
-    [-100, -150]
+    [-400, -650]
   );
 });
 
@@ -341,7 +342,7 @@ test('Replacement protects the permanent tree, preserves old plots and only spen
       { id: 'three', plot: 5, plantedAt: 1 }
     ]
   };
-  await store.action('current-gold', { gold: 50 });
+  await store.action('current-gold', { gold: 100 });
   await store.action('buy-item', { id: 'flower-seed' });
   const before = store.snapshot();
   for (const type of ['clear-plot', 'replace-plant']) {
@@ -358,7 +359,7 @@ test('Replacement protects the permanent tree, preserves old plots and only spen
   assert.equal(loaded.state.garden.trees.find(t => t.id === 'two').plot, 2);
   assert.equal(loaded.state.garden.trees.find(t => t.plot === 1).crop, 'flower');
   assert.ok(loaded.state.garden.unlocked.includes(5));
-  assert.match(gardenPage(loaded.state), /Unlock · 150g/);
+  assert.match(gardenPage(loaded.state), /Unlock · 650g/);
 });
 
 test('Garden rows persist and reset without moving existing plants', async t => {
@@ -384,7 +385,7 @@ test('Garden rows persist and reset without moving existing plants', async t => 
 test('Unlocking ten plots opens another page and Harvest All includes both pages', async t => {
   const { store, reopen } = await fixture(t);
   store.state.inventory.push({ id: 'apple-tree-seed', type: 'materials', count: 6 });
-  await store.action('current-gold', { gold: 5000 });
+  await store.action('current-gold', { gold: 15250 });
   await assert.rejects(store.action('plant-apple-tree', { plot: 12 }), /empty plot/);
   for (let plot = 3; plot < 9; plot++) await store.action('buy-plot', { plot });
   assert.doesNotMatch(gardenPage(store.state), /data-turn/);
@@ -403,7 +404,7 @@ test('Five seed varieties regrow into existing food stacks and can be sold', asy
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const { store, reopen } = await fixture(t);
   const ids = ['apple-tree-seed', 'carrot-seed', 'flower-seed', 'peach-tree-seed', 'berry-bush-seed'];
-  await store.action('current-gold', { gold: 700 });
+  await store.action('current-gold', { gold: 2980 });
   await store.action('checkout', { items: ids.map(id => ({ id, count: 1 })) });
   await assert.rejects(store.action('plant-seed', { id: 'lasso', plot: 1 }), /seed/);
   for (const plot of [3, 4, 5]) await store.action('buy-plot', { plot });
@@ -419,7 +420,7 @@ test('Five seed varieties regrow into existing food stacks and can be sold', asy
     Object.fromEntries(loaded.state.inventory.filter(i => i.type === 'food').map(i => [i.id, i.count]));
   assert.deepEqual(food(), { apple: 6, carrot: 3, daylily: 3, peach: 3, strawberry: 3 });
   await loaded.action('sell-food', { id: 'peach', count: 3 });
-  assert.equal(loaded.state.gold, 15);
+  assert.equal(loaded.state.gold, 6);
   t.mock.timers.tick(900000);
   await loaded.action('harvest-all');
   assert.deepEqual(food(), { apple: 12, carrot: 6, daylily: 6, peach: 3, strawberry: 6 });
@@ -435,8 +436,8 @@ test('Garden grows offline, persists each tree and credits each harvest only onc
   await harvest(store);
   assert.equal(store.state.inventory.find(item => item.id === 'apple').count, 3);
   await store.action('sell-food', { id: 'apple', count: 3 });
-  assert.equal(store.state.gold, 15);
-  await store.action('current-gold', { gold: 50 });
+  assert.equal(store.state.gold, 6);
+  await store.action('current-gold', { gold: 600 });
   await store.action('buy-item', { id: 'apple-tree-seed' });
   t.mock.timers.tick(1000);
   await assert.rejects(store.action('plant-apple-tree', { plot: 0 }), /empty plot/);
@@ -469,13 +470,13 @@ test('Garden grows offline, persists each tree and credits each harvest only onc
 
 test('Checkout rejects invalid lines atomically and calculates prices on the server', async t => {
   const { store, reopen } = await fixture(t);
-  await store.action('current-gold', { gold: 200 });
+  await store.action('current-gold', { gold: 160 });
   const first = { id: 'lasso', count: 2, price: 0 };
   const before = store.snapshot();
   for (const line of [
     first,
     { id: 'unknown', count: 1 },
-    { id: 'hose', count: 1 },
+    { id: 'hose', count: 2 },
     { id: 'soap', count: -1 },
     { id: 'soap', count: 1.1 },
     null
@@ -492,25 +493,35 @@ test('Checkout rejects invalid lines atomically and calculates prices on the ser
   );
   assert.deepEqual(
     saved.state.transactions.slice(-2).map(t => t.amount),
-    [-180, -20]
+    [-120, -40]
   );
 });
 test('General Store sells one item at its listed price and persists purchases', async t => {
   const { store, reopen } = await fixture(t);
   await store.action('delete-item', { id: 'lasso', itemType: 'gear', count: 5 });
   const prices = {
-    lasso: 90,
-    'apple-tree-seed': 50,
-    'carrot-seed': 50,
-    'flower-seed': 50,
-    'peach-tree-seed': 50,
-    'berry-bush-seed': 50,
+    lasso: 60,
+    'apple-tree-seed': 600,
+    'carrot-seed': 120,
+    'flower-seed': 100,
+    'peach-tree-seed': 90,
+    'berry-bush-seed': 120,
     brush: 20,
-    hose: 30,
-    soap: 5
+    hose: 40,
+    soap: 10,
+    'good-brush': 240,
+    'luxury-brush': 1200,
+    shampoo: 80,
+    conditioner: 360,
+    'reinforced-hose': 320,
+    'enchanted-hose': 1440,
+    'iron-horseshoe': 60,
+    'silver-horseshoe': 150,
+    'crystal-horseshoe': 400,
+    'gold-horseshoe': 1000
   };
-  assert.equal((generalStorePage(store.state).match(/data-product=/g) || []).length, 9);
-  await store.action('current-gold', { gold: 485 });
+  assert.equal((generalStorePage(store.state).match(/data-product=/g) || []).length, 19);
+  await store.action('current-gold', { gold: 6470 });
   for (const [id, price] of Object.entries(prices)) {
     const before = store.state.gold;
     await store.action('buy-item', { id, price: 0, count: 50 });
@@ -527,7 +538,7 @@ test('General Store sells one item at its listed price and persists purchases', 
     ['fulfilled', 'rejected']
   );
   assert.equal(store.state.gold, 0);
-  assert.equal(store.state.inventory.length, 9);
+  assert.equal(store.state.inventory.length, 19);
   assert.equal(store.state.inventory[0].count, 2);
   assert.match(generalStorePage(store.state), /2 owned/);
   const saved = store.snapshot();
@@ -540,7 +551,7 @@ test('Berry art stays the same while each item rolls within the berry family', a
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   let roll = () => 0.5;
   const { store, reopen } = await fixture(t, () => roll());
-  await store.action('current-gold', { gold: 50 });
+  await store.action('current-gold', { gold: 120 });
   await store.action('buy-item', { id: 'berry-bush-seed' });
   await store.action('plant-seed', { id: 'berry-bush-seed', plot: 1 });
   const { id } = store.state.garden.trees[0];
@@ -570,4 +581,80 @@ test('Berry art stays the same while each item rolls within the berry family', a
   t.mock.timers.tick(900000);
   await pick(reset);
   assert.equal(reset.state.inventory.find(item => item.id === 'strawberry').count, 4);
+});
+
+test('Previous default prices upgrade once without rewriting active goals, transactions or worn equipment', async t => {
+  const { store, reopen } = await fixture(t);
+  await store.action('current-gold', { gold: 500 });
+  await store.action('buy-item', { id: 'good-brush' });
+  const old = store.snapshot();
+  delete old.economyVersion;
+  old.settings.sellingPrice = 50;
+  old.settings.saleModifiers = { traitBonus: 8, mutationBonus: 75, solarMultiplier: 10, astralMultiplier: 30 };
+  old.settings.itemSalePrices = { common: 5, rare: 15, epic: 25 };
+  old.settings.town = { 'price-lasso': 7, 'sale-apple': 0 };
+  old.quests.weekly.items.find(i => i.id === 'dailies').target = 3;
+  const brush = old.inventory.find(i => i.id === 'good-brush');
+  Object.assign(brush, { price: 75, wear: 4 });
+  await writeFile(store.file, JSON.stringify(old));
+  const migrated = await reopen();
+  for (const key of ['gold', 'transactions', 'quests']) assert.deepEqual(migrated.state[key], old[key]);
+  assert.deepEqual(migrated.state.inventory.at(-1), { ...brush, price: 240 });
+  assert.deepEqual(migrated.state.settings.town, old.settings.town);
+  assert.deepEqual(migrated.state.settings.itemSalePrices, defaults.itemSalePrices);
+  assert.equal(migrated.state.settings.sellingPrice, 20);
+  assert.equal(migrated.state.settings.saleModifiers.mutationBonus, 8);
+  await migrated.action('buy-item', { id: 'lasso' });
+  assert.equal((await reopen()).state.gold, old.gold - 7);
+
+  old.settings.saleModifiers.traitBonus = 0;
+  old.settings.customItemSalePrices = true;
+  await writeFile(store.file, JSON.stringify(old));
+  const custom = await reopen();
+  assert.equal(custom.state.settings.sellingPrice, 50);
+  assert.equal(custom.state.settings.saleModifiers.traitBonus, 0);
+  assert.deepEqual(custom.state.settings.itemSalePrices, old.settings.itemSalePrices);
+  await custom.action('developer-settings', { 'saleModifiers.traitBonus': 8 });
+  assert.equal((await reopen()).state.settings.sellingPrice, 50);
+});
+
+test('The free tree funds a first brush without spending a lasso', async t => {
+  const { store, reopen } = await fixture(t);
+  await store.action('visit', { locationId: 'aetherion' });
+  const horse = store.state.encounters.aetherion[0];
+  const sale = horseSalePrice(horse, store.state.settings).total;
+  await store.action('harvest-all');
+  await store.action('sell', { tame: true, method: 'apples', id: horse.id });
+  assert.equal(store.state.gold, sale);
+  assert.equal(store.state.inventory.find(i => i.id === 'lasso').count, 5);
+  await assert.rejects(store.action('buy-item', { id: 'lasso' }), /enough gold/);
+  await store.action('buy-item', { id: 'brush' });
+  const loaded = await reopen();
+  assert.equal(loaded.state.gold, sale - 20);
+  assert.equal(loaded.state.inventory.find(i => i.id === 'brush').count, 1);
+});
+
+test('Even selling the best of each fresh group should not fund a new lasso on average', async t => {
+  const { store } = await fixture(t);
+  const catalog = store.getCatalog();
+  const { settings } = store.state;
+  const cost =
+    purchasePrice(
+      store.state,
+      storeItems.find(i => i.id === 'lasso')
+    ) * settings.lassosPerTame;
+  let seed = 153;
+  const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32;
+  for (const zone of catalog.locations.filter(z => z.enabled)) {
+    let revenue = 0;
+    const groups = 500;
+    for (let i = 0; i < groups; i++) {
+      const quotes = Array.from(
+        { length: settings.horsesPerSearch },
+        () => horseSalePrice(spawnHorse(catalog, zone, random), settings).total
+      );
+      revenue += Math.max(...quotes);
+    }
+    assert.ok(revenue / groups < cost, zone.name + ' average best sale was ' + revenue / groups);
+  }
 });

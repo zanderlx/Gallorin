@@ -1,3 +1,4 @@
+import { currentOffer } from './bond-rules.js';
 import { horseColorName } from './horse-colors.js';
 export { developerPage as settingsPage } from './developer-settings.js';
 import { horseCardRank } from './horse-rank.js';
@@ -68,6 +69,7 @@ export function collectionCards(
   const horses = (kind === 'sold' ? state.sold : state.horses).filter(
     h =>
       (!favorites || h.favorite) &&
+      (!filters.request || currentOffer(state, h.id)) &&
       (!filters.gender || h.gender === filters.gender) &&
       (!filters.species || h.species === filters.species) &&
       (!filters.rarity || horseCardRank(h, catalog).key === filters.rarity) &&

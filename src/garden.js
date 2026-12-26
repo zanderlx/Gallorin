@@ -11,6 +11,7 @@ import {
 } from '../public/orchard.js';
 import { HARVESTS } from '../public/harvest-rewards.js';
 import { pickWeighted } from './spawning.js';
+import { extraHarvest } from '../public/bond-items.js';
 import { addItem, takeItem } from './inventory.js';
 
 // Older saves included free slots in unlocked. Keep purchases and occupied plots.
@@ -76,9 +77,11 @@ export function harvestGarden(state, id, all = false, rng = Math.random) {
   state.garden ??= {};
   const counts = new Map();
   for (const tree of ready) {
-    const pool = HARVESTS[tree.crop ?? 'apple'];
+    const crop = tree.crop ?? 'apple';
+    const pool = [...HARVESTS[crop], ...extraHarvest(state, crop, 'garden')];
     const quantity = itemsPerHarvest(state, tree.crop);
-    const weight = item => state.settings.town?.['weight-' + item.id] ?? Math.round(item.chance * 100);
+    const weight = item =>
+      item.custom ? item.weight : (state.settings.town?.['weight-' + item.id] ?? Math.round(item.chance * 100));
     for (let i = 0; i < quantity; i++) {
       const item = pickWeighted(pool, weight, rng);
       counts.set(item, (counts.get(item) ?? 0) + 1);
@@ -89,7 +92,7 @@ export function harvestGarden(state, id, all = false, rng = Math.random) {
   const harvest = [];
   for (const [item, count] of counts) {
     addItem(state, { ...item, type: 'food', count });
-    harvest.push({ id: item.id, name: item.name, count });
+    harvest.push({ id: item.id, name: item.name, count, ...(item.custom && { art: item.art }) });
   }
   return harvest;
 }

@@ -321,7 +321,7 @@ export function bindForaging(
       dialog.style.setProperty('--completion-mobile-rows', String(Math.max(1, Math.ceil(rewards.length / 3))));
       setHTML(
         dialogBody,
-        html`<ul class="foraging-rewards" style="--reward-rows:${Math.max(1, Math.ceil(rewards.length / 5))};--reward-mobile-rows:${Math.max(1, Math.ceil(rewards.length / 3))}">${rewards.map(item => html`<li data-rarity="${item.rarity}"><span class="foraging-reward-icon">${harvestIcon(item.id)}</span><span class="foraging-reward-name">${item.name}</span><strong>×${item.count}</strong><small>${item.rarity}</small></li>`)}</ul>${rewards.length ? '' : html`<p>${Object.values(counts).some(Boolean) ? `Collect ${HARVEST_PER_ITEM} of the same food to earn an item.` : 'No ingredients collected this round.'}</p>`}`
+        html`<ul class="foraging-rewards" style="--reward-rows:${Math.max(1, Math.ceil(rewards.length / 5))};--reward-mobile-rows:${Math.max(1, Math.ceil(rewards.length / 3))}">${rewards.map(item => html`<li data-rarity="${item.rarity}"><span class="foraging-reward-icon">${harvestIcon(item.art ?? item.id)}</span><span class="foraging-reward-name">${item.name}</span><strong>×${item.count}</strong><small>${item.rarity}</small></li>`)}</ul>${rewards.length ? '' : html`<p>${Object.values(counts).some(Boolean) ? `Collect ${HARVEST_PER_ITEM} of the same food to earn an item.` : 'No ingredients collected this round.'}</p>`}`
       );
       startButton.textContent = 'Play Again';
       exitButton.hidden = false;

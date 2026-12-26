@@ -6,6 +6,45 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
+## [1.5.3] - 2026-12-26
+
+Watch for Cosmic horses in the Wilds, fulfill Bond requests in My Horses and browse the redesigned General Store.
+
+### Added
+
+- **Cosmic Horses**
+  - Gallorin checks for a Cosmic sighting every 10 minutes while the game is open. Up to three Cosmics can wait across the Wilds. If you are elsewhere, visit any Wilds zone to find them.
+  - Cosmic horses appear in extra slots and stay through searches until tamed. Searching and replacing ordinary horses no longer roll for Cosmics.
+  - Earn horseshoes from quests or buy limited weekly stock at the General Store. Use one from Inventory → Gear for extra rolls on use, every five minutes and at expiry. Hover over the horseshoe to check the odds. Remaining boost time pauses when you close the game.
+- **Bond Requests**
+  - Select a bubble on a horse card to offer a treat or grooming supply. Use the Has Bond request filter to find horses across folders.
+  - Choose a supply and see the cost and Bond XP before confirming. Requests give extra XP independently of daily Care and quests. Letting one expire costs nothing.
+  - Open the Bond bar in Care to discover a favorite treat at level 2 and more preferences at level 4. Horses can bring gifts from level 5 and rare treats from level 9.
+- **Care Items**
+  - Choose a common, rare or epic brush, soap and hose. Higher tiers last longer and earn more Bond XP. Full Wash averages the bonuses of the supplies used.
+  - Check remaining durability in Care, Inventory and requests. Completed actions use the most worn copy first. Partially used supplies sell for less.
+  - Existing supplies carry over at full durability. Each retired Luxury Grooming Kit becomes two Moonflower Soaps.
+  - Create treats and grooming supplies in the Compendium. Set request rewards, choose artwork and add treats to existing Garden crops, Foraging or the General Store.
+- **Developer Settings**
+  - Under Cosmics, adjust roll timing, odds, limits, horseshoe boosts and rewards, or force a sighting.
+  - Adjust request frequency, limits, gift chances, preference bonuses and Bond level requirements under Bond.
+  - Set wear rates, durability warnings, resale value and grooming bonuses under Horse Care. Enable infinite durability to pause wear.
+
+### Updated
+
+- **Changelog**
+  - Read one release at a time. Use Newer and Older or pick a version to jump straight to its notes.
+- **Gold and progression**
+  - Horse sales now start at 20 gold. A lasso costs 60 gold, so check the sale quote before spending one. The permanent apple tree still provides a free way to tame horses.
+  - Produce sells for 2, 6 or 12 gold by rarity. Seeds, extra plots and higher-tier grooming supplies cost more. The Stable Brush still costs 20 gold.
+  - Earn 8 gold per daily quest, 100 for finishing 15 daily quests in a week and 400 for completing three weekly goals in a month. Existing targets stay in place until their next reset.
+- **General Store**
+  - Filter by category or search by name, type or rarity. Browse brushes, soaps and hoses on separate shelves.
+  - Switch between buying and selling produce without losing your basket or search.
+- **My Horses**
+  - The Favorite heart now sits in the upper-left corner of each preview. Folders show pending request counts.
+  - Bond has its own progression through level 10. Existing levels are retained and excess XP carries forward.
+
 ## [1.5.2] - 2026-12-22
 
 Pet your horse where the hand appears and follow the highlighted step through a Full Wash.
