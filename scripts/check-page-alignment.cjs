@@ -181,7 +181,25 @@ const deadline = setTimeout(() => app.exit(1), 90000);
             (await win.webContents.capturePage({ x: 0, y: 0, width: 280, height: 640 })).toPNG()
           );
           await run(() => document.querySelector('#sidebar-changelog').click());
-          await waitFor(() => !!document.querySelector('#changelog-dialog[open]'));
+          await waitFor(() => !!document.querySelector('#changelog-dialog[open] .changelog-release'));
+          const history = await run(() => {
+            const dialog = document.querySelector('#changelog-dialog');
+            const select = dialog.querySelector('select');
+            const newer = dialog.querySelector('[data-newer]');
+            const older = dialog.querySelector('[data-older]');
+            const body = dialog.querySelector('.changelog-content');
+            const first = body.textContent;
+            const newest = newer.disabled && select.selectedIndex === 0;
+            body.scrollTop = body.scrollHeight;
+            older.click();
+            const moved = select.selectedIndex === 1 && body.textContent !== first && body.scrollTop === 0;
+            newer.click();
+            const restored = body.textContent === first && body.children.length === 1;
+            select.selectedIndex = select.options.length - 1;
+            select.dispatchEvent(new Event('change'));
+            return { newest, moved, restored, oldest: older.disabled && !newer.disabled };
+          });
+          assert.deepEqual(history, { newest: true, moved: true, restored: true, oldest: true });
           win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
           win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
           await waitFor(() => !document.querySelector('#changelog-dialog[open]'));
