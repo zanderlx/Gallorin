@@ -13,12 +13,24 @@ import { profileContent } from '../public/profile.js';
 
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url), 'utf8'));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url), 'utf8'));
-async function fixture(t, rng = () => 0.5) {
+async function fixture(t, { cosmic = false } = {}) {
+  if (cosmic) t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 5, 7, 12).getTime() });
   const directory = createRunDirectory('aetherion-horse-updates-');
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const store = await new GameStore(directory, catalog, defaults, { rng }).init();
+  const store = await new GameStore(directory, catalog, defaults, {
+    rng: () => (cosmic ? 0 : 0.5),
+    cosmicRng: () => 0.0005
+  }).init();
   await store.action('visit', { locationId: 'aetherion' });
-  await store.action('catch', { id: store.snapshot().encounters.aetherion[0].id, name: 'My Companion' });
+  if (cosmic) {
+    await store.tickCosmics({ zone: 'aetherion' });
+    t.mock.timers.tick(10 * 60000);
+    await store.tickCosmics();
+  }
+  const horses = store.snapshot().encounters.aetherion;
+  const target = cosmic ? horses.find(h => h.specialSpawn === 'Solar') : horses[0];
+  assert.ok(target);
+  await store.action('catch', { id: target.id, name: 'My Companion' });
   return { directory, store, horse: store.snapshot().horses[0] };
 }
 const preview = (store, ids, rules, allowDuplicates = false) =>
@@ -222,7 +234,7 @@ test('stale horses, changed configuration, invalid targets, and disabled mode re
 });
 
 test('Cosmic mutation and palette remain protected during full or individual regeneration', async t => {
-  const { store, horse } = await fixture(t, () => 0);
+  const { store, horse } = await fixture(t, { cosmic: true });
   const c = store.getCatalog();
   assert.equal(horse.specialSpawn, 'Solar');
   const locked = lockedCosmicMutations(horse, c)[0];
