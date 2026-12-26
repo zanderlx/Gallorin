@@ -132,7 +132,7 @@ Prefer one prominent action per decision. Keep the primary decision labeled and 
 ## Economy and transactions
 
 - Distinguish buying, selling and permanent deletion through verbs and consequences. Show the relevant balance, owned quantity, unit price and total. Update the total as quantity changes, before confirmation.
-- Keep basket count, cost and checkout accessible while shopping. Explain unavailable actions beside the control, including missing items or insufficient gold. After a transaction, immediately show what changed and refresh balances and quantities.
+- Keep basket count, cost and checkout accessible while shopping. Separate buying from selling. Preserve filters and search text when switching views. Show equipment tiers in text alongside color and keep each tier’s artwork consistent across shopping, Inventory and Care. Explain unavailable actions beside the control, including missing items or insufficient gold. After a transaction, immediately show what changed and refresh balances and quantities.
 - Name the item or horse and show the proceeds on the sale form before the player confirms. Reserve destructive styling for Delete, Release and Discard. Read prices and requirements from game data.
 
 ## Editors, selectors and live previews

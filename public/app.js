@@ -25,7 +25,7 @@ import { syncZoneSelectionButtons, setZoneSelection, zoneAllSelected } from './z
 import { developerPage, bindDeveloper } from './developer-settings.js';
 import { harvestIcon } from './harvest-icons.js';
 import { bindInventory } from './inventory.js';
-import { generalStorePage, bindStore } from './general-store.js';
+import { generalStorePage, bindStore, browseCareSupplies } from './general-store.js';
 import { questBoardPage, bindQuestBoard } from './quest-board.js';
 import { careStatus, careRules } from './care-rules.js';
 import { careObjectives, questPeriods, questPreviews, questsDue } from './quest-rules.js';
@@ -552,6 +552,9 @@ function render() {
   if (main.querySelector('.species-manager')) bindSpeciesBrowser(main);
 }
 
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-care-shop]')) browseCareSupplies();
+});
 let guardDeveloper;
 async function navigate({ initializeNavigation = false, discard = false } = {}) {
   const destination = location.hash;

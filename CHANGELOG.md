@@ -17,13 +17,19 @@ Fulfill requests from My Horses and learn what each horse likes as your Bond gro
   - Choose a supply and see the cost and Bond XP before confirming. Requests give extra XP independently of daily Care and quests. Letting one expire costs nothing.
   - Open the Bond bar in Care to discover a favorite treat at level 2 and more preferences at level 4. Horses can bring gifts from level 5 and rare treats from level 9.
 - **Care Items**
-  - Buy upgraded brushes, Scented Shampoo, Mane Conditioner and Luxury Grooming Kits at the General Store.
+  - Choose a common, rare or epic brush, soap and hose. Higher tiers last longer and earn more Bond XP. Full Wash averages the bonuses of the supplies used.
+  - Check remaining durability in Care, Inventory and requests. Completed actions use the most worn copy first. Partially used supplies sell for less.
+  - Existing supplies carry over at full durability. Each retired Luxury Grooming Kit becomes two Moonflower Soaps.
   - Create treats and grooming supplies in the Compendium. Set request rewards, choose artwork and add treats to existing Garden crops, Foraging or the General Store.
 - **Developer Settings**
   - Adjust request frequency, limits, gift chances, preference bonuses and Bond level requirements under Bond.
+  - Set wear rates, durability warnings, resale value and grooming bonuses under Horse Care. Enable infinite durability to pause wear.
 
 ### Updated
 
+- **General Store**
+  - Filter by category or search by name, type or rarity. Browse brushes, soaps and hoses on separate shelves.
+  - Switch between buying and selling produce without losing your basket or search.
 - **My Horses**
   - The Favorite heart now sits in the upper-left corner of each preview. Folders show pending request counts.
   - Bond has its own progression through level 10. Existing levels are retained and excess XP carries forward.

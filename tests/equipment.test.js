@@ -8,6 +8,7 @@ import { equipment, bondItems } from '../public/bond-items.js';
 import { careRules, groomStages, groomingXP, supplies, supplyStatus } from '../public/care-rules.js';
 import { inventorySalePrice, inventorySaleTotal } from '../public/item-sales.js';
 import { harvestIcon } from '../public/harvest-icons.js';
+import { storeMatches } from '../public/general-store.js';
 import { inventoryCards } from '../public/inventory.js';
 const catalog = JSON.parse(await readFile(new URL('../data/definitions/catalog.json', import.meta.url)));
 const defaults = JSON.parse(await readFile(new URL('../data/defaults/settings.json', import.meta.url)));
@@ -232,4 +233,14 @@ test('Custom equipment uses the selected activity independently of artwork. Pric
   const reset = await reopen();
   assert.equal(inventorySalePrice(stack(reset.state, id), reset.state.settings), 44);
   assert.equal(supplyStatus(reset.state, stack(reset.state, id), true).cost, 1);
+});
+
+test('Store search combines tier, item name, category and activity without case sensitivity', () => {
+  for (const item of equipment) assert.ok(storeMatches(item, item.rarity.toUpperCase() + '   ' + item.family));
+  assert.deepEqual(
+    equipment.filter(i => storeMatches(i, 'epic brush')).map(i => i.name),
+    ['Royal Brush']
+  );
+  assert.equal(equipment.filter(i => storeMatches(i, 'horse care')).length, 9);
+  assert.equal(equipment.filter(i => storeMatches(i, 'unknown')).length, 0);
 });
