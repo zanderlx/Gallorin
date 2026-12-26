@@ -1,3 +1,4 @@
+import { shoes } from './cosmic-rules.js';
 import { equipment, bondItems } from './bond-items.js';
 export const storeItems = [
   { id: 'lasso', name: 'Lasso', type: 'gear', price: 60 },
@@ -10,7 +11,11 @@ export const storeItems = [
 ];
 export function shopItems(state) {
   const items = bondItems(state);
-  return [...storeItems.filter(i => !i.family), ...items.filter(i => (i.custom ? i.shop : i.type === 'gear'))];
+  return [
+    ...storeItems.filter(i => !i.family),
+    ...shoes,
+    ...items.filter(i => (i.custom ? i.shop : i.type === 'gear'))
+  ];
 }
 export function purchasePrice(state, item) {
   return state.settings?.town?.['price-' + item.id] ?? item.price;

@@ -7,5 +7,5 @@ export function createEncounters(catalog, locationId, count, searchNumber = 0, l
   location ??= locationsFor(catalog).find(l => l.id === locationId);
   if (!location) throw new Error('Unknown location.');
   const registry = normalizeCatalog(catalog);
-  return Array.from({ length: count }, () => spawnHorse(registry, location, rng));
+  return Array.from({ length: count }, () => spawnHorse(registry, location, rng, null));
 }

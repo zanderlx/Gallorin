@@ -1,3 +1,4 @@
+import { shoeById, shoeRules } from './cosmic-rules.js';
 import { harvestIcon } from './harvest-icons.js';
 import { condition, careRules } from './care-rules.js';
 import { inventorySalePrice, inventorySaleTotal } from './item-sales.js';
@@ -94,6 +95,8 @@ function card(item, category, settings) {
     // Leave the rest of the inventory usable if this item has no valid price.
     price = null;
   }
+  const shoe = shoeById(item.id);
+  const boost = shoe && shoeRules(settings, shoe);
   const status = item.durability ? condition(item, careRules({ settings })) : null;
   const identity = html`data-item-id="${item.id}" data-item-type="${item.type}"`;
   return html`<article class="inventory-card panel">
@@ -104,10 +107,12 @@ function card(item, category, settings) {
         <span class="inventory-item-count" aria-label="Count: ${item.count}">×${number(item.count)}</span>
       </div>
       ${category === 'all' || item.rarity ? html`<span class="inventory-item-meta">${category === 'all' ? html`<span class="inventory-item-type">${inventorySections.find(([path]) => path === 'inventory/' + item.type)?.[1] || item.type}</span>` : ''}${category === 'all' && item.rarity ? ' · ' : ''}${item.rarity ? html`<span class="inventory-item-rarity">${title(item.rarity)}</span>` : ''}</span>` : ''}
+      ${shoe ? html`<span class="inventory-price">${boost.multiplier}× Cosmic odds · ${boost.minutes} min</span>` : ''}
       ${status ? html`<span class="gear-condition" data-low="${status.low}">${status.low ? 'Low · ' : ''}Durability ${status.text}${settings.care?.infiniteDurability ? '' : html`<progress max="${item.durability}" value="${status.left}" aria-label="Durability of ${item.name}"></progress>`}</span>` : ''}
       <span class="inventory-price">${price === null ? 'Sale unavailable' : number(price) + (item.wear ? ' gold for first' : ' gold each')}</span>
     </div>
     <div class="inventory-item-actions">
+      ${shoe ? html`<button type="button" class="button primary compact-action" data-use-shoe="${shoe.id}" aria-label="Use ${shoe.name}">Use</button>` : ''}
       <button type="button" class="button secondary compact-action" data-inventory-operation="sell" ${identity} aria-label="Sell ${item.name}" ${price === null ? raw('disabled') : ''}><span aria-hidden="true">$</span>Sell</button>
       <button type="button" class="button compact-action inventory-delete" data-inventory-operation="delete" ${identity} aria-label="Delete ${item.name}">${raw(icon('trash'))}Delete</button>
     </div>
@@ -200,6 +205,39 @@ export function bindInventory(root, route, state, { action, render, notify }) {
         view.query = search.value = '';
         update();
         search.focus();
+        return;
+      }
+      const use = event.target.closest('[data-use-shoe]');
+      if (use && !busy) {
+        const shoe = shoeById(use.dataset.useShoe);
+        const { multiplier, minutes, interval } = shoeRules(state.settings, shoe);
+        setHTML(
+          dialog,
+          html`<form><div class="inventory-operation-heading">${portrait(shoe)}<h2 id="inventory-operation-title">Use ${shoe.name}?</h2></div>
+        <p>${multiplier}× Cosmic odds for ${minutes} min. Get an extra roll now, every ${interval} min and at expiry. Only one horseshoe can be active.</p>
+        <div class="form-actions"><button type="submit" class="button primary">Use horseshoe</button><button type="button" class="button secondary" autofocus>Cancel</button></div></form>`
+        );
+        dialog.querySelector('[autofocus]').onclick = () => dialog.close();
+        dialog.querySelector('form').onsubmit = async event => {
+          event.preventDefault();
+          if (busy) return;
+          busy = true;
+          try {
+            await action('use-horseshoe', { id: shoe.id });
+            if (dialog.isConnected) {
+              dialog.close();
+              render();
+              root.querySelector('[data-use-shoe],#inventory-search')?.focus({ preventScroll: true });
+            }
+            notify(shoe.name + ' activated.');
+          } catch (error) {
+            dialog.close();
+            notify(error.message, true);
+          } finally {
+            busy = false;
+          }
+        };
+        dialog.showModal();
         return;
       }
       const trigger = event.target.closest('[data-inventory-operation]');

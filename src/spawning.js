@@ -80,9 +80,10 @@ export function rollSize(mutations, settings, rng = randomFloat) {
     index += mutation.sizeShift ?? (mutation.name === 'Dwarfism' ? -1 : mutation.name === 'Gigantism' ? 1 : 0);
   return settings.sizes[Math.max(0, Math.min(10, index))];
 }
-export function spawnHorse(catalog, location, rng = randomFloat) {
+export function spawnHorse(catalog, location, rng = randomFloat, cosmic = undefined) {
   const settings = catalog.spawning || defaultSpawnSettings;
-  const cosmic = cosmicForRoll(rng() * 100, settings);
+  // Explicit null is an ordinary slot. The standalone generator also supports mixed previews.
+  if (cosmic === undefined) cosmic = cosmicForRoll(rng() * 100, settings);
   const creature = cosmic ? null : pickWeighted(zoneCreatures(location, catalog, settings), c => c.weight, rng);
   // Cosmic species ignore every zone whitelist and rarity weight.
   // Wild species continue to use only the current zone's weighted creature pool.

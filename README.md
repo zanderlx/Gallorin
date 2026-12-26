@@ -24,7 +24,7 @@ Select your avatar for **My Profile**. The sidebar takes you to **Home**, **Chan
 
 ## Features
 
-- Explore zones and watch for Cosmic horses, including Blood Moon, Aurora, and Prismatic. Tame wild horses with a lasso or three apples by default. Older saves receive five extra lassos once.
+- Watch for timed Cosmic sightings across the Wilds. Earn horseshoes from quests or buy weekly stock, then use one from Inventory → Gear for extra rolls. Tame wild horses with a lasso or three apples by default. Older saves receive five extra lassos once.
 - Rename, favorite, import, or export horses. Sell horses when naming a new catch or later from your stable.
 - Open a horse in Stables → My Horses and choose Care. The Care guide explains each activity. Follow the highlighted step during a Full Wash. To pet your horse, hold the left mouse button and stroke its coat where the hand appears. Grooming, petting and feeding treats from the Garden or Wilds Foraging earn Bond XP and count toward daily quests.
 - Select a bubble on a My Horses card to fulfill a Bond request or accept a gift. Filter by Has Bond request to find them across folders. Open the Bond bar in Care to discover preferences.

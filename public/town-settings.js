@@ -1,3 +1,4 @@
+import { shoes } from './cosmic-rules.js';
 import { harvestItems } from './harvest-rewards.js';
 import { storeItems } from './store-items.js';
 import { defaultGardenRows, plotDefaults, seeds, cropFamily, growthMinutes, itemsPerHarvest } from './orchard.js';
@@ -64,7 +65,7 @@ export const townSections = [
   ],
   [
     'General Store Prices',
-    storeItems.map(({ id, name, price }) => ({ key: 'price-' + id, label: name + ' (g)', value: price }))
+    [...storeItems, ...shoes].map(({ id, name, price }) => ({ key: 'price-' + id, label: name + ' (g)', value: price }))
   ],
   [
     'Produce Sale Prices',

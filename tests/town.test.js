@@ -514,10 +514,14 @@ test('General Store sells one item at its listed price and persists purchases', 
     shampoo: 80,
     conditioner: 360,
     'reinforced-hose': 320,
-    'enchanted-hose': 1440
+    'enchanted-hose': 1440,
+    'iron-horseshoe': 60,
+    'silver-horseshoe': 150,
+    'crystal-horseshoe': 400,
+    'gold-horseshoe': 1000
   };
-  assert.equal((generalStorePage(store.state).match(/data-product=/g) || []).length, 15);
-  await store.action('current-gold', { gold: 4860 });
+  assert.equal((generalStorePage(store.state).match(/data-product=/g) || []).length, 19);
+  await store.action('current-gold', { gold: 6470 });
   for (const [id, price] of Object.entries(prices)) {
     const before = store.state.gold;
     await store.action('buy-item', { id, price: 0, count: 50 });
@@ -534,7 +538,7 @@ test('General Store sells one item at its listed price and persists purchases', 
     ['fulfilled', 'rejected']
   );
   assert.equal(store.state.gold, 0);
-  assert.equal(store.state.inventory.length, 15);
+  assert.equal(store.state.inventory.length, 19);
   assert.equal(store.state.inventory[0].count, 2);
   assert.match(generalStorePage(store.state), /2 owned/);
   const saved = store.snapshot();

@@ -12,6 +12,10 @@ Fulfill requests from My Horses and learn what each horse likes as your Bond gro
 
 ### Added
 
+- **Cosmic Horses**
+  - Watch for a sighting every 10 minutes while Gallorin is open. Up to three Cosmics can wait across the Wilds. If you are elsewhere, visit any Wilds zone to find them.
+  - Cosmic horses appear in extra slots and stay through searches until tamed. Searching and replacing ordinary horses no longer roll for Cosmics.
+  - Earn horseshoes from quests or buy limited weekly stock at the General Store. Use one from Inventory → Gear for extra rolls on use, every five minutes and at expiry. Hover over the horseshoe to check the odds.
 - **Bond Requests**
   - Select a bubble on a horse card to offer a treat or grooming supply. Use the Has Bond request filter to find horses across folders.
   - Choose a supply and see the cost and Bond XP before confirming. Requests give extra XP independently of daily Care and quests. Letting one expire costs nothing.
@@ -22,6 +26,7 @@ Fulfill requests from My Horses and learn what each horse likes as your Bond gro
   - Existing supplies carry over at full durability. Each retired Luxury Grooming Kit becomes two Moonflower Soaps.
   - Create treats and grooming supplies in the Compendium. Set request rewards, choose artwork and add treats to existing Garden crops, Foraging or the General Store.
 - **Developer Settings**
+  - Under Cosmics, adjust roll timing, odds, limits, horseshoe boosts and rewards, or force a sighting.
   - Adjust request frequency, limits, gift chances, preference bonuses and Bond level requirements under Bond.
   - Set wear rates, durability warnings, resale value and grooming bonuses under Horse Care. Enable infinite durability to pause wear.
 

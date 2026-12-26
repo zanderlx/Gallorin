@@ -123,6 +123,7 @@ Prefer one prominent action per decision. Keep the primary decision labeled and 
 ## Gameplay and interactive environments
 
 - **Gameplay** — Preserve illustrated Wilds scenes, rarity accents, profile side tabs and the foraging board. Keep board instructions local to the activity. Use the shared modal pattern for blocking decisions. Keep game artwork legible across palettes.
+- **Cosmic sightings** — Keep the regular roll clock hidden. Reserve the lower left above the music player for the active horseshoe and sighting count. Show odds and locations on hover and keyboard focus.
 - **Quest Board** — Keep playable notices above locked previews. Count only playable quests in tab totals. Link care notices directly to the corresponding activity. Complete the [quest integration checklist](docs/quests.md) before enabling another objective.
 - **Horse Care** — Reserve the Care tab for owned horses. Keep the horse’s name visible above the illustrated stall and replace sale actions with feedback and horse navigation. Place tools and costs beside the artwork. Use the full horse for grooming and feeding, and the portrait for petting. Use a held left-button stroke for petting, offer keyboard controls for grooming and feeding, and keep success, inventory changes and Bond progress legible with reduced motion.
 - **Garden** — Make the plot itself interactive. Pair growth artwork with a readable state or time remaining. Show when a plot is ready, what Harvest All covers across pages and where harvested items go.

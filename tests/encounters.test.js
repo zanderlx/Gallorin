@@ -66,25 +66,25 @@ test('spawning uses species trait rules for wild and Cosmic horses', () => {
   assert.deepEqual(wild.traits.Mane, ['Mane']);
   assert.deepEqual(wild.traits.Tail, ['Tail']);
 });
-test('Cosmic split honors every cumulative boundary and the 0.4% total', () => {
+test('Cosmic split honors every cumulative boundary and the 0.32% total', () => {
   for (const [roll, name] of [
     [0, 'Solar'],
     [0.1, 'Solar'],
     [0.100001, 'Lunar'],
     [0.2, 'Lunar'],
     [0.200001, 'Heavenly'],
-    [0.25, 'Heavenly'],
-    [0.250001, 'Void'],
-    [0.3, 'Void'],
-    [0.300001, 'Astral'],
-    [0.325, 'Astral'],
-    [0.325001, 'Blood Moon'],
-    [0.35, 'Blood Moon'],
-    [0.350001, 'Aurora'],
-    [0.375, 'Aurora'],
-    [0.375001, 'Prismatic'],
-    [0.4, 'Prismatic'],
-    [0.400001, null],
+    [0.21, 'Heavenly'],
+    [0.210001, 'Void'],
+    [0.22, 'Void'],
+    [0.220001, 'Astral'],
+    [0.245, 'Astral'],
+    [0.245001, 'Blood Moon'],
+    [0.27, 'Blood Moon'],
+    [0.270001, 'Aurora'],
+    [0.295, 'Aurora'],
+    [0.295001, 'Prismatic'],
+    [0.32, 'Prismatic'],
+    [0.320001, null],
     [99, null]
   ])
     assert.equal(cosmicForRoll(roll)?.name ?? null, name);
@@ -178,7 +178,7 @@ test('eleven-size ladder shifts and clamps, without repeating duplicate effects'
   assert.equal(rollSize([giant], settings, () => 1).name, 'Mammoth');
 });
 test('Cosmic ignores the zone species pool; Wild retains it and assigns profile IDs', () => {
-  const cosmic = spawnHorse(catalog, location, sequence([0.003, 0.99, 0, 0.99]));
+  const cosmic = spawnHorse(catalog, location, sequence([0.0022, 0.99, 0, 0.99]));
   assert.equal(cosmic.spawnPath, 'Cosmic');
   assert.equal(cosmic.speciesId, 'cosmic-only');
   assert.equal(cosmic.specialSpawn, 'Void');

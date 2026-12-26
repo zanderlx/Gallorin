@@ -146,7 +146,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
       const key = theme + width;
       await go('town/store');
       assert.equal(await run(() => document.documentElement.dataset.theme), theme);
-      assert.equal(await run(() => document.querySelectorAll('[data-product]').length), 9);
+      assert.equal(await run(() => document.querySelectorAll('[data-product]').length), 19);
       assert.ok(
         await run(
           () =>

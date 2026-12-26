@@ -29,8 +29,8 @@ export const defaultSpawnSettings = {
   cosmic: [
     { name: 'Solar', chance: 0.1 },
     { name: 'Lunar', chance: 0.1 },
-    { name: 'Heavenly', chance: 0.05 },
-    { name: 'Void', chance: 0.05 },
+    { name: 'Heavenly', chance: 0.01 },
+    { name: 'Void', chance: 0.01 },
     { name: 'Astral', chance: 0.025 },
     { name: 'Blood Moon', chance: 0.025 },
     { name: 'Aurora', chance: 0.025 },

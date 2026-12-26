@@ -1,3 +1,5 @@
+import { shoeReward } from '../public/cosmic-rules.js';
+import { addItem } from './inventory.js';
 import { randomUUID } from 'node:crypto';
 import { careRules } from '../public/care-rules.js';
 import {
@@ -98,6 +100,8 @@ export function claimQuest(state, { period, key, id }) {
   const amount = questGold(state, period);
   if (!Number.isSafeInteger(amount) || amount < 1 || !Number.isSafeInteger(state.gold + amount))
     throw new Error('This reward would exceed the supported gold balance.');
+  const reward = shoeReward(state, id);
+  if (reward) addItem(state, reward);
   item.claimed = true;
   state.gold += amount;
   state.transactions.push({

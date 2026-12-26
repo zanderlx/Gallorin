@@ -1,3 +1,5 @@
+import { shoeById, weeklyStock } from '../public/cosmic-rules.js';
+import { questCalendar } from '../public/quest-rules.js';
 import { randomUUID } from 'node:crypto';
 import { shopItems, purchasePrice, freeItemLimit } from '../public/store-items.js';
 import { tamingOptions } from '../public/taming.js';
@@ -59,6 +61,12 @@ export function buyItem(state, id, count = 1) {
   if (!unitPrice && count > freeItemLimit) throw new Error('Choose a smaller quantity.');
   const total = unitPrice * count;
   if (!Number.isSafeInteger(total) || state.gold < total) throw new Error('You don’t have enough gold.');
+  if (shoeById(id)) {
+    const week = questCalendar().weekly.key;
+    if (count > weeklyStock(state, item, week)) throw Error('Not enough weekly stock. Horseshoes restock on Monday.');
+    if (state.shoePurchases?.week !== week) state.shoePurchases = { week };
+    state.shoePurchases[id] = (state.shoePurchases[id] ?? 0) + count;
+  }
   addItem(state, { ...item, name: id === 'lasso' ? 'Lassos' : item.name, count });
   state.gold -= total;
   state.transactions.push({

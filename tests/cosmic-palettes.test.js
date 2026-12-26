@@ -13,12 +13,12 @@ test('all Cosmic spawns use their matching palette irrespective of zone palette 
   for (const [roll, name] of [
     [0, 'Solar'],
     [0.0015, 'Lunar'],
-    [0.0022, 'Heavenly'],
-    [0.0027, 'Void'],
-    [0.0031, 'Astral'],
-    [0.0034, 'Blood Moon'],
-    [0.0036, 'Aurora'],
-    [0.0039, 'Prismatic']
+    [0.00205, 'Heavenly'],
+    [0.00215, 'Void'],
+    [0.0023, 'Astral'],
+    [0.0025, 'Blood Moon'],
+    [0.0028, 'Aurora'],
+    [0.0031, 'Prismatic']
   ]) {
     let first = true;
     const horse = spawnHorse(

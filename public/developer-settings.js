@@ -32,6 +32,7 @@ function section(fields, state) {
   const { category, tab } = fields[0];
   return html`<section data-section="${category}" data-panel="${tab}" hidden>
  ${tab === 'Produce Sales' ? html`<p>Leave blank to use the common food price. Applies to matching foraged items too.</p>` : ''}
+ ${category === 'Cosmics' && tab === 'Spawns' ? html`<div class="dev-row"><div class="setting-row"><span><small>Uses saved odds and respects the cap. Visit any Wilds zone to meet the horse.</small></span><button class="button secondary compact-action" type="button" data-force-cosmic>Force Cosmic roll</button></div></div>` : ''}
  ${category === 'Bond' && tab === 'Requests' ? html`<div class="dev-row"><div class="setting-row"><span><small>Skip the wait and chance roll. Uses saved settings and keeps active requests and daily limits.</small></span><button class="button secondary compact-action" type="button" data-roll-bonds>Generate requests</button></div></div>` : ''}
  ${tab === 'Growth Time' ? html`<p>Changes apply to existing plants from planting or the last harvest.</p>` : ''}
  ${
@@ -229,7 +230,7 @@ export function bindDeveloper(root, state, defaults, { route, action, notify, on
     button.disabled = true;
     try {
       state = await action(type);
-      notify(message);
+      if (message) notify(message);
     } catch (error) {
       notify(error.message, true);
     } finally {
@@ -273,6 +274,7 @@ export function bindDeveloper(root, state, defaults, { route, action, notify, on
         () => void resetProgress(b, 'reset-quest-progress', 'Quests reset. Log In is ready to claim.'),
         true
       );
+    if (d.forceCosmic !== undefined) void resetProgress(b, 'force-cosmic');
     if (d.rollBonds !== undefined)
       void resetProgress(b, 'generate-bonds', 'Checked eligible horses. See My Horses for active requests.');
     if (d.resetCare !== undefined)

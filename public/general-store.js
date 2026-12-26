@@ -1,3 +1,5 @@
+import { questCalendar } from './quest-rules.js';
+import { shoeById, shoeRules, weeklyStock } from './cosmic-rules.js';
 import { careRules, condition } from './care-rules.js';
 import { tamingOptions } from './taming.js';
 import { cropDescription } from './orchard.js';
@@ -8,7 +10,14 @@ import { harvestIcon } from './harvest-icons.js';
 import { inventorySalePrice } from './item-sales.js';
 
 const basket = new Map();
-const sections = { all: 'All', care: 'Horse Care', garden: 'Gardening', taming: 'Taming', food: 'Treats' };
+const sections = {
+  all: 'All',
+  care: 'Horse Care',
+  garden: 'Gardening',
+  taming: 'Taming',
+  shoes: 'Horseshoes',
+  food: 'Treats'
+};
 const labels = { brush: 'Brushes', soap: 'Soaps', hose: 'Hoses' };
 const view = { category: 'all', buy: '', sell: '', selling: false };
 export function browseCareSupplies() {
@@ -18,6 +27,7 @@ export function browseCareSupplies() {
 }
 const tier = i => i.rarity[0].toUpperCase() + i.rarity.slice(1);
 function category(i) {
+  if (shoeById(i.id)) return 'shoes';
   return i.family ? 'care' : i.type === 'food' ? 'food' : i.crop ? 'garden' : 'taming';
 }
 export function storeMatches(i, query) {
@@ -52,6 +62,7 @@ function product(item, state, selling = false) {
     <span class="shop-art">${harvestIcon(item.art ?? item.id) || raw(icon('leaf'))}</span>
     <strong data-tier="${item.family ? item.rarity : ''}">${item.name}</strong>
     ${item.family ? html`<small>${tier(item)} · ${state.settings?.care?.infiniteDurability ? 'Unlimited' : item.durability + ' uses'}</small>` : ''}
+    ${shoeById(item.id) ? html`<small>${shoeRules(state.settings, item).multiplier}× · ${shoeRules(state.settings, item).minutes} min</small><small>${weeklyStock(state, item)} left this week</small>` : ''}
     <span class="shop-price">${raw(icon('coin'))}${number(price)}g</span>
     <small>${number(count)} owned${reserved ? ' · ' + number(reserved) + ' in basket' : ''}</small>
   </button>`;
@@ -71,7 +82,7 @@ function shelves(state) {
   );
   if (!items.length) return noResults();
   const care = families.filter(f => items.some(i => i.family === f));
-  const other = ['taming', 'garden', 'food'].filter(c => items.some(i => category(i) === c));
+  const other = ['taming', 'garden', 'shoes', 'food'].filter(c => items.some(i => category(i) === c));
   const rank = ['common', 'rare', 'epic'];
   return html`<div class="shop-display">
  ${
@@ -140,6 +151,19 @@ export function generalStorePage(state) {
 }
 
 function description(item, state) {
+  if (shoeById(item.id)) {
+    const { multiplier, minutes, interval } = shoeRules(state.settings, item);
+    return (
+      multiplier +
+      '× Cosmic odds for ' +
+      minutes +
+      ' min. Rolls on use, every ' +
+      interval +
+      ' min and at expiry. Use one at a time from Inventory → Gear. ' +
+      weeklyStock(state, item) +
+      ' left until Monday.'
+    );
+  }
   if (item.id === 'lasso') {
     const option = tamingOptions(state).find(method => method.id === 'lasso');
     return option
@@ -273,7 +297,10 @@ export function bindStore(root, state, { action, render, notify }) {
     const owned = itemCount(state, item.id, item.type);
     const price = sale ? inventorySalePrice(item, state.settings) : purchasePrice(state, item);
     const other = sale ? 0 : basketTotal(state) - (basket.get(item.id) || 0) * price;
-    const max = sale ? owned : price === 0 ? freeItemLimit : Math.max(0, Math.floor((state.gold - other) / price));
+    const stock = shoeById(item.id) ? weeklyStock(state, item) : Infinity;
+    const max = sale
+      ? owned
+      : Math.min(stock, price === 0 ? freeItemLimit : Math.max(0, Math.floor((state.gold - other) / price)));
     const form = open(purchaseForm(state, item, owned, price, sale));
     const quantity = form.elements.namedItem('quantity');
     quantity.max = String(max);
@@ -282,7 +309,9 @@ export function bindStore(root, state, { action, render, notify }) {
       const cost = count * price;
       form.querySelector('[type="submit"]').disabled = !quantity.validity.valid;
       form.querySelector('[role="status"]').textContent = !max
-        ? 'Not enough gold.'
+        ? stock === 0
+          ? 'Sold out until Monday.'
+          : 'Not enough gold.'
         : !quantity.validity.valid
           ? 'Enter a whole number from 1 to ' + number(max) + '.'
           : sale
@@ -330,6 +359,15 @@ export function bindStore(root, state, { action, render, notify }) {
     refresh();
   };
   cart.onclick = showBasket;
+  // Refresh the shelf if the player leaves the store open through Monday.
+  let week = questCalendar().weekly.key;
+  const stockTimer = setInterval(() => {
+    const current = questCalendar().weekly.key;
+    if (week !== current && !dialog.open) {
+      week = current;
+      refresh();
+    }
+  }, 1000);
   dialog.oncancel = event => {
     if (busy) event.preventDefault();
   };
@@ -356,4 +394,5 @@ export function bindStore(root, state, { action, render, notify }) {
       selling
     );
   };
+  return () => clearInterval(stockTimer);
 }
