@@ -6,7 +6,7 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
-## [1.5.3] - Unreleased
+## [1.5.3] - 2026-12-26
 
 Watch for Cosmic horses in the Wilds, fulfill Bond requests in My Horses and browse the redesigned General Store.
 
