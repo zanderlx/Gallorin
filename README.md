@@ -42,6 +42,7 @@ Select your avatar for **My Profile**. Open **Changelog** from the main menu or 
 - Build and duplicate nine-color horse palettes with 447 named Horse Life presets. Search by color, hex code or species, preview changes on a chosen species, and set individual color variation or follow the default in Compendium → Palettes → Palette settings.
 - Preview species and traits in the Trait Gallery. Try different colors, zoom, fit, and pan the artwork, or enable the experimental rotatable 3D relief preview.
 - Design zones with artwork presets, tint, species weights, palette filters, and bulk selection controls. Species can also have their own palette pools.
+- Review the price breakdown before selling a horse. Mutation count, optional traits and training add gold before the Cosmic multiplier applies. Adjust each value in Developer Settings → Economy → Horse Sales.
 - Inspect horse traits, mutations, notes, and skill XP. Enable Override Horse Data for section-based editing, rerolls, and restoration of recorded original values.
 - Track original horse owners across trades and profile-name changes, with optional Owner overrides. Mane and tail colors can be overridden separately; hair-color mutations take precedence.
 - Search your music library, import MP3s, and add multiple songs to playlists. Adjust crossfades, music and effect volumes, and individual sound events.

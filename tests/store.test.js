@@ -75,6 +75,10 @@ test('developer edits persist atomically, exclude unknown keys and restore inher
     { 'town.freePlots': 0 },
     { 'activities.secondsPerItem': 0.3 },
     { 'saleModifiers.traitBonus': 1.5 },
+    { 'saleModifiers.mutation2Bonus': -1 },
+    { 'saleModifiers.mutation3Bonus': 1.5 },
+    { 'saleModifiers.mutation4Bonus': 4000001 },
+    { 'saleModifiers.lunarMultiplier': 1.01 },
     { horseUpdatesEnabled: 1 },
     { 'balance.gold': -1 },
     { 'itemSalePrices.common': '' },
@@ -411,7 +415,8 @@ test('selling retains complete horse history and concurrent duplicate sales cann
     .filter(([key]) => !['Mane', 'Tail', 'Eye Color'].includes(key))
     .flatMap(([, values]) => values)
     .filter(value => !['None', 'Awaiting species data'].includes(value)).length;
-  const expectedPrice = store.state.settings.sellingPrice + optionalTraits * 2 + horse.mutations.length * 8;
+  const expectedPrice =
+    store.state.settings.sellingPrice + optionalTraits * 2 + [0, 10, 40, 160, 460][horse.mutations.length];
   await store.action('catch', { id: horse.id });
   const results = await Promise.allSettled([
     store.action('sell', { id: horse.id }),
@@ -423,6 +428,80 @@ test('selling retains complete horse history and concurrent duplicate sales cann
   assert.equal(store.state.sold.length, 1);
   assert.deepEqual(store.state.sold[0].traits, horse.traits);
   assert.equal(store.state.transactions.length, 1);
+});
+
+test('Horse sale settings migrate once, remain editable by tier and preserve shop prices and receipts', async t => {
+  const { directory, store } = await fixture(t);
+  const reopen = () => new GameStore(directory, catalog, defaults).init();
+  const old = store.snapshot();
+  old.economyVersion = 1;
+  old.settings.town = { 'price-lasso': 88 };
+  old.settings.saleModifiers = {
+    traitBonus: 2,
+    mutationBonus: 8,
+    skillLevelBonus: 8,
+    wingLevelBonus: 8,
+    solarMultiplier: 2,
+    lunarMultiplier: 2.5,
+    heavenlyMultiplier: 3,
+    voidMultiplier: 3.5,
+    astralMultiplier: 4,
+    bloodMoonMultiplier: 4,
+    auroraMultiplier: 4,
+    prismaticMultiplier: 4
+  };
+  old.transactions.push({
+    id: 'old',
+    type: 'Horse sold',
+    amount: 160,
+    at: old.createdAt,
+    salePricing: { mutationBonus: 24 }
+  });
+  await writeFile(store.file, JSON.stringify(old));
+  const game = await reopen();
+  assert.equal(game.state.economyVersion, 2);
+  assert.deepEqual(game.state.settings.saleModifiers, defaults.saleModifiers);
+  const example = {
+    traits: { Pattern: Array(10).fill('Spots') },
+    mutations: ['Lunar', 'Double Jump', 'Gilded'],
+    specialSpawn: 'Lunar'
+  };
+  assert.equal(horseSalePrice(example, game.state.settings).total, 1200);
+  const fields = developerFields(defaults).filter(f => f.tab === 'Horse Sales');
+  assert.equal(fields.length, 16);
+  const values = Object.fromEntries(fields.map(f => [f.id, f.baseline]));
+  const edits = Object.fromEntries(fields.map(f => [f.id, f.baseline + 1]));
+  Object.assign(edits, {
+    'saleModifiers.mutation3Bonus': 0,
+    'saleModifiers.lunarMultiplier': 2.5,
+    'saleModifiers.wingLevelBonus': 8
+  });
+  await game.action('developer-settings', edits);
+  const saved = await reopen();
+  for (const f of fields) assert.equal(readDeveloperValue(saved.state, f), edits[f.id], f.id);
+  assert.equal(horseSalePrice(example, saved.state.settings).total, Math.round((21 + 30) * 2.5));
+  await saved.action('developer-settings', values);
+  const reset = await reopen();
+  assert.equal(horseSalePrice(example, reset.state.settings).total, 1200);
+  assert.deepEqual(reset.state.settings.saleModifiers, defaults.saleModifiers);
+  assert.deepEqual(reset.state.settings.town, old.settings.town);
+  assert.deepEqual(reset.state.transactions, old.transactions);
+  assert.equal(reset.state.gold, old.gold);
+
+  old.settings.saleModifiers.mutationBonus = 17;
+  old.settings.saleModifiers.lunarMultiplier = 0;
+  await writeFile(store.file, JSON.stringify(old));
+  const custom = await reopen();
+  const mods = custom.state.settings.saleModifiers;
+  assert.deepEqual(
+    [mods.mutation1Bonus, mods.mutation2Bonus, mods.mutation3Bonus, mods.mutation4Bonus],
+    [17, 34, 51, 68]
+  );
+  assert.equal(mods.lunarMultiplier, 0);
+  assert.equal(mods.solarMultiplier, 6);
+  assert.ok(!Object.hasOwn(mods, 'mutationBonus'));
+  await custom.action('developer-settings', { 'saleModifiers.mutation3Bonus': 200 });
+  assert.equal((await reopen()).state.settings.saleModifiers.mutation3Bonus, 200);
 });
 
 test('sale modifiers persist, quote imported features, and retain the sale-time breakdown', async t => {

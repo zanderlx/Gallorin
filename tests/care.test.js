@@ -203,7 +203,7 @@ test('Failed persistence rolls back supplies, Bond and daily progress. A success
   assert.equal(daily(saved, 'feed').progress, 1);
   assert.equal(saved.state.horses[0].skills.bond.level, 1);
   await saved.action('sell', { id });
-  assert.equal(saved.state.sold[0].soldFor, quote.total + 8 * quote.multiplier);
+  assert.equal(saved.state.sold[0].soldFor, quote.total + 15 * quote.multiplier);
   await assert.rejects(saved.action('care-feed', payload), /My Horses/);
 });
 function grooming(store, wash) {

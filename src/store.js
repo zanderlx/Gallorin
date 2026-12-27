@@ -30,7 +30,7 @@ import { updatedBundledPalettes } from './palette-updates.js';
 import { traitDefaultsVersion, withTraitDefaults } from './trait-defaults.js';
 import { removeUnusedTraits } from '../public/unused-traits.js';
 import { validateRaritySettings } from '../public/rarity-settings.js';
-import { horseSalePrice, saleModifiers, validateSaleModifiers } from '../public/sale-pricing.js';
+import { horseSalePrice, validateSaleModifiers } from '../public/sale-pricing.js';
 import {
   registryKinds,
   defaultSpawnSettings,
@@ -158,7 +158,7 @@ export class GameStore {
         sold: [],
         starterLassosGranted: true,
         equipmentVersion: 1,
-        economyVersion: 1,
+        economyVersion: 2,
         inventory: startingLassos ? [{ id: 'lasso', name: 'Lassos', type: 'gear', count: startingLassos }] : [],
         transactions: [],
         encounters: {},
@@ -175,7 +175,7 @@ export class GameStore {
     if (this.state.library?.siteThemes)
       this.state.library.siteThemes = this.state.library.siteThemes.map(normalizeSiteTheme);
     this.state.customLocations ??= [];
-    this.state.settings.saleModifiers = validateSaleModifiers(saleModifiers(this.state.settings));
+    this.state.settings.saleModifiers = validateSaleModifiers(this.state.settings.saleModifiers ?? {});
     if (existingSave) await this.files.recover(this.state);
     if (!(await this.files.exists())) {
       if (existingSave)
@@ -1014,12 +1014,8 @@ export class GameStore {
           if (!Number.isInteger(payload.sellingPrice) || payload.sellingPrice < 0 || payload.sellingPrice > 1000000)
             throw new Error('Selling price must be a whole number between 0 and 1,000,000.');
           next.settings.sellingPrice = payload.sellingPrice;
-          if (payload.saleModifiers !== undefined) validateSaleModifiers(payload.saleModifiers);
-          next.settings.saleModifiers = validateSaleModifiers(
-            payload.saleModifiers === undefined
-              ? saleModifiers(next.settings)
-              : { ...saleModifiers(next.settings), ...payload.saleModifiers }
-          );
+          if (payload.saleModifiers !== undefined)
+            next.settings.saleModifiers = validateSaleModifiers(payload.saleModifiers, next.settings.saleModifiers);
         }
         const amount = payload.gold - next.gold;
         next.gold = payload.gold;

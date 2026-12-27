@@ -12,6 +12,10 @@ See what’s in your basket, what each quest pays and which grooming tool you’
 
 ### Updated
 
+- **Horse Sales**
+  - One mutation adds 10 gold to a horse’s sale price. The total bonus rises to 40 gold for two mutations, 160 for three and 460 for four or more. Cosmic mutations count toward that total. Each skill level adds 15 gold and each Wing level adds 25.
+  - Solar and Lunar horses sell for 6× the full price including bonuses. Astral, Blood Moon, Aurora and Prismatic sell for 10×, and Heavenly and Void sell for 15×.
+  - Adjust the base price, trait and level bonuses, mutation tiers and each Cosmic multiplier in Developer Settings → Economy → Horse Sales.
 - **General Store**
   - Seed packets and horseshoes have new artwork. Each item in your shopping basket shows the same icon as the store shelf.
 - **Quest Board**
