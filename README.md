@@ -1,8 +1,8 @@
 <div align="center">
 
-![Gallorin v1.5.3](docs/assets/gallorin-banner.svg)
+![Gallorin v1.5.4](docs/assets/gallorin-banner.svg)
 
-# Gallorin v1.5.3
+# Gallorin v1.5.4
 
 **Desktop horse collection game · Windows**
 

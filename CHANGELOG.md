@@ -6,6 +6,25 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
+## [1.5.4] - Unreleased
+
+See what’s in your basket, what each quest pays and which grooming tool you’re using.
+
+### Updated
+
+- **General Store**
+  - Seed packets and horseshoes have new artwork. Each item in your shopping basket shows the same icon as the store shelf.
+- **Quest Board**
+  - Each quest now awards either gold or horseshoes. The board shows the reward and quantity before you claim it.
+  - Set a horseshoe reward to zero in Developer Settings → Cosmics → Supply to pay the gold amount from Quest Board → Rewards instead.
+- **Gold**
+  - A new gold coin appears beside balances, prices and gold rewards.
+
+### Fixed
+
+- **Horse Care**
+  - Grooming marks and method buttons now match your equipped brush, hose and soap. The marks change with each Full Wash step.
+
 ## [1.5.3] - 2026-12-26
 
 Watch for Cosmic horses in the Wilds, fulfill Bond requests in My Horses and browse the redesigned General Store.
