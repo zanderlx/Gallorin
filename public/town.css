@@ -616,7 +616,17 @@
   color: var(--gold);
 }
 .basket-line .text-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   text-align: left;
+}
+.basket-line .harvest-art {
+  flex: none;
+  width: 36px;
+  height: 36px;
 }
 .shop-dialog h2,
 .shop-dialog p {

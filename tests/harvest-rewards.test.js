@@ -2,15 +2,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HARVESTS, harvestItems, splitHarvest } from '../public/harvest-rewards.js';
 import { harvestIcon } from '../public/harvest-icons.js';
+import { access } from 'node:fs/promises';
+import { shoes } from '../public/cosmic-rules.js';
 import { seeds, cropFamily } from '../public/orchard.js';
 
-test('Seed packets have unique stamps and never reuse the produce image', () => {
-  const packets = seeds.map(seed => String(harvestIcon(seed.id)));
-  assert.equal(new Set(packets).size, 5);
+test('Seed packets and horseshoes use dedicated artwork distinct from harvested crops', async () => {
+  for (const item of [...seeds, ...shoes]) {
+    const path = '/assets/harvest/' + item.id + '.webp';
+    assert.ok(String(harvestIcon(item.id)).includes(path));
+    await access(new URL('../public' + path, import.meta.url));
+  }
   for (const seed of seeds) {
-    assert.match(String(harvestIcon(seed.id)), /seed-packet/);
-    assert.doesNotMatch(String(harvestIcon(seed.id)), /<img/);
-    assert.match(String(harvestIcon(cropFamily(seed.crop).id)), /<img/);
+    const produce = String(harvestIcon(cropFamily(seed.crop).id));
+    assert.match(produce, /<img/);
+    assert.notEqual(String(harvestIcon(seed.id)), produce);
   }
 });
 
