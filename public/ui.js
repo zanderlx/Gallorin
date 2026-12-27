@@ -93,7 +93,7 @@ export const icons = {
   upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>'
 };
-const careTools = new Set(['brush', 'hose', 'soap']);
+const careTools = new Set(['brush', 'hose', 'soap', ...equipment.map(item => item.art)]);
 export const icon = name => {
   if (careTools.has(name)) {
     return String(html`<img class="icon" src="/assets/harvest/${name}.webp" alt="" draggable="false">`);
