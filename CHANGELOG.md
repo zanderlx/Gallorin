@@ -8,26 +8,27 @@ Dates for legacy entries come from their release commits.
 
 ## [1.5.4] - Unreleased
 
-See what’s in your basket, what each quest pays and which grooming tool you’re using.
+Horses with multiple mutations earn larger sale bonuses. The Quest Board shows exactly what you’ll earn, and the shopping basket shows each item’s artwork.
 
 ### Updated
 
 - **Horse Sales**
-  - One mutation adds 10 gold to a horse’s sale price. The total bonus rises to 40 gold for two mutations, 160 for three and 460 for four or more. Cosmic mutations count toward that total. Each skill level adds 15 gold and each Wing level adds 25.
-  - Solar and Lunar horses sell for 6× the full price including bonuses. Astral, Blood Moon, Aurora and Prismatic sell for 10×, and Heavenly and Void sell for 15×.
+  - The default mutation bonus is 10 gold for one mutation, 40 for two, 160 for three and 460 for four or more. Cosmic mutations count toward the total.
+  - Each Agility, Strength, Jump or Bond level adds 15 gold. Each Wing level adds 25.
+  - After bonuses, Solar and Lunar multiply the price by 6, Astral, Blood Moon, Aurora and Prismatic by 10, and Heavenly and Void by 15.
   - Adjust the base price, trait and level bonuses, mutation tiers and each Cosmic multiplier in Developer Settings → Economy → Horse Sales.
 - **General Store**
-  - Seed packets and horseshoes have new artwork. Each item in your shopping basket shows the same icon as the store shelf.
+  - Seed packets and horseshoes have new artwork. Basket icons match the items on the shelves.
 - **Quest Board**
   - Each quest now awards either gold or horseshoes. The board shows the reward and quantity before you claim it.
-  - Set a horseshoe reward to zero in Developer Settings → Cosmics → Supply to pay the gold amount from Quest Board → Rewards instead.
+  - Set a horseshoe reward to zero in Developer Settings → Cosmics → Supply to use the gold amount set under Quest Board → Rewards.
 - **Gold**
   - A new gold coin appears beside balances, prices and gold rewards.
 
 ### Fixed
 
 - **Horse Care**
-  - Grooming marks and method buttons now match your equipped brush, hose and soap. The marks change with each Full Wash step.
+  - Grooming marks now show your equipped hose, soap or brush at each step. The Quick Brush and Full Wash buttons also match your selected tools.
 
 ## [1.5.3] - 2026-12-26
 
