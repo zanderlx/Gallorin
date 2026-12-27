@@ -220,7 +220,7 @@ export function developerFields(defaults = {}) {
       label: period[0].toUpperCase() + period.slice(1) + ' Gold per Quest',
       value: questDefaults[period + 'Gold'],
       min: 1,
-      hint: 'Applies to unclaimed and future rewards.'
+      hint: 'Paid when the quest has no horseshoe reward.'
     })),
     'quest gold payout'
   );

@@ -147,7 +147,8 @@ test('Without opening the board, care advances distinct daily and higher goals w
     await loaded.action('claim-quest', payload);
     await assert.rejects(loaded.action('claim-quest', payload), /no reward/);
   }
-  assert.equal(loaded.state.gold, 24);
+  assert.equal(loaded.state.gold, 16);
+  assert.equal(loaded.state.inventory.find(i => i.id === 'silver-horseshoe').count, 1);
   assert.equal(loaded.state.quests.weekly.items.find(i => i.id === 'dailies').progress, priorWeekly + 4);
   assert.equal(loaded.state.quests.monthly.items.find(i => i.id === 'weeklies').progress, 0);
   await loaded.action('developer-settings', {

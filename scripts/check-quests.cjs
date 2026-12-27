@@ -198,8 +198,8 @@ const deadline = setTimeout(() => app.exit(1), 120000);
       await click('.quest-tabs [data-period="monthly"]');
       await shot(w + 'monthly');
       assert.equal(await run(() => document.querySelectorAll('.quest-vacancy').length), 1);
-      await click('.quest-task + .quest-gold + button');
-      await click('.quest-task + .quest-gold + button');
+      await click('.quest-task + .quest-reward + button');
+      await click('.quest-task + .quest-reward + button');
       await click('[data-player-collapse]');
       await shot(w + 'compact');
       await click('[data-player-collapse]');
@@ -240,7 +240,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-field="quests.dailyGold"] [data-restore]');
   await save();
   await win.loadURL(origin + '/?test=restored#town/quests');
-  await waitFor(() => document.querySelector('[data-quest="forage"] .quest-gold')?.textContent.includes('8g'));
+  await waitFor(() => document.querySelector('[data-quest="groom"] .quest-reward')?.textContent.includes('8g'));
   const rounds = await run(() => document.querySelector('[data-quest=forage] progress').max);
   await click('[data-quest=forage] a');
   await click(town);
@@ -270,11 +270,19 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   assert.ok(await run(() => !!document.querySelector('summary .quest-badge')));
   await go('town/quests');
   await waitFor(() => !!document.querySelector('[data-claim="forage"]'));
+  assert.ok(
+    await run(() =>
+      document
+        .querySelector('[data-claim="forage"]')
+        .getAttribute('aria-label')
+        .startsWith('Claim 1 Iron Horseshoe for ')
+    )
+  );
   await shot('finished');
   await click('[data-claim="forage"]');
   await win.loadURL(origin + '/?test=paid#town/quests');
   await waitFor(() => document.querySelectorAll('.quest-paid').length === 2);
-  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '35');
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '27');
   await go('dev/settings');
   await click('[data-category="Quest Board"]');
   await click('[data-tab="Testing"]');
@@ -309,7 +317,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-reset-quests]');
   await click('.dev-workspace dialog .danger');
   await waitFor(() => !!document.querySelector('summary .quest-badge'));
-  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '35');
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '27');
   await click(town);
   assert.ok(await run(() => !!document.querySelector('a[href="#town/quests"] .quest-badge')));
   await shot('testing-reset');
@@ -317,7 +325,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await waitFor(() => !!document.querySelector('[data-claim="login"]'));
   assert.equal(await run(() => document.querySelector('[data-quest="forage"] progress').value), 0);
   await click('[data-claim="login"]');
-  await waitFor(() => document.querySelector('.gold-balance strong').textContent === '43');
+  await waitFor(() => document.querySelector('.gold-balance strong').textContent === '35');
   assert.equal(await run(() => document.querySelector('.quest-badge')), null);
   // Advance only this isolated game and renderer to a future Monday on the first of a month.
   const future = new Date(new Date().getFullYear() + 1, 0, 1, 12);
@@ -331,7 +339,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   );
   await waitFor(() => !!document.querySelector('[data-claim="login"]'));
   assert.equal(await run(() => document.querySelector('[data-quest="forage"] progress').value), 0);
-  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '43');
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '35');
   await click('.quest-tabs [data-period="weekly"]');
   assert.equal(await run(() => document.querySelector('.quest-progress progress').value), 1);
   await click('.quest-tabs [data-period="monthly"]');

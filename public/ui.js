@@ -80,6 +80,7 @@ export const icons = {
     '<path d="M20.5 8A9 9 0 0 0 5 5L3 7m0-4v4h4m-3.5 9A9 9 0 0 0 19 19l2-2m0 4v-4h-4"/><rect x="8" y="8" width="8" height="8" rx="1.5"/><path d="M10.5 10.5h.01M13.5 13.5h.01M12 12h.01" stroke-width="2.5"/>',
   shuffle: '<path d="m16 3 4 4-4 4m0 2 4 4-4 4M4 7h3c4 0 6 10 10 10h3M4 17h3c2 0 3-2 5-5m2-3c1-1 2-2 3-2h3"/>',
   refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1"/>',
+  gift: '<path d="M12 8C6 9 3 6 5 3c2-3 6 0 7 5Zm0 0c6 1 9-2 7-5-2-3-6 0-7 5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path stroke="none" fill="currentColor" d="M2 9h20v4H2zM4 14h7v8H4zm9 0h7v8h-7z"/>',
   coin: '<g stroke="none"><circle cx="12" cy="13" r="10.7" fill="#90420c"/><circle cx="12" cy="11" r="10.5" fill="#f6aa21"/><path fill="#fff0a5" d="M2 14A10.5 10.5 0 0 1 21 5.7L4 17Z"/><circle cx="12" cy="11.3" r="8.4" fill="#ffdf69"/><circle cx="12" cy="10.8" r="7.8" fill="#a85612"/><circle cx="12" cy="11.6" r="7" fill="#ef9215"/><path fill="#ffca39" d="M5 12A7 7 0 0 1 18 8L7 16Z"/><path fill="#a5530b" d="m12 5 4.7 6.5L12 18l-4.7-6.5Z"/><path fill="#fff5b0" d="m12 5 4 5.5-4 5.5-4-5.5Z"/><path fill="#ffcd39" d="m12 5 4 5.5-4 5.5Z"/></g>',
   leaf: '<path d="M20 3C8 2 2 8 5 15s17 6 15-12ZM5 20 16 9"/>',
   check: '<path d="m5 12 4 4L19 6"/>',

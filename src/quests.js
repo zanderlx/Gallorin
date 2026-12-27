@@ -97,19 +97,22 @@ export function claimQuest(state, { period, key, id }) {
   const item = state.quests[period].items.find(q => q.id === id);
   if (!item || questPreviews[id] || item.progress !== item.target || item.claimed)
     throw new Error('This quest has no reward to claim.');
-  const amount = questGold(state, period);
-  if (!Number.isSafeInteger(amount) || amount < 1 || !Number.isSafeInteger(state.gold + amount))
-    throw new Error('This reward would exceed the supported gold balance.');
   const reward = shoeReward(state, id);
+  const amount = reward ? 0 : questGold(state, period);
   if (reward) addItem(state, reward);
+  else {
+    if (!Number.isSafeInteger(amount) || amount < 1 || !Number.isSafeInteger(state.gold + amount))
+      throw new Error('This reward would exceed the supported gold balance.');
+    state.gold += amount;
+  }
   item.claimed = true;
-  state.gold += amount;
   state.transactions.push({
     id: randomUUID(),
     type: 'Quest reward',
     period,
     key,
     quest: id,
+    ...(reward && { itemId: reward.id, count: reward.count }),
     amount,
     at: new Date().toISOString()
   });

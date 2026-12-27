@@ -110,7 +110,7 @@ export const cosmicSections = {
       group: shoe.name,
       label: shoe.reward + ' reward',
       value: 1,
-      hint: 'Horseshoes per claim. Set to zero to disable.'
+      hint: 'Horseshoes per claim. Set to zero to award gold instead.'
     }
   ])
 };

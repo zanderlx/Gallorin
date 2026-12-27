@@ -367,7 +367,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-claim=dailies]');
   await win.loadURL(origin + '/?check=claimed#town/quests');
   await waitFor(() => document.querySelectorAll('.quest-paid').length === 3);
-  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '124');
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '16');
   // Confirm a saved setting changes play in the alternate artwork and reduced-motion modes.
   await go('dev/settings');
   await click('[data-category="Horse Care"]');
