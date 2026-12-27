@@ -6,7 +6,7 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
-## [1.5.4] - Unreleased
+## [1.5.4] - 2026-12-26
 
 Horses with multiple mutations earn larger sale bonuses. The Quest Board shows exactly what you’ll earn, and the shopping basket shows each item’s artwork.
 
