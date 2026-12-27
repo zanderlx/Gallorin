@@ -9,13 +9,16 @@ import { petting, strokeHorse } from './care-pet.js';
 import { feeding, offerTreat } from './care-feed.js';
 import { harvestIcon } from './harvest-icons.js';
 const activities = { groom: 'Groom', pet: 'Pet', feed: 'Feed' };
+const toolArt = (items, family) => items.find(item => item.family === family)?.art ?? family;
+
 function grooming(state, rules, wash, blocked) {
   const items = supplies(wash, rules, state);
   const missing = items.some(item => !item.available);
-  const choices = [false, true].map(
-    full => html`<button class="care-method" data-wash="${Number(full)}" aria-pressed="${full === wash}">
- ${raw(icon(full ? 'hose' : 'brush'))}<span>${full ? 'Full Wash' : 'Quick Brush'}</span>+${groomingXP(full, rules, supplies(full, rules, state))} XP</button>`
-  );
+  const choices = [false, true].map(full => {
+    const gear = full === wash ? items : supplies(full, rules, state);
+    return html`<button class="care-method" data-wash="${Number(full)}" aria-pressed="${full === wash}">
+ ${raw(icon(toolArt(gear, full ? 'hose' : 'brush')))}<span>${full ? 'Full Wash' : 'Quick Brush'}</span>+${groomingXP(full, rules, gear)} XP</button>`;
+  });
   return {
     disabled: missing || !!blocked,
     tools: html`${choices}
@@ -52,20 +55,20 @@ function brush(stage, root, options) {
     const step = steps[stages.length - 1];
     const marks = stages.at(-1);
     const changed = stage.dataset.step !== step.label;
+    const art = toolArt(items, step.tool);
     if (changed) {
       stage.dataset.step = step.label;
       for (const label of root.querySelectorAll('[data-groom-step]')) {
         if (label.dataset.groomStep === step.label) label.setAttribute('aria-current', 'step');
         else label.removeAttribute('aria-current');
       }
-      const art = items.find(i => i.family === step.tool)?.art;
-      stage.style.cursor = `url("/assets/harvest/${art ?? step.tool}-cursor.png") 16 16, pointer`;
+      stage.style.cursor = `url("/assets/harvest/${art}-cursor.png") 16 16, pointer`;
     }
     root.querySelector('[data-task]').textContent = step.label + ' · ' + marks.length + ' / ' + step.required;
     root.querySelector('progress').value = (stages.length - 1 + marks.length / step.required) / steps.length;
     for (const [i, spot] of spots.entries()) {
       spot.hidden = i >= step.required || marks.includes(i);
-      if (changed && !spot.hidden) setHTML(spot, raw(icon(step.tool)));
+      if (changed && !spot.hidden) setHTML(spot, raw(icon(art)));
     }
   }
   function touch(i) {

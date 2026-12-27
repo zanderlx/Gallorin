@@ -6,6 +6,30 @@ Gallorin uses major.minor.patch versioning. Gallorin begins at version 1.0.0.
 Legacy milestones are archived as 0.1.0–0.7.0 under Aetherion (Legacy).
 Dates for legacy entries come from their release commits.
 
+## [1.5.4] - 2026-12-26
+
+Horses with multiple mutations earn larger sale bonuses. The Quest Board shows exactly what you’ll earn, and the shopping basket shows each item’s artwork.
+
+### Updated
+
+- **Horse Sales**
+  - The default mutation bonus is 10 gold for one mutation, 40 for two, 160 for three and 460 for four or more. Cosmic mutations count toward the total.
+  - Each Agility, Strength, Jump or Bond level adds 15 gold. Each Wing level adds 25.
+  - After bonuses, Solar and Lunar multiply the price by 6, Astral, Blood Moon, Aurora and Prismatic by 10, and Heavenly and Void by 15.
+  - Adjust the base price, trait and level bonuses, mutation tiers and each Cosmic multiplier in Developer Settings → Economy → Horse Sales.
+- **General Store**
+  - Seed packets and horseshoes have new artwork. Basket icons match the items on the shelves.
+- **Quest Board**
+  - Each quest now awards either gold or horseshoes. The board shows the reward and quantity before you claim it.
+  - Set a horseshoe reward to zero in Developer Settings → Cosmics → Supply to use the gold amount set under Quest Board → Rewards.
+- **Gold**
+  - A new gold coin appears beside balances, prices and gold rewards.
+
+### Fixed
+
+- **Horse Care**
+  - Grooming marks now show your equipped hose, soap or brush at each step. The Quick Brush and Full Wash buttons also match your selected tools.
+
 ## [1.5.3] - 2026-12-26
 
 Watch for Cosmic horses in the Wilds, fulfill Bond requests in My Horses and browse the redesigned General Store.

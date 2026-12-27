@@ -197,6 +197,7 @@ test('Daily, weekly and monthly claims award shoes once with configurable quanti
     [2, 1, 1, 1]
   );
   assert.equal(store.state.shoePurchases, undefined);
+  assert.equal((await reopen()).state.gold, 0);
 });
 
 test('Developer odds, interval, stock, duration and multiplier persist, validate and reset', async t => {

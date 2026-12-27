@@ -61,7 +61,7 @@ test('new games use enabled 90-second cooldown; saved values override future def
   store.state.settings.searchCooldownEnabled = false;
   store.state.settings.searchCooldownSeconds = 12;
   store.state.settings.saleModifiers.traitBonus = 0;
-  delete store.state.settings.saleModifiers.mutationBonus;
+  delete store.state.settings.saleModifiers.mutation3Bonus;
   await store.persist(store.state);
   let loaded = await new GameStore(dir, catalog, { ...defaults, futureOption: { enabled: true, seconds: 45 } }).init();
   assert.equal(loaded.state.settings.searchCooldownEnabled, false);
@@ -70,7 +70,7 @@ test('new games use enabled 90-second cooldown; saved values override future def
   assert.equal(loaded.state.settings.saleModifiers.traitBonus, 0);
   assert.equal(loaded.state.settings.activities.secondsPerItem, 2);
   assert.deepEqual(loaded.getCatalog().locations.find(zone => zone.id === 'aetherion').palettePool, ['Natural Gold']);
-  assert.equal(loaded.state.settings.saleModifiers.mutationBonus, 8);
+  assert.equal(loaded.state.settings.saleModifiers.mutation3Bonus, 160);
   assert.deepEqual(loaded.state.settings.futureOption, { enabled: true, seconds: 45 });
   const progress = structuredClone(loaded.state);
   delete loaded.state.settings.searchCooldownEnabled;

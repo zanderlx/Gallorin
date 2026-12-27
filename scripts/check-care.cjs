@@ -24,6 +24,8 @@ const deadline = setTimeout(() => app.exit(1), 120000);
     require('../data/defaults/settings.json')
   ).init();
   await store.action('refresh-quests');
+  // Two feed actions on different horses complete today's feeding goal.
+  store.state.quests.daily.items.find(i => i.id === 'feed').target = 2;
   const goal = store.state.quests.weekly.items.find(i => i.id === 'dailies');
   goal.progress = goal.target - 3;
   await store.persist(store.state);
@@ -79,7 +81,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
     await post('catch', { id: h.id, name: ['Willow', 'Ash', 'Moss'][i] });
     await post('favorite', { id: h.id });
   }
-  await post('current-gold', { gold: 70 });
+  await post('current-gold', { gold: 1670 });
   await win.loadURL(origin + '/?check=care#stable/all');
   await waitFor(() => !!document.querySelector('.horse-card-open'));
   assert.equal(await run(() => document.documentElement.dataset.theme), 'default');
@@ -91,7 +93,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await open();
   await shot('missing');
   await click('.care-tools a');
-  for (const id of ['brush', 'hose', 'soap']) {
+  for (const id of ['brush', 'hose', 'soap', 'luxury-brush', 'reinforced-hose', 'shampoo']) {
     await click('[data-product="' + id + '"]');
     await click('.shop-dialog [type="submit"]');
   }
@@ -105,7 +107,21 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   assert.equal(await remaining(), 4);
   await click('[data-wash="1"]');
   assert.equal(await remaining(), 3);
+  const equip = async (family, id) => {
+    await win.webContents.executeJavaScript(`{
+      const select = document.querySelector('[data-equip="${family}"]');
+      select.value = '${id}';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }`);
+    await waitFor(
+      () => !!document.activeElement.dataset.equip && !document.querySelector('[data-profile-panel="care"]').inert
+    );
+  };
+  await equip('brush', 'luxury-brush');
+  await equip('hose', 'reinforced-hose');
+  await equip('soap', 'shampoo');
   await shot('custom-wash');
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '0');
   await post('developer-settings', { 'care.brushSpots': 9, 'care.washSpots': 9 });
   await win.loadURL(origin + '/?check=defaults#stable/all');
   await waitFor(() => !!document.querySelector('.horse-card-open'));
@@ -139,6 +155,13 @@ const deadline = setTimeout(() => app.exit(1), 120000);
     win.setContentSize(1440, 960);
     await pause(200);
   }
+  assert.ok(
+    await run(
+      () =>
+        document.querySelector('[data-wash="0"] img').src.endsWith('/royal-brush.webp') &&
+        document.querySelector('[data-wash="1"] img').src.endsWith('/reinforced-hose.webp')
+    )
+  );
   await layouts('wash');
   const stroke = async () => {
     const point = await run(() => {
@@ -155,6 +178,10 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-profile-tab="care"]');
   assert.ok(await run(() => document.querySelector('[data-task]').textContent.includes('0 / 9')));
   for (const phase of ['Wet', 'Lather', 'Rinse', 'Brush']) {
+    const art = phase === 'Brush' ? 'royal-brush' : phase === 'Lather' ? 'honey-soap' : 'reinforced-hose';
+    assert.ok(
+      (await run(() => document.querySelector('[data-spot]:not([hidden]) img').src)).endsWith('/' + art + '.webp')
+    );
     for (let i = 0; i < 9; i++) {
       assert.equal(await run(() => document.querySelector('[data-task]').textContent), phase + ' · ' + i + ' / 9');
       assert.deepEqual(
@@ -173,10 +200,18 @@ const deadline = setTimeout(() => app.exit(1), 120000);
       await stroke();
     }
   }
-  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+20'));
+  await waitFor(() => document.querySelector('.care-footer').textContent.includes('+33'));
   await shot('washed');
   await click('[data-move="1"]');
   await click('[data-wash="0"]');
+  await equip('brush', 'brush');
+  assert.ok(
+    await run(
+      () =>
+        document.querySelector('[data-spot]:not([hidden]) img').src.endsWith('/stable-brush.webp') &&
+        document.querySelector('[data-wash="0"] img').src.endsWith('/stable-brush.webp')
+    )
+  );
   await run(() => document.querySelector('.care-stage').focus());
   for (let i = 0; i < 9; i++) {
     win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' });
@@ -357,7 +392,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   );
   await go('inventory/gear');
   await shot('gear');
-  assert.ok(await run(() => !document.querySelector('main').innerText.includes('Soap')));
+  assert.ok(await run(() => document.querySelector('progress[aria-label="Durability of Honey Soap"]')?.value === 9));
   await go('town/quests');
   await shot('care-quests');
   assert.equal(await run(() => document.querySelectorAll('[data-claim]').length >= 4), true);
@@ -367,7 +402,7 @@ const deadline = setTimeout(() => app.exit(1), 120000);
   await click('[data-claim=dailies]');
   await win.loadURL(origin + '/?check=claimed#town/quests');
   await waitFor(() => document.querySelectorAll('.quest-paid').length === 3);
-  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '124');
+  assert.equal(await run(() => document.querySelector('.gold-balance strong').textContent), '16');
   // Confirm a saved setting changes play in the alternate artwork and reduced-motion modes.
   await go('dev/settings');
   await click('[data-category="Horse Care"]');

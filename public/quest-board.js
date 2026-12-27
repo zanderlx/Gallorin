@@ -1,3 +1,4 @@
+import { harvestIcon } from './harvest-icons.js';
 import { shoeReward } from './cosmic-rules.js';
 import { html, raw, icon, icons, number, setHTML } from './ui.js';
 import { careObjectives, questCalendar, questPeriods, questGold, questPreviews, questsDue } from './quest-rules.js';
@@ -55,13 +56,16 @@ function notice(item, gold, shoe) {
   const complete = !disabled && progress === target;
   const destination = previous[id];
   const status = disabled ? 'locked' : claimed ? 'paid' : complete ? 'ready' : 'open';
-  const reward = html`<span class="quest-gold">${raw(icon('coin'))}${number(gold)}g</span>`;
+  const label = shoe ? number(shoe.count) + ' ' + shoe.name + (shoe.count === 1 ? '' : 's') : number(gold) + ' gold';
+  const reward = shoe
+    ? html`<span class="quest-reward">${harvestIcon(shoe.id)}${label}</span>`
+    : html`<span class="quest-reward">${raw(icon('coin'))}${number(gold)}g</span>`;
   const action = disabled
     ? html`<span class="quest-lock">${raw(icon('lock'))} Unavailable</span>`
     : claimed
       ? html`<span class="quest-paid">${raw(icon('check'))} Claimed</span>`
       : complete
-        ? html`<button type="button" class="button primary" data-claim="${id}" aria-label="Claim ${number(gold)} gold${shoe ? ' and ' + shoe.count + ' ' + shoe.name + (shoe.count === 1 ? '' : 's') : ''} for ${title(item)}">Claim ${reward}</button>`
+        ? html`<button type="button" class="button primary" data-claim="${id}" aria-label="Claim ${label} for ${title(item)}">Claim ${reward}</button>`
         : html`${reward}${
             destination
               ? html`<button type="button" class="button secondary" data-period="${destination}">View ${destination === 'daily' ? 'dailies' : 'weeklies'} ${raw(icon('arrow'))}</button>`
@@ -72,7 +76,6 @@ function notice(item, gold, shoe) {
   return html`<li class="quest-notice" data-quest="${id}" data-status="${status}">
     ${emblem(id)}
     <div class="quest-task"><h2>${title(item)}</h2>
-    ${shoe && !claimed ? html`<small>+ ${shoe.count} ${shoe.name}${shoe.count === 1 ? '' : 's'}</small>` : ''}
     ${
       disabled || claimed
         ? ''
@@ -98,7 +101,7 @@ function contents(state) {
     const ready = done.some(q => !q.claimed);
     return html`<button type="button" data-period="${period}" aria-pressed="${period === selected ? 'true' : 'false'}"
       aria-label="${label}, ${done.length} of ${active.length} complete${ready ? ', reward available' : ''}">
-      ${label} <span>${done.length}/${active.length}</span>${ready ? raw(icon('coin')) : ''}</button>`;
+      ${label} <span>${done.length}/${active.length}</span>${ready ? raw(icon('gift')) : ''}</button>`;
   });
   return html`<header class="quest-scene" style="--landscape:url('/assets/zones/${scenes[selected]}.svg')">
     <div class="quest-heading"><h1>Quest Board</h1>
@@ -116,7 +119,7 @@ export function questBoardPage(state) {
     <dialog class="quest-guide" aria-labelledby="quest-guide-title">
       <h2 id="quest-guide-title">Quest Board guide</h2>
       <p>Choose Daily, Weekly or Monthly to see your goals. Use the button in a quest row to visit its activity. The row shows which actions count.</p>
-      <p>Completing daily quests advances your weekly goal. Completing weekly quests advances your monthly goal. Progress counts as soon as you finish, even before you claim the gold.</p>
+      <p>Completing daily quests advances your weekly goal. Completing weekly quests advances your monthly goal. Progress counts as soon as you finish, even before you claim your reward. Each quest awards either gold or horseshoes.</p>
       <p>Quest timers keep counting down while the game is closed. Claim each reward before its timer runs out. Daily quests reset at local midnight, weekly quests on Monday and monthly quests on the first of the month.</p>
       <form method="dialog"><button class="button secondary" autofocus>Close</button></form>
     </dialog></section>`);

@@ -6,9 +6,9 @@ Login, Wilds Foraging, grooming, petting and feeding are live. One completed rou
 
 ## Quest rewards
 
-By default, each daily quest pays 8 gold. Completing 15 daily quests earns 100 gold for the weekly objective. Completing three weekly objectives earns 400 gold for the monthly objective. Existing targets last until the next draw.
+Each quest awards either gold or horseshoes. By default, Log In, Groom and Pet pay 8 gold each. Wilds Foraging awards an Iron Horseshoe and Feeding awards a Silver Horseshoe. Completing 15 daily quests earns a Crystal Horseshoe for the weekly objective. Completing three weekly objectives earns a Gold Horseshoe for the monthly objective. Existing targets last until the next draw.
 
-Claiming Wilds Foraging also awards an Iron Horseshoe. Feeding awards Silver, the weekly daily-quest goal awards Crystal and the monthly weekly-quest goal awards Gold. The [horseshoe rules](../public/cosmic-rules.js) define the amounts and Developer Settings → Cosmics → Supply can override them. Bond requests give separate rewards and do not advance care quests.
+Developer Settings → Cosmics → Supply sets the number of [horseshoes](../public/cosmic-rules.js) per claim. Set a quantity to zero to pay that period’s gold amount instead. Developer Settings → Quest Board → Rewards sets those amounts (8 daily, 100 weekly and 400 monthly by default). Changes apply to unclaimed and future quests. Bond requests give separate rewards and do not advance care quests.
 
 ## Stables integration
 

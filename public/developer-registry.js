@@ -1,6 +1,6 @@
 import { cosmicSections } from './cosmic-rules.js';
 import { activitySettings } from './foraging-engine.js';
-import { defaultSaleModifiers, saleModifierFields } from './sale-pricing.js';
+import { defaultSaleModifiers, saleModifierFields, saleModifierLimit } from './sale-pricing.js';
 import { defaultItemSalePrices } from './item-sales.js';
 import { questDefaults } from './quest-rules.js';
 import { bondSections } from './bond-rules.js';
@@ -192,8 +192,8 @@ export function developerFields(defaults = {}) {
         label,
         hint,
         value: defaultSaleModifiers[key],
-        group: bonus ? 'Sale Bonuses' : 'Cosmic Multipliers',
-        max: bonus ? 1000000 : 1000,
+        group: key.startsWith('mutation') ? 'Mutation Bonuses' : bonus ? 'Sale Bonuses' : 'Cosmic Multipliers',
+        max: saleModifierLimit(key),
         step: bonus ? 1 : 0.1
       };
     }),
@@ -220,7 +220,7 @@ export function developerFields(defaults = {}) {
       label: period[0].toUpperCase() + period.slice(1) + ' Gold per Quest',
       value: questDefaults[period + 'Gold'],
       min: 1,
-      hint: 'Applies to unclaimed and future rewards.'
+      hint: 'Paid when the quest has no horseshoe reward.'
     })),
     'quest gold payout'
   );

@@ -603,7 +603,7 @@ test('Previous default prices upgrade once without rewriting active goals, trans
   assert.deepEqual(migrated.state.settings.town, old.settings.town);
   assert.deepEqual(migrated.state.settings.itemSalePrices, defaults.itemSalePrices);
   assert.equal(migrated.state.settings.sellingPrice, 20);
-  assert.equal(migrated.state.settings.saleModifiers.mutationBonus, 8);
+  assert.equal(migrated.state.settings.saleModifiers.mutation3Bonus, 160);
   await migrated.action('buy-item', { id: 'lasso' });
   assert.equal((await reopen()).state.gold, old.gold - 7);
 
@@ -634,7 +634,7 @@ test('The free tree funds a first brush without spending a lasso', async t => {
   assert.equal(loaded.state.inventory.find(i => i.id === 'brush').count, 1);
 });
 
-test('Even selling the best of each fresh group should not fund a new lasso on average', async t => {
+test('Legacy pricing stays below lasso cost while the new tiers reward picking the best of three', async t => {
   const { store } = await fixture(t);
   const catalog = store.getCatalog();
   const { settings } = store.state;
@@ -643,18 +643,50 @@ test('Even selling the best of each fresh group should not fund a new lasso on a
       store.state,
       storeItems.find(i => i.id === 'lasso')
     ) * settings.lassosPerTame;
+  assert.equal(cost, 60);
+  const legacy = {
+    ...settings,
+    saleModifiers: {
+      mutationBonus: 8,
+      solarMultiplier: 2,
+      lunarMultiplier: 2.5,
+      heavenlyMultiplier: 3,
+      voidMultiplier: 3.5,
+      astralMultiplier: 4,
+      bloodMoonMultiplier: 4,
+      auroraMultiplier: 4,
+      prismaticMultiplier: 4
+    }
+  };
   let seed = 153;
   const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32;
   for (const zone of catalog.locations.filter(z => z.enabled)) {
-    let revenue = 0;
+    let revenue = 0; // Original mixed preview sample.
     const groups = 500;
     for (let i = 0; i < groups; i++) {
       const quotes = Array.from(
         { length: settings.horsesPerSearch },
-        () => horseSalePrice(spawnHorse(catalog, zone, random), settings).total
+        () => horseSalePrice(spawnHorse(catalog, zone, random), legacy).total
       );
       revenue += Math.max(...quotes);
     }
     assert.ok(revenue / groups < cost, zone.name + ' average best sale was ' + revenue / groups);
+  }
+  // Normal searches draw ordinary horses. Cosmic sightings have a separate timer.
+  seed = 153;
+  for (const zone of catalog.locations.filter(z => z.enabled)) {
+    let best = 0,
+      all = 0;
+    const groups = 2000;
+    for (let i = 0; i < groups; i++) {
+      const quotes = Array.from(
+        { length: settings.horsesPerSearch },
+        () => horseSalePrice(spawnHorse(catalog, zone, random, null), settings).total
+      );
+      best += Math.max(...quotes);
+      all += quotes.reduce((sum, price) => sum + price, 0);
+    }
+    assert.ok(best / groups > cost, zone.name);
+    assert.ok(all / (groups * settings.horsesPerSearch) < cost, zone.name);
   }
 });

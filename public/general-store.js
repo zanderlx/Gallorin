@@ -54,12 +54,14 @@ function basketTotal(state) {
   return shopItems(state).reduce((sum, item) => sum + purchasePrice(state, item) * (basket.get(item.id) || 0), 0);
 }
 
+const productArt = item => harvestIcon(item.art ?? item.id) || raw(icon('leaf'));
+
 function product(item, state, selling = false) {
   const count = itemCount(state, item.id, item.type);
   const price = selling ? inventorySalePrice(item, state.settings) : purchasePrice(state, item);
   const reserved = !selling && basket.get(item.id);
   return html`<button class="shop-product" data-product="${item.id}" aria-haspopup="dialog">
-    <span class="shop-art">${harvestIcon(item.art ?? item.id) || raw(icon('leaf'))}</span>
+    <span class="shop-art">${productArt(item)}</span>
     <strong data-tier="${item.family ? item.rarity : ''}">${item.name}</strong>
     ${item.family ? html`<small>${tier(item)} · ${state.settings?.care?.infiniteDurability ? 'Unlimited' : item.durability + ' uses'}</small>` : ''}
     ${shoeById(item.id) ? html`<small>${shoeRules(state.settings, item).multiplier}× · ${shoeRules(state.settings, item).minutes} min</small><small>${weeklyStock(state, item)} left this week</small>` : ''}
@@ -197,7 +199,7 @@ function description(item, state) {
 function purchaseForm(state, item, owned, price, selling) {
   const quantity = selling ? 1 : basket.get(item.id) || 1;
   return html`<form>
-    <div class="inventory-operation-heading"><div class="inventory-item-icon">${harvestIcon(item.art ?? item.id) || raw(icon('leaf'))}</div>
+    <div class="inventory-operation-heading"><div class="inventory-item-icon">${productArt(item)}</div>
       <div><h2 id="shop-title">${item.name}</h2><span class="inventory-price">${number(price)}g each · ${number(owned)} owned</span></div></div>
     ${selling ? '' : html`<p>${description(item, state)}</p>`}
     <div class="inventory-quantity"><label class="zone-field">Quantity<input type="number" name="quantity" min="1" step="1" value="${quantity}" required autofocus></label>
@@ -214,7 +216,7 @@ function receipt(state) {
     ${
       lines.length
         ? html`${lines.map(
-            item => html`<div class="basket-line"><button type="button" class="text-button" data-edit="${item.id}">${item.name} × ${number(basket.get(item.id))}</button><strong>${number(basket.get(item.id) * purchasePrice(state, item))}g</strong>
+            item => html`<div class="basket-line"><button type="button" class="text-button" data-edit="${item.id}">${productArt(item)}<span>${item.name} × ${number(basket.get(item.id))}</span></button><strong>${number(basket.get(item.id) * purchasePrice(state, item))}g</strong>
     <button type="button" class="icon-button" data-remove="${item.id}" aria-label="Remove ${item.name}">${raw(icon('trash'))}</button></div>`
           )}
     <p role="status">Total ${number(total)}g · ${total <= state.gold ? number(state.gold - total) + 'g left' : 'Need ' + number(total - state.gold) + 'g more'}</p>`

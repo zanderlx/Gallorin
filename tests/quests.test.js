@@ -125,7 +125,16 @@ test('Only matched, completed rounds count, including after a reload. Retries an
   for (let i = 1; i <= target; i++) await forage(loaded, 'extra-' + i);
   assert.equal(item(loaded.state, 'daily', 'forage').progress, target);
   assert.equal(item(loaded.state, 'weekly', 'dailies').progress, 2);
+  await loaded.action('developer-settings', { 'cosmics.IronReward': 0 });
+  assert.match(questBoardPage((await reopen()).state), /data-claim="forage" aria-label="Claim 8 gold for /);
+  await loaded.action('developer-settings', { 'cosmics.IronReward': 1 });
+  assert.match(questBoardPage(loaded.state), /aria-label="Claim 1 Iron Horseshoe for /);
   await claim(loaded, 'daily', 'forage');
+  const saved = await reopen();
+  assert.equal(saved.state.gold, 0);
+  assert.equal(saved.state.inventory.find(i => i.id === 'iron-horseshoe').count, 1);
+  assert.equal(saved.state.transactions.at(-1).amount, 0);
+  await assert.rejects(claim(saved, 'daily', 'forage'), /no reward/);
   assert.equal(item(loaded.state, 'weekly', 'dailies').progress, 2);
 });
 
@@ -183,13 +192,17 @@ test('Only new completions advance the longer periods across restarts and missed
   }
   const loaded = await reopen();
   await claim(loaded, 'monthly', 'weeklies');
-  assert.equal(loaded.state.gold, 700);
+  assert.equal(loaded.state.gold, 0);
+  assert.equal(loaded.state.inventory.find(i => i.id === 'crystal-horseshoe').count, 3);
+  assert.equal(loaded.state.inventory.find(i => i.id === 'gold-horseshoe').count, 1);
   t.mock.timers.setTime(new Date(2026, 6, 1).getTime());
   await loaded.action('refresh-quests');
   assert.equal(item(loaded.state, 'monthly', 'weeklies').progress, 0);
   assert.equal(item(loaded.state, 'weekly', 'dailies').progress, 1);
   assert.equal(loaded.state.quests.weekly.key, '2026-06-29');
-  assert.equal(loaded.state.gold, 700);
+  assert.equal(loaded.state.gold, 0);
+  assert.equal(loaded.state.inventory.find(i => i.id === 'crystal-horseshoe').count, 3);
+  assert.equal(loaded.state.inventory.find(i => i.id === 'gold-horseshoe').count, 1);
   t.mock.timers.setTime(new Date(2026, 6, 2).getTime());
   await loaded.action('refresh-quests');
   assert.equal(item(loaded.state, 'weekly', 'dailies').progress, 2);
@@ -210,6 +223,8 @@ test('Settings persist, validate, apply rewards now and goals at refresh, and re
       await assert.rejects(store.action('developer-settings', { [field.id]: value }), /Invalid value/);
   }
   await store.action('developer-settings', {
+    'cosmics.CrystalReward': 0,
+    'cosmics.GoldReward': 0,
     'quests.dailyGold': 13,
     'quests.weeklyGold': 41,
     'quests.monthlyGold': 91,
@@ -226,6 +241,7 @@ test('Settings persist, validate, apply rewards now and goals at refresh, and re
   await claim(loaded, 'weekly', 'dailies');
   await claim(loaded, 'monthly', 'weeklies');
   assert.equal(loaded.state.gold, 145);
+  assert.ok(!loaded.state.inventory.some(i => i.id.endsWith('-horseshoe')));
   await loaded.action('developer-settings', Object.fromEntries(fields.map(f => [f.id, f.baseline])));
   const restored = await reopen();
   assert.deepEqual(restored.state.settings.quests, questDefaults);

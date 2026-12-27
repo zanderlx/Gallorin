@@ -76,6 +76,19 @@ const deadline = setTimeout(() => app.exit(1), 120000);
     await click('.shop-dialog [type="submit"]');
   }
   await click('[data-basket]');
+  assert.ok(
+    await run(() => {
+      const lines = [...document.querySelectorAll('.basket-line [data-edit]')];
+      return (
+        lines.length === 3 &&
+        lines.every(line => {
+          const image = line.querySelector('img');
+          const product = document.querySelector('[data-product="' + line.dataset.edit + '"] img');
+          return image?.naturalWidth > 0 && image.src === product.src;
+        })
+      );
+    })
+  );
   await click('[data-remove="brush"]');
   await shot('basket');
   await click('.shop-dialog [type="submit"]');
